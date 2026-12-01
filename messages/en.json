@@ -1,0 +1,73 @@
+{
+  "tier": {
+    "cinephileDuo": "Cinephile Duo",
+    "cinephileCouple": "Cinephile Couple",
+    "popcornBuddies": "Popcorn Buddies",
+    "moviePals": "Movie Pals",
+    "wrongTheater": "Wrong Theater",
+    "walkout": "Walkout"
+  },
+  "relationship": {
+    "bestie": "Bestie",
+    "partner": "Partner",
+    "rival": "Rival",
+    "family": "Family"
+  },
+  "confidence": {
+    "high": "High confidence",
+    "medium": "Medium confidence",
+    "low": "Low confidence"
+  },
+  "shelf": {
+    "watchTogether": "Watch Together Tonight",
+    "oneHasSeen": "One Has Seen It",
+    "comingSoon": "Coming Soon",
+    "seenTogether": "Seen Together"
+  },
+  "badge": {
+    "inSync": "In Sync",
+    "biggestFight": "Biggest Fight",
+    "telepathy": "Telepathy"
+  },
+  "identity": {
+    "wardrobe": "Wardrobe",
+    "decoration": "Decoration",
+    "backdrop": "Backdrop",
+    "aura": "Aura",
+    "duoSet": "Duo Set",
+    "tasteUnlocks": "Taste Unlocks",
+    "makePfpFromCharacter": "Make PFP from character"
+  },
+  "lobby": {
+    "title": "Lobby",
+    "showMeInLobby": "Show me in the Lobby",
+    "inviteToBlend": "Invite to Blend",
+    "follow": "Follow",
+    "mutuals": "Mutuals",
+    "requestChat": "Ask to chat",
+    "viewProfile": "View profile",
+    "filmShelf": "Film Shelf",
+    "estimatedMatch": "Estimated match ~{percent}%",
+    "block": "Block",
+    "report": "Report"
+  },
+  "share": {
+    "share": "Share",
+    "download": "Download PNG",
+    "blendWithMe": "Blend with me"
+  },
+  "recWhy": {
+    "sharedGenre": "You both love {genre}",
+    "sharedDirector": "From {director}, a favorite of you both",
+    "sharedFavorite": "Close to {title}, which you both rated highly",
+    "oneLoved": "{name} loved this. Show it to {other}",
+    "similarTo": "Feels like {title}",
+    "safePick": "Highly rated and easy to agree on",
+    "releaseIn": "In theaters {date}"
+  },
+  "recCard": {
+    "openInLetterboxd": "Open in Letterboxd",
+    "forPerson": "{name}: {percent}% match",
+    "streamingSource": "Streaming data: JustWatch"
+  }
+}

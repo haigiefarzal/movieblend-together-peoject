@@ -1,0 +1,73 @@
+{
+  "tier": {
+    "cinephileDuo": "Duo Sinefil",
+    "cinephileCouple": "Couple Sinefil",
+    "popcornBuddies": "Sobat Popcorn",
+    "moviePals": "Temen Nobar",
+    "wrongTheater": "Salah Studio",
+    "walkout": "Bubar Jalan"
+  },
+  "relationship": {
+    "bestie": "Bestie",
+    "partner": "Pasangan",
+    "rival": "Rival",
+    "family": "Keluarga"
+  },
+  "confidence": {
+    "high": "Keyakinan tinggi",
+    "medium": "Keyakinan sedang",
+    "low": "Keyakinan rendah"
+  },
+  "shelf": {
+    "watchTogether": "Tonton Bareng Malam Ini",
+    "oneHasSeen": "Satu Udah, Satu Belum",
+    "comingSoon": "Segera Tayang",
+    "seenTogether": "Udah Ditonton Berdua"
+  },
+  "badge": {
+    "inSync": "Paling Kompak",
+    "biggestFight": "Paling Berantem",
+    "telepathy": "Telepati"
+  },
+  "identity": {
+    "wardrobe": "Ruang Ganti",
+    "decoration": "Dekorasi",
+    "backdrop": "Latar",
+    "aura": "Aura",
+    "duoSet": "Set Duo",
+    "tasteUnlocks": "Item Selera",
+    "makePfpFromCharacter": "Bikin PFP dari karakter"
+  },
+  "lobby": {
+    "title": "Lobi",
+    "showMeInLobby": "Tampilkan aku di Lobi",
+    "inviteToBlend": "Ajak Blend",
+    "follow": "Ikuti",
+    "mutuals": "Mutual",
+    "requestChat": "Ajak ngobrol",
+    "viewProfile": "Lihat profil",
+    "filmShelf": "Rak Film",
+    "estimatedMatch": "Perkiraan cocok ~{percent}%",
+    "block": "Blokir",
+    "report": "Laporkan"
+  },
+  "share": {
+    "share": "Bagikan",
+    "download": "Download PNG",
+    "blendWithMe": "Blend sama aku"
+  },
+  "recWhy": {
+    "sharedGenre": "Kalian sama-sama suka {genre}",
+    "sharedDirector": "Dari {director}, sutradara favorit kalian berdua",
+    "sharedFavorite": "Mirip {title} yang kalian berdua kasih bintang tinggi",
+    "oneLoved": "{name} suka banget film ini. Tunjukin ke {other}",
+    "similarTo": "Rasanya mirip {title}",
+    "safePick": "Rating tinggi, gampang disepakati",
+    "releaseIn": "Tayang di bioskop {date}"
+  },
+  "recCard": {
+    "openInLetterboxd": "Buka di Letterboxd",
+    "forPerson": "{name}: cocok {percent}%",
+    "streamingSource": "Data streaming: JustWatch"
+  }
+}
