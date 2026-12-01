@@ -68,11 +68,8 @@ export type Database = {
         Partial<ProfileRow> & { id: string },
         Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at'>>
       >;
-      films: Table<FilmRow, Omit<FilmRow, 'updated_at' | 'genre_ids'> & Partial<Pick<FilmRow, 'updated_at' | 'genre_ids'>>>;
-      watches: Table<
-        WatchRow,
-        Omit<WatchRow, 'updated_at' | 'liked' | 'watch_count'> & Partial<Pick<WatchRow, 'updated_at' | 'liked' | 'watch_count'>>
-      >;
+      films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
+      watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
       film_matches: Table<FilmMatchRow, Omit<FilmMatchRow, 'updated_at'> & Partial<Pick<FilmMatchRow, 'updated_at'>>>;
     };
     Views: Record<never, never>;
