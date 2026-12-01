@@ -13,6 +13,8 @@ Stack: Next.js (App Router, TypeScript strict), Tailwind, next-intl, Supabase (P
 @docs/brand.md
 @docs/PROGRESS.md
 
+Referensi (buka kalau butuh, jangan di-@import biar konteks hemat): docs/PLAN.md = konsep lengkap, pembagian tugas, timeline, dan prompt pack A1–A7 / B1–B7.
+
 ## Kepemilikan
 
 - Orang A (Otak): lib/import/, lib/tmdb/, lib/engine/, lib/recs/, lib/region/, lib/items/, lib/lobby/server/, lib/billing/, app/api/, supabase/, lib/share/render/
@@ -56,7 +58,7 @@ Kerja
 - Selesai satu tugas -> update docs/PROGRESS.md (apa yang selesai, keputusan, TODO berikutnya).
 - Sebelum commit: pnpm lint && pnpm typecheck && pnpm test
 - Sebelum merge: jalankan /security-review.
-- Desain: "Midnight Premiere" (docs/design.md). Mobile-first, 60 fps di HP kelas menengah.
+- Desain: "Midnight Premiere" (docs/design.md, dibikin di prompt B1; sebelum ada, ikut warna di docs/brand.md). Mobile-first, 60 fps di HP kelas menengah.
 - Logo cuma dari public/brand/ (movieblend-logo.png, movieblend-mark.png). Itu gambar asli: jangan diedit, ditimpa, digambar ulang, atau wordmark-nya diketik ulang. Kotak crop, warna, dan cara nurunin favicon/ikon ada di docs/brand.md.
 
 ## Skill & urutan prioritas

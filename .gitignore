@@ -1,0 +1,28 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# next
+.next/
+out/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# test
+coverage/
+
+# env (jangan commit secret)
+.env
+.env.*
+!.env.example
+
+# data pribadi: export Letterboxd asli jangan pernah masuk repo publik
+letterboxd-*.zip
+*.letterboxd.zip
+
+# misc
+.DS_Store
+*.log
+.vercel
+.claude/settings.local.json
