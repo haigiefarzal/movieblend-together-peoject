@@ -6,13 +6,13 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 
 - Tanggal: Rab 2 Des 2026. Launch v1: Sen 14 Des 2026. Lobi beta: 15–21 Des 2026.
 - Orang A: kode hari 1–3 selesai di branch `a/hari-1-3` (PR #1 ke `main`, nunggu review Orang B).
-- Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Masih nunggu keputusan manusia: **arah visual** (Premiere / Box Office) dan **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
+- Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang B
 
 | Tahap | Jadwal | Status |
 | --- | --- | --- |
-| B1 — Design system + aset logo | hari 1 | ✅ Selesai (arah visual belum dipilih) |
+| B1 — Design system + aset logo | hari 1 | ✅ Selesai (arah: Premiere) |
 | B2 — Pipeline karakter (2D Rive) | hari 1–3 | ✅ Kode selesai, nunggu `character.riv` |
 | B3 — Reveal & momen ketemu | hari 4–7 | ▶️ Berikutnya |
 | B4 — Halaman hasil & template share | hari 8–11 | ⬜ Belum |
@@ -96,7 +96,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - Region: Supabase Singapore (`ap-southeast-1`) + fungsi Vercel `sin1`, biar dekat dengan database.
 - Export Letterboxd asli **nggak pernah di-commit** (repo public; isinya review, bio, link). Test pakai data buatan. `.gitignore` juga nolak `letterboxd-*.zip`.
 - Tabel blend/undangan nunggu A4 (hari 8). Verifikasi `MB-XXXX` baru fungsi murni; endpoint + tabel kode nyusul.
-- (B) Dua arah visual = dua set nilai token, komponen sama. Ganti default di `components/ui/direction.ts`; habis dipilih, hapus blok token yang kalah.
+- (B) Dua arah visual = dua set nilai token, komponen sama. **2 Des: pakai A Premiere**; Box Office disimpan dulu (blok token tetap ada, cuma buat pembanding di `/styleguide`). Halaman baru cukup dicek di Premiere.
 - (B) `prefers-reduced-motion` / Save-Data → karakter **pose diam** (`still = true`, render loop di-pause), bukan video (docs/moments.md menang atas prompt B2).
 - (B, arsip 3D) GLB pakai meshopt, bukan Draco: decoder ikut bundle, nggak ambil dari CDN.
 - (B, arsip 3D) Kotak ukuran karakter wajib dari skinning (`SkinnedMesh.computeBoundingBox`): GLB meshopt nyimpen skala quantize di inverse bind matrix, jadi kotak geometri mentah salah.
@@ -170,7 +170,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - Orang A: **A2 — mesin skor + tier (hari 4–5)**: `lib/engine/score.ts` (R, O, D; V nyusul), bobot adaptif, kalibrasi sigmoid, set kalibrasi 20 pasangan. Plus open items: SMTP, sambungin GitHub, cabut token.
 - Orang B:
   - [ ] **Review PR #1** (`a/hari-1-3`) → merge ke `main`. Habis itu bikin PR `b/b1-b2` → `main`.
-  - [ ] **Pilih arah visual** (A Premiere / B Box Office) di `/en/styleguide`, lalu hapus token yang kalah + update `docs/design.md`.
+  - [x] Pilih arah visual: **A Premiere** (2 Des). Box Office disimpan; hapus bloknya kalau resmi nggak dipakai.
   - [ ] **Bikin `public/rive/character.riv`** di editor Rive, ikutin `docs/rive-panduan.md` (mulai dari versi minimum), cek di `/en/styleguide/character`.
   - [ ] Minta Orang A setuju perubahan 2D (lihat "Buat Orang A") + update doc konsep online.
   - [ ] **B3 — Reveal (hari 4–7)**: artboard `Duo` (7 momen + trigger `play`/`ended`), urutan 12 detik (`mb-letterbox`, hitung mundur, `ScoreDial`), `safeMoment()`, tombol lewati, snapshot PNG pose akhir buat kartu share.

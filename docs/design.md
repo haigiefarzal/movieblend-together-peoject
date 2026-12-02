@@ -2,11 +2,11 @@
 
 Sumber resmi arah visual MovieBlend (dibikin di B1). Warna & aturan logo tetap dari `docs/brand.md`; file ini nentuin cara pakainya di UI. Semua yang ada di sini bisa dilihat hidup di `/en/styleguide`.
 
-## Dua arah visual (pilih satu)
+## Dua arah visual
 
 Token dan komponen sama persis; yang beda cuma nilai token di `[data-direction]`. Ganti arah = ganti satu atribut di `<html>` (`app/[locale]/layout.tsx`), nggak ada komponen yang perlu diubah.
 
-| | **A · Premiere** (default sekarang) | **B · Box Office** |
+| | **A · Premiere** (dipakai) | **B · Box Office** (disimpan) |
 | --- | --- | --- |
 | Rasa | Gelap, tenang, kayak lampu studio udah redup | Loket tiket: kertas gading dicetak di atas arang |
 | Permukaan | Arang bertingkat, garis rambut gading 10% | Arang lebih rata, elemen tiket = kertas gading |
@@ -14,7 +14,7 @@ Token dan komponen sama persis; yang beda cuma nilai token di `[data-direction]`
 | Gradasi | Cuma di momen blend (skor, tiket, reveal) | Plus garis tipis 2 px di atas kartu tiket |
 | Label | Sans kecil | Mono huruf besar, renggang |
 
-Keputusan: **belum dipilih**. Sampai dipilih, default = A. Habis dipilih, hapus blok token arah yang kalah di `app/globals.css` dan update tabel ini.
+Keputusan 2 Des 2026 (Orang B): **pakai A · Premiere**. Box Office **disimpan dulu, jangan dihapus**: bloknya tetap ada di `app/globals.css` dan bisa dicoba lewat tombol ganti arah di `/en/styleguide`. Halaman baru didesain dan dicek pakai Premiere aja. Kalau Box Office resmi nggak dipakai, hapus blok `[data-direction='boxoffice']` + nilai `boxoffice` di `components/ui/direction.ts`.
 
 ## Token
 
