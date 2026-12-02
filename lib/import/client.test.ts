@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildZip } from '@/tests/fixtures/letterboxd';
 import { importZip, ImportRequestError } from './client';
 
-function fakeApi(ids: Record<string, number>) {
+function fakeApi(ids: Record<string, number>, tv: string[] = []) {
   const bodies: { url: string; body: unknown }[] = [];
   const fetchImpl = vi.fn(async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body));
@@ -10,7 +10,11 @@ function fakeApi(ids: Record<string, number>) {
     if (url === '/api/import/match') {
       return Response.json({
         results: body.films.map((f: { name: string; year: number | null }) =>
-          ids[f.name] ? { ...f, status: 'matched', tmdbId: ids[f.name] } : { ...f, status: 'needs_review', tmdbId: null },
+          ids[f.name]
+            ? { ...f, status: 'matched', tmdbId: ids[f.name] }
+            : tv.includes(f.name)
+              ? { ...f, status: 'tv', tmdbId: null }
+              : { ...f, status: 'needs_review', tmdbId: null },
         ),
       });
     }
@@ -25,7 +29,7 @@ describe('importZip', () => {
     const stages: string[] = [];
     const summary = await importZip(buildZip(), { fetchImpl: api.fetchImpl, onProgress: (s) => stages.push(s) });
 
-    expect(summary).toMatchObject({ films: 5, matched: 4, saved: 4, needsReview: [{ name: 'Unrated Film', year: 2020 }] });
+    expect(summary).toMatchObject({ films: 5, matched: 4, saved: 4, tv: [], needsReview: [{ name: 'Unrated Film', year: 2020 }] });
     expect(summary.matchRate).toBeCloseTo(0.8);
     expect(stages).toContain('done');
 
@@ -43,6 +47,18 @@ describe('importZip', () => {
       watchCount: 2,
       letterboxdTitle: 'Parasite',
     });
+  });
+
+  it('serial TV dipisah dari "perlu dicek" dan nggak dihitung di persen film', async () => {
+    const api = fakeApi({ Parasite: 496243, 'Girl, Interrupted': 3558, 'Amélie': 194 }, ['Diary Only']);
+    const summary = await importZip(buildZip(), { fetchImpl: api.fetchImpl });
+    expect(summary).toMatchObject({
+      films: 5,
+      matched: 3,
+      tv: [{ name: 'Diary Only', year: 2010 }],
+      needsReview: [{ name: 'Unrated Film', year: 2020 }],
+    });
+    expect(summary.matchRate).toBeCloseTo(3 / 4);
   });
 
   it('error dari server diteruskan dengan kodenya', async () => {

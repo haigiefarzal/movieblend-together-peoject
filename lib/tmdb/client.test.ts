@@ -32,4 +32,22 @@ describe('createTmdbClient', () => {
     await expect(tmdb.searchMovie({ query: 'X' })).rejects.toBeInstanceOf(TmdbError);
     expect(fetchImpl).toHaveBeenCalledOnce();
   });
+
+  it('searchTv dibentuk kayak film (title, release_date)', async () => {
+    const fetchImpl = vi.fn(async () =>
+      ok({ results: [{ id: 42509, name: 'Steins;Gate', original_name: 'シュタインズ・ゲート', first_air_date: '2011-04-06', vote_count: 1042 }] }),
+    );
+    const tmdb = createTmdbClient({ token: 't', fetchImpl: fetchImpl as unknown as typeof fetch });
+    const [tv] = await tmdb.searchTv({ query: 'Steins;Gate', firstAirDateYear: 2011 });
+    expect(tv).toMatchObject({ id: 42509, title: 'Steins;Gate', original_title: 'シュタインズ・ゲート', release_date: '2011-04-06' });
+    const [url] = fetchImpl.mock.calls[0] as unknown as [URL];
+    expect(url.pathname).toBe('/3/search/tv');
+    expect(url.searchParams.get('first_air_date_year')).toBe('2011');
+  });
+
+  it('alternativeTitles balikin daftar judul', async () => {
+    const fetchImpl = vi.fn(async () => ok({ id: 51739, titles: [{ iso_3166_1: 'US', title: 'The Secret World of Arrietty', type: '' }] }));
+    const tmdb = createTmdbClient({ token: 't', fetchImpl: fetchImpl as unknown as typeof fetch });
+    await expect(tmdb.alternativeTitles(51739)).resolves.toEqual(['The Secret World of Arrietty']);
+  });
 });

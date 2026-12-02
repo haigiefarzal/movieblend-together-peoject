@@ -2,7 +2,7 @@ import 'server-only';
 import { serverEnv } from '@/lib/env.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { createTmdbClient, releaseYear } from './client';
-import { cacheKey, matchFilms, type MatchCache, type MatchQuery } from './match';
+import { cacheKey, matchFilms, type CachedMatch, type MatchCache, type MatchQuery } from './match';
 
 /**
  * Cache pencocokan di Supabase (film_matches) + upsert katalog films.
@@ -13,13 +13,13 @@ function supabaseCache(): MatchCache {
   const db = createAdminClient();
   return {
     async get(keys) {
-      const out = new Map<string, { tmdbId: number | null; status: 'matched' | 'needs_review'; score: number | null }>();
+      const out = new Map<string, CachedMatch>();
       const titles = [...new Set(keys.map((k) => k.titleKey))];
       if (!titles.length) return out;
-      const { data, error } = await db.from('film_matches').select('title_key, year, tmdb_id, status, score').in('title_key', titles);
+      const { data, error } = await db.from('film_matches').select('title_key, year, tmdb_id, tv_id, status, score').in('title_key', titles);
       if (error) throw error;
       for (const row of data ?? []) {
-        out.set(cacheKey(row.title_key, row.year), { tmdbId: row.tmdb_id, status: row.status, score: row.score });
+        out.set(cacheKey(row.title_key, row.year), { tmdbId: row.tmdb_id, tvId: row.tv_id, status: row.status, score: row.score });
       }
       return out;
     },
@@ -48,6 +48,7 @@ function supabaseCache(): MatchCache {
         title_key: titleKey,
         year,
         tmdb_id: result.tmdbId,
+        tv_id: result.tvId,
         status: result.status,
         score: result.score,
       }));
@@ -59,5 +60,11 @@ function supabaseCache(): MatchCache {
 
 export async function matchFilmsOnServer(queries: readonly MatchQuery[]) {
   const tmdb = createTmdbClient({ token: serverEnv('TMDB_READ_TOKEN') });
-  return matchFilms(queries, { search: (p) => tmdb.searchMovie(p), cache: supabaseCache(), concurrency: 4 });
+  return matchFilms(queries, {
+    search: (p) => tmdb.searchMovie(p),
+    searchTv: (p) => tmdb.searchTv(p),
+    alternativeTitles: (id) => tmdb.alternativeTitles(id),
+    cache: supabaseCache(),
+    concurrency: 4,
+  });
 }

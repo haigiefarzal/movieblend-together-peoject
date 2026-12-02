@@ -55,7 +55,8 @@ export type FilmMatchRow = {
   title_key: string;
   year: number;
   tmdb_id: number | null;
-  status: 'matched' | 'needs_review';
+  tv_id: number | null;
+  status: 'matched' | 'tv' | 'needs_review';
   score: number | null;
   updated_at: string;
 };

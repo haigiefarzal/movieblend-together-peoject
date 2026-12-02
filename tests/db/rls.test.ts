@@ -202,11 +202,19 @@ describe.skipIf(!url)('RLS: default tolak, cuma pemilik yang bisa akses datanya'
       expect(status).toEqual([{ status: 'matched' }]);
     });
 
-    it('status matched wajib punya tmdb_id, needs_review wajib kosong', async () => {
-      const code = await as(db, 'service_role', null, (q) =>
-        errorCode(() => q("insert into public.film_matches (title_key, year, status) values ('x', 2000, 'matched')")),
+    it('status matched wajib punya tmdb_id, tv wajib punya tv_id', async () => {
+      for (const sql of [
+        "insert into public.film_matches (title_key, year, status) values ('x', 2000, 'matched')",
+        "insert into public.film_matches (title_key, year, status) values ('x', 2000, 'tv')",
+        "insert into public.film_matches (title_key, year, status, tv_id) values ('x', 2000, 'needs_review', 5)",
+      ]) {
+        const code = await as(db, 'service_role', null, (q) => errorCode(() => q(sql)));
+        expect(code, sql).toBe('23514');
+      }
+      const ok = await as(db, 'service_role', null, (q) =>
+        errorCode(() => q("insert into public.film_matches (title_key, year, status, tv_id) values ('mouse', 2021, 'tv', 110356)")),
       );
-      expect(code).toBe('23514');
+      expect(ok).toBeNull();
     });
   });
 });

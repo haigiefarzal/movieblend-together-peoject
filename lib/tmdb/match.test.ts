@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TmdbMovie } from './client';
-import { cacheKey, matchFilms, matchOne, normalizeTitle, scoreCandidate, type MatchCache, type SearchFn } from './match';
+import { cacheKey, matchFilms, matchOne, normalizeTitle, scoreCandidate, type CachedMatch, type MatchCache, type SearchFn } from './match';
 
 const movie = (id: number, title: string, release_date: string, extra: Partial<TmdbMovie> = {}): TmdbMovie => ({
   id,
@@ -20,7 +20,9 @@ function fakeSearch(catalog: TmdbMovie[]): SearchFn & { calls: unknown[] } {
       const y = Number(m.release_date?.slice(0, 4));
       if (params.primaryReleaseYear && y !== params.primaryReleaseYear) return false;
       if (params.year && Math.abs(y - params.year) > 1) return false;
-      return normalizeTitle(m.title).includes(q) || normalizeTitle(m.original_title ?? '').includes(q);
+      // Kayak TMDB asli: judul utama, judul asli, atau judul yang kesebut di query (TMDB juga nyari judul alternatif).
+      const t = normalizeTitle(m.title);
+      return t.includes(q) || q.includes(t) || normalizeTitle(m.original_title ?? '').includes(q);
     });
   }) as SearchFn & { calls: unknown[] };
   fn.calls = calls;
@@ -80,7 +82,7 @@ describe('matchOne', () => {
 
   it('nggak ada yang cocok (mis. serial TV) -> needs_review, bukan ditebak', async () => {
     const r = await matchOne({ name: 'Mouse', year: 2021 }, fakeSearch(catalog));
-    expect(r).toEqual({ name: 'Mouse', year: 2021, status: 'needs_review', tmdbId: null, score: null });
+    expect(r).toEqual({ name: 'Mouse', year: 2021, status: 'needs_review', tmdbId: null, tvId: null, score: null });
   });
 });
 
@@ -89,13 +91,13 @@ describe('matchFilms', () => {
 
   it('pakai cache, judul dobel cuma dicari sekali, hasil disimpan ke cache, urutan sesuai input', async () => {
     const search = fakeSearch(catalog);
-    const store = new Map<string, { tmdbId: number | null; status: 'matched' | 'needs_review'; score: number | null }>([
-      [cacheKey('spirited away', 2001), { tmdbId: 129, status: 'matched', score: 1 }],
+    const store = new Map<string, CachedMatch>([
+      [cacheKey('spirited away', 2001), { tmdbId: 129, tvId: null, status: 'matched', score: 1 }],
     ]);
     const cache: MatchCache = {
       get: vi.fn(async () => new Map(store)),
       set: vi.fn(async (rows) => {
-        for (const { titleKey, year, result } of rows) store.set(cacheKey(titleKey, year), result);
+        for (const { titleKey, year, result } of rows) store.set(cacheKey(titleKey, year), { ...result });
       }),
     };
 
@@ -120,5 +122,86 @@ describe('matchFilms', () => {
     expect(search.calls.some((c) => (c as { query: string }).query === 'Spirited Away')).toBe(false);
     expect(cache.set).toHaveBeenCalledOnce();
     expect(store.get(cacheKey('unknown thing', 2000))?.status).toBe('needs_review');
+  });
+});
+
+/** TV palsu: sama kayak fakeSearch tapi pakai firstAirDateYear. */
+function fakeTv(catalog: TmdbMovie[]) {
+  const calls: unknown[] = [];
+  const fn = async (params: { query: string; firstAirDateYear?: number }) => {
+    calls.push(params);
+    const q = normalizeTitle(params.query);
+    return catalog.filter(
+      (m) =>
+        (!params.firstAirDateYear || Number(m.release_date?.slice(0, 4)) === params.firstAirDateYear) &&
+        normalizeTitle(m.title).includes(q),
+    );
+  };
+  return Object.assign(fn, { calls });
+}
+
+describe('serial TV & judul alternatif (kasus nyata dari export Letterboxd)', () => {
+  const movies = [
+    movie(496243, 'Parasite', '2019-05-30', { vote_count: 20000 }),
+    movie(504, 'Monster', '2003-11-16', { vote_count: 2685 }),
+    movie(900001, 'MOUSE', '2021-06-01', { vote_count: 0 }),
+    movie(51739, 'Arrietty', '2010-07-17', { vote_count: 3000, original_title: '借りぐらしのアリエッティ' }),
+    movie(777, 'Gie', '2005-07-14', { vote_count: 19 }),
+  ];
+  const tvs = [
+    movie(30981, 'Monster', '2004-04-07', { vote_count: 883 }),
+    movie(110356, 'Mouse', '2021-03-03', { vote_count: 347 }),
+    movie(42509, 'Steins;Gate', '2011-04-06', { vote_count: 1042 }),
+  ];
+  const alt: Record<number, string[]> = { 51739: ['The Secret World of Arrietty', 'Arrietty the Borrower'] };
+  const deps = () => ({
+    search: fakeSearch(movies),
+    searchTv: fakeTv(tvs),
+    alternativeTitles: vi.fn(async (id: number) => alt[id] ?? []),
+  });
+
+  it('film populer yang cocok persis nggak dicek ke katalog TV', async () => {
+    const d = deps();
+    expect(await matchOne({ name: 'Parasite', year: 2019 }, d)).toMatchObject({ status: 'matched', tmdbId: 496243 });
+    expect(d.searchTv.calls).toHaveLength(0);
+  });
+
+  it('Mouse (2021): film 0 vote vs drama TV populer, skor sama -> serial TV', async () => {
+    expect(await matchOne({ name: 'Mouse', year: 2021 }, deps())).toMatchObject({ status: 'tv', tvId: 110356, tmdbId: null });
+  });
+
+  it('Monster (2004): film 2003 (beda setahun) kalah dari anime 2004 yang persis -> serial TV', async () => {
+    expect(await matchOne({ name: 'Monster', year: 2004 }, deps())).toMatchObject({ status: 'tv', tvId: 30981 });
+  });
+
+  it('Steins;Gate: nggak ada filmnya -> serial TV, bukan "perlu dicek"', async () => {
+    expect(await matchOne({ name: 'Steins;Gate', year: 2011 }, deps())).toMatchObject({ status: 'tv', tvId: 42509 });
+  });
+
+  it('The Secret World of Arrietty: ketemu lewat judul alternatif', async () => {
+    const d = deps();
+    expect(await matchOne({ name: 'The Secret World of Arrietty', year: 2010 }, d)).toMatchObject({
+      status: 'matched',
+      tmdbId: 51739,
+      score: 1,
+    });
+    expect(d.alternativeTitles).toHaveBeenCalledWith(51739);
+  });
+
+  it('film niche yang vote-nya sedikit tapi nggak ada serial TV-nya tetap film', async () => {
+    expect(await matchOne({ name: 'Gie', year: 2005 }, deps())).toMatchObject({ status: 'matched', tmdbId: 777 });
+  });
+
+  it('hasil tv disimpan & dibaca balik dari cache', async () => {
+    const store = new Map<string, CachedMatch>();
+    const cache: MatchCache = {
+      get: async () => new Map(store),
+      set: async (rows) => {
+        for (const { titleKey, year, result } of rows) store.set(cacheKey(titleKey, year), { ...result });
+      },
+    };
+    await matchFilms([{ name: 'Mouse', year: 2021 }], { ...deps(), cache });
+    const again = await matchFilms([{ name: 'Mouse', year: 2021 }], { search: fakeSearch([]), cache });
+    expect(again[0]).toMatchObject({ status: 'tv', tvId: 110356 });
   });
 });

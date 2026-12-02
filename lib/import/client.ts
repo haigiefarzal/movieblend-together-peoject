@@ -14,12 +14,14 @@ import { parseZip } from './zip';
 export type ImportStage = 'parsing' | 'matching' | 'saving' | 'done';
 
 export interface ImportSummary {
-  films: number;
+  films: number; // semua entri di export (termasuk serial TV)
   matched: number;
   saved: number;
+  /** Entri yang ternyata serial TV (anime, drama). Belum dihitung di Blend v1; tampilkan terpisah. */
+  tv: { name: string; year: number | null }[];
   /** Film yang nggak yakin cocok ke TMDB: tampilkan sebagai daftar "perlu dicek". */
   needsReview: { name: string; year: number | null }[];
-  matchRate: number; // 0..1
+  matchRate: number; // 0..1, dari film saja (serial TV nggak dihitung)
 }
 
 export class ImportRequestError extends Error {
@@ -32,7 +34,7 @@ export class ImportRequestError extends Error {
   }
 }
 
-type MatchResponse = { results: { name: string; year: number | null; status: 'matched' | 'needs_review'; tmdbId: number | null }[] };
+type MatchResponse = { results: { name: string; year: number | null; status: 'matched' | 'tv' | 'needs_review'; tmdbId: number | null }[] };
 type SaveResponse = { saved: number; unknownFilms: number[] };
 
 async function post<T>(fetchImpl: typeof fetch, url: string, body: unknown): Promise<T> {
@@ -72,6 +74,7 @@ export async function importZip(
   progress('parsing', 1, 1);
 
   const watches: WatchInput[] = [];
+  const tv: ImportSummary['tv'] = [];
   const needsReview: ImportSummary['needsReview'] = [];
   const batches = chunk(films, MATCH_BATCH);
   for (const [i, batch] of batches.entries()) {
@@ -82,6 +85,7 @@ export async function importZip(
     batch.forEach((film, j) => {
       const r = results[j];
       if (r?.status === 'matched' && r.tmdbId) watches.push(toWatchInput(film, r.tmdbId));
+      else if (r?.status === 'tv') tv.push({ name: film.name, year: film.year });
       else needsReview.push({ name: film.name, year: film.year });
     });
   }
@@ -113,6 +117,7 @@ export async function importZip(
   }
   progress('done', 1, 1);
 
-  const matched = films.length - needsReview.length;
-  return { films: films.length, matched, saved, needsReview, matchRate: films.length ? matched / films.length : 0 };
+  const matched = films.length - needsReview.length - tv.length;
+  const movies = films.length - tv.length;
+  return { films: films.length, matched, saved, tv, needsReview, matchRate: movies ? matched / movies : 0 };
 }

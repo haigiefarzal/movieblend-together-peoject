@@ -158,6 +158,8 @@ grant select, insert, update, delete on public.watches to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- film_matches: cache pencocokan judul+tahun Letterboxd -> TMDB.
+-- status: matched (film, tmdb_id terisi), tv (serial TV di katalog Letterboxd, tv_id terisi,
+-- belum dihitung sebagai film), needs_review (nggak yakin, "perlu dicek").
 -- Nggak ada policy = client (anon/authenticated) nggak bisa akses sama sekali.
 -- ---------------------------------------------------------------------------
 
@@ -165,11 +167,13 @@ create table public.film_matches (
   title_key text not null check (char_length(title_key) between 1 and 300),
   year smallint not null default 0, -- 0 = tahun nggak diketahui
   tmdb_id integer references public.films (tmdb_id),
-  status text not null check (status in ('matched', 'needs_review')),
+  tv_id integer check (tv_id > 0), -- ID serial TV di TMDB (namespace beda dari film)
+  status text not null check (status in ('matched', 'tv', 'needs_review')),
   score real,
   updated_at timestamptz not null default now(),
   primary key (title_key, year),
-  check ((status = 'matched') = (tmdb_id is not null))
+  check ((status = 'matched') = (tmdb_id is not null)),
+  check ((status = 'tv') = (tv_id is not null))
 );
 
 create trigger film_matches_set_updated_at
