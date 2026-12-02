@@ -1,9 +1,9 @@
 # MovieBlend
 
-Spotify Blend buat film: dua profil Letterboxd -> skor kecocokan, momen 3D, 4 rak rekomendasi, kartu share. Plus Identitas (PFP, dekorasi, karakter 3D) dan Lobi (fitur sampingan). Produk global.
+Spotify Blend buat film: dua profil Letterboxd -> skor kecocokan, momen animasi, 4 rak rekomendasi, kartu share. Plus Identitas (PFP, dekorasi, karakter 2D) dan Lobi (fitur sampingan). Produk global.
 **Blend = fitur utama.** Fitur lain (Identitas, Lobi) harus selalu punya jalan balik ke "Ajak Blend".
 
-Stack: Next.js (App Router, TypeScript strict), Tailwind, next-intl, Supabase (Postgres + RLS + pgvector + Storage + Realtime), React Three Fiber + drei, TMDB API, Paddle atau Polar (Merchant of Record) buat pembayaran.
+Stack: Next.js (App Router, TypeScript strict), Tailwind, next-intl, Supabase (Postgres + RLS + pgvector + Storage + Realtime), Rive (karakter 2D, @rive-app/react-canvas), TMDB API, Paddle atau Polar (Merchant of Record) buat pembayaran.
 
 ## Wajib dibaca tiap sesi
 
@@ -11,6 +11,7 @@ Stack: Next.js (App Router, TypeScript strict), Tailwind, next-intl, Supabase (P
 @docs/moments.md
 @docs/recs.md
 @docs/brand.md
+@docs/characters.md
 @docs/PROGRESS.md
 
 Referensi (buka kalau butuh, jangan di-@import biar konteks hemat): docs/PLAN.md = konsep lengkap, pembagian tugas, timeline, dan prompt pack A1–A7 / B1–B7.
@@ -18,7 +19,7 @@ Referensi (buka kalau butuh, jangan di-@import biar konteks hemat): docs/PLAN.md
 ## Kepemilikan
 
 - Orang A (Otak): lib/import/, lib/tmdb/, lib/engine/, lib/recs/, lib/region/, lib/items/, lib/lobby/server/, lib/billing/, app/api/, supabase/, lib/share/render/
-- Orang B (Wajah): app/[locale]/, components/, three/, public/models/, lib/share/templates/, lib/lobby/client/, messages/, styles/
+- Orang B (Wajah): app/[locale]/, components/, public/rive/, three/ (arsip 3D), public/models/ (arsip 3D), lib/share/templates/, lib/lobby/client/, messages/, styles/
 - Bareng (PR disetujui berdua): lib/types.ts, CLAUDE.md, docs/
 
 ## Aturan keras
@@ -65,7 +66,7 @@ Kerja
 
 - CLAUDE.md dan docs/*.md selalu menang kalau bentrok dengan skill mana pun.
 - frontend-design: pakai proses (rencana -> review -> bikin -> kritik) dan standar a11y-nya, tapi arah visual dari docs/design.md. Monospace cuma buat elemen ala tiket (skor, kursi, tanggal).
-- Kode di dalam <Canvas> (three/): ikut threejs-react-three-fiber. Di luar Canvas: vercel-react-best-practices.
-- Canvas R3F selalu client component, di-load pakai next/dynamic dengan ssr: false.
+- Karakter = Rive 2D (docs/characters.md). Komponen Rive selalu client component, di-load pakai next/dynamic dengan ssr: false (lewat components/character/Character2D.tsx). Ubah karakter lewat data binding (view model), bukan state machine input.
+- React: vercel-react-best-practices. Pipeline 3D (three/, React Three Fiber) diarsip sejak 2 Des 2026; jangan dipakai di fitur baru.
 - supabase-postgres-best-practices nggak boleh ngelonggarin RLS: default tolak.
 - web-design-guidelines cuma review. Temuan yang bertentangan dengan docs/design.md dicatat, jangan diubah otomatis.

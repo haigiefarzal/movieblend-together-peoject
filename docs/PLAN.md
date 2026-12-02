@@ -2,6 +2,8 @@
 > https://claude.ai/artifact/NKMRFpZuvAy4RhgKZ7RZJu
 > Diagram dan mockup cuma ada di doc, di sini diganti tulisan [embedded content].
 
+> **Perubahan 2 Des 2026 (Orang B, nunggu disetujui Orang A):** karakter jadi **2D pakai Rive**, bukan 3D Blender. Berlaku buat semua bagian di bawah yang nyebut "3D": karakter & skin, 7 animasi (sekarang momen di artboard `Duo`), reveal, kartu share, Ruang Ganti, dan Lobi (jadi isometrik 2D). Item "wujud 3D" jadi wujud di rig 2D. Kontraknya di `docs/characters.md`; pipeline 3D diarsip. Prompt B2, B3, B5, B7 dibaca dengan pengganti ini: React Three Fiber/GLB → Rive (.riv + data binding).
+
 # MOVIEBLEND — Konsep Matang, Fitur Premium & Pembagian Tugas
 
 Nov 29, 2026 · haigie & fadli

@@ -1,6 +1,6 @@
 # Moments — momen ketemu dua karakter
 
-Dipakai `three/Reveal.tsx`. Baris = tier dari `tierFor(score)`, kolom = relationship hasil kesepakatan (beda pilihan -> `bestie`). Nama tier di layar selalu dari `tierLabelKey(score, relationship)`.
+Dipakai Reveal (B3) lewat artboard `Duo` di `public/rive/character.riv` (docs/characters.md). Baris = tier dari `tierFor(score)`, kolom = relationship hasil kesepakatan (beda pilihan -> `bestie`). Nama tier di layar selalu dari `tierLabelKey(score, relationship)`.
 
 | Skor | Nama tier (EN / ID) | Bestie | Partner | Rival | Family |
 | --- | --- | --- | --- | --- | --- |
@@ -10,13 +10,13 @@ Dipakai `three/Reveal.tsx`. Baris = tier dari `tierFor(score)`, kolom = relation
 | 35–54 | Wrong Theater / Salah Studio | Salaman canggung, terus ketawa | Bagi satu headphone | Adu panco | Salaman |
 | 0–34 | Walkout / Bubar Jalan | Perang popcorn | Rebutan remote, terus pelukan | Duel tatapan ala western | Rebutan remote |
 
-## Klip v1 (7)
+## Momen v1 (7) — nilai enum `moment` di artboard `Duo`
 
 `hug`, `high-five-popcorn`, `fist-bump`, `handshake`, `popcorn-fight`, `cheek-kiss`, `shoulder-lean`. Sel yang belum punya klip sendiri pakai klip terdekat.
 
 ## Aturan
 
 - `cheek-kiss` cuma boleh diputar kalau dua pihak milih `partner`. Maksimal cium pipi gaya kartun.
-- Dua klip berpasangan diputar sinkron dari frame 0, panjang sama.
-- `prefers-reduced-motion` -> pose akhir diam, tanpa animasi.
+- Dua karakter ada di satu timeline artboard `Duo`, jadi otomatis sinkron dari frame 0.
+- `prefers-reduced-motion` -> pose akhir diam, tanpa animasi (`still = true`).
 - Kartu share pakai snapshot pose akhir + `tierLabelKey(score, relationship)`.
