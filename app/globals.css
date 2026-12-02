@@ -1,17 +1,263 @@
 @import 'tailwindcss';
 
 /*
- * Placeholder sampai design system "Midnight Premiere" (prompt B1, punya Orang B).
- * Warna diambil dari docs/brand.md: arang = latar logo, gading = teks utama.
+ * Design system "Midnight Premiere" — spesifikasi di docs/design.md.
+ * Warna dari palet logo (docs/brand.md). Komponen cuma boleh pakai token --mb-*, bukan hex.
+ * Font (--font-geist, --font-geist-mono, --font-instrument-serif) dipasang next/font di layout.
  */
-@theme {
-  --color-charcoal: #212830;
-  --color-ivory: #f0efed;
-  --color-wordmark: #b7bbc2;
+
+/* ---------- Token dasar (sama di dua arah) ---------- */
+:root {
+  /* Palet logo */
+  --mb-charcoal: #212830;
+  --mb-ivory: #f0efed;
+  --mb-wordmark: #b7bbc2;
+  --mb-orange: #ed7524;
+  --mb-red: #e9462e;
+  --mb-magenta: #a12a7b;
+  --mb-purple: #663698;
+  --mb-blue: #2c5c8b;
+  --mb-teal: #198294;
+
+  /* Peran */
+  --mb-bg: var(--mb-charcoal);
+  --mb-ink: #161b21;
+  --mb-text: var(--mb-ivory);
+  --mb-muted: var(--mb-wordmark);
+  --mb-subtle: #8a9099;
+  --mb-line: rgb(240 239 237 / 0.1);
+  --mb-line-strong: rgb(240 239 237 / 0.22);
+  --mb-focus: var(--mb-ivory);
+
+  /* Aksen per orang (warna selera). Diganti per blend lewat accentStyle(). */
+  --mb-a: var(--mb-orange);
+  --mb-b: var(--mb-teal);
+  --mb-mid-1: var(--mb-magenta);
+  --mb-mid-2: var(--mb-purple);
+  --mb-blend: linear-gradient(90deg, var(--mb-a), var(--mb-mid-1) 40%, var(--mb-mid-2) 65%, var(--mb-b));
+
+  /* Gerak: pelan & berat (kamera dolly), tanpa bounce */
+  --mb-ease-dolly: cubic-bezier(0.65, 0, 0.35, 1);
+  --mb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --mb-dur-1: 240ms;
+  --mb-dur-2: 480ms;
+  --mb-dur-3: 1200ms;
+
+  color-scheme: dark;
 }
 
-html,
+/* ---------- Arah A · Premiere (default) ---------- */
+:root,
+[data-direction='premiere'] {
+  --mb-surface: #29313b;
+  --mb-surface-2: #323b46;
+  --mb-radius-card: 14px;
+  --mb-radius-chip: 999px;
+  --mb-radius-control: 12px;
+  --mb-ticket-bg: var(--mb-surface);
+  --mb-ticket-fg: var(--mb-text);
+  --mb-ticket-muted: var(--mb-muted);
+  --mb-ticket-rule-size: 1px;
+  --mb-label-transform: none;
+  --mb-label-tracking: 0.01em;
+  --mb-label-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* ---------- Arah B · Box Office ---------- */
+[data-direction='boxoffice'] {
+  --mb-surface: #262e37;
+  --mb-surface-2: #2d3640;
+  --mb-radius-card: 4px;
+  --mb-radius-chip: 4px;
+  --mb-radius-control: 4px;
+  --mb-ticket-bg: var(--mb-ivory);
+  --mb-ticket-fg: var(--mb-charcoal);
+  --mb-ticket-muted: #4f5660;
+  --mb-ticket-rule-size: 3px;
+  --mb-label-transform: uppercase;
+  --mb-label-tracking: 0.14em;
+  --mb-label-font: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* ---------- Peta ke Tailwind ---------- */
+@theme inline {
+  --color-bg: var(--mb-bg);
+  --color-ink: var(--mb-ink);
+  --color-surface: var(--mb-surface);
+  --color-surface-2: var(--mb-surface-2);
+  --color-line: var(--mb-line);
+  --color-line-strong: var(--mb-line-strong);
+  --color-text: var(--mb-text);
+  --color-muted: var(--mb-muted);
+  --color-subtle: var(--mb-subtle);
+  --color-accent-a: var(--mb-a);
+  --color-accent-b: var(--mb-b);
+  --color-ticket: var(--mb-ticket-bg);
+  --color-ticket-fg: var(--mb-ticket-fg);
+  --color-ticket-muted: var(--mb-ticket-muted);
+
+  /* Palet logo mentah (buat swatch & kasus khusus) */
+  --color-charcoal: var(--mb-charcoal);
+  --color-ivory: var(--mb-ivory);
+  --color-wordmark: var(--mb-wordmark);
+
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
+
+  --radius-card: var(--mb-radius-card);
+  --radius-chip: var(--mb-radius-chip);
+  --radius-control: var(--mb-radius-control);
+
+  --ease-dolly: var(--mb-ease-dolly);
+  --ease-out-soft: var(--mb-ease-out);
+}
+
+@theme {
+  --text-display-xl: clamp(5rem, 22vw, 10rem);
+  --text-display-xl--line-height: 0.9;
+  --text-display-lg: clamp(3.5rem, 14vw, 5.5rem);
+  --text-display-lg--line-height: 0.95;
+  --text-display-md: clamp(2.25rem, 8vw, 3.25rem);
+  --text-display-md--line-height: 1.05;
+}
+
+/* ---------- Dasar ---------- */
+html {
+  background-color: var(--mb-bg);
+  color: var(--mb-text);
+  -webkit-tap-highlight-color: transparent;
+}
+
 body {
-  background-color: var(--color-charcoal);
-  color: var(--color-ivory);
+  font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--mb-bg);
+  color: var(--mb-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mb-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklch, var(--mb-a) 45%, transparent);
+}
+
+/* ---------- Utility ---------- */
+@utility mb-label {
+  font-family: var(--mb-label-font);
+  text-transform: var(--mb-label-transform);
+  letter-spacing: var(--mb-label-tracking);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--mb-muted);
+}
+
+@utility mb-blend-bg {
+  background-image: var(--mb-blend);
+}
+
+@utility mb-blend-text {
+  background-image: var(--mb-blend);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Grain film statis. Nggak dianimasi biar hemat baterai. */
+@utility mb-grain {
+  &::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.05;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+}
+
+/* Letterbox hitam atas-bawah buat reveal (B3). Atur tinggi bar lewat --mb-letterbox (0..12vh). */
+@utility mb-letterbox {
+  position: relative;
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: var(--mb-letterbox, 0);
+    background: var(--mb-ink);
+    z-index: 10;
+    transition: height var(--mb-dur-3) var(--mb-ease-dolly);
+  }
+  &::before {
+    top: 0;
+  }
+  &::after {
+    bottom: 0;
+  }
+}
+
+/* Kedip proyektor tipis buat reveal (B3). */
+@utility mb-flicker {
+  animation: mb-flicker 4s steps(1) infinite;
+}
+
+@keyframes mb-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  31% {
+    opacity: 0.94;
+  }
+  33% {
+    opacity: 1;
+  }
+  71% {
+    opacity: 0.97;
+  }
+}
+
+@keyframes mb-dial-in {
+  from {
+    stroke-dashoffset: var(--mb-dial-length);
+  }
+}
+
+@keyframes mb-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@keyframes mb-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+@keyframes mb-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
