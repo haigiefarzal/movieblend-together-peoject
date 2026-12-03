@@ -1,0 +1,46 @@
+import 'server-only';
+import { personaOf } from '@/lib/engine/persona';
+import { publicEnv } from '@/lib/env';
+import { userWatches } from '@/lib/items/grant.server';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { loadCatalog } from '@/lib/tmdb/details.server';
+import { sanitizeLoadout, topFour, type PublicLoadout, type PublicProfile } from './public';
+
+export const pfpPrefix = () => `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/pfp/`;
+
+/** Profil publik berdasarkan username Letterboxd (huruf besar/kecil diabaikan). null kalau nggak ada. */
+export async function publicProfile(username: string): Promise<PublicProfile | null> {
+  if (!/^[A-Za-z0-9_]{1,30}$/.test(username)) return null;
+  const db = createAdminClient();
+  const { data: profile, error } = await db.from('profiles').select('id, username, verified, loadout').ilike('username', username).maybeSingle();
+  if (error) throw error;
+  if (!profile?.username) return null;
+
+  const watches = await userWatches(profile.id);
+  const catalog = await loadCatalog(watches.map((w) => w.tmdbId));
+  const { data: owned, error: invError } = await db.from('inventory').select('items(slug, source)').eq('user_id', profile.id);
+  if (invError) throw invError;
+  const badges = [
+    ...(profile.verified ? ['verified'] : []),
+    ...(owned ?? [])
+      .map((r) => r.items as unknown as { slug: string; source: string } | null)
+      .filter((i): i is { slug: string; source: string } => Boolean(i && (i.source === 'taste' || i.source === 'duo')))
+      .map((i) => i.slug),
+  ];
+  return {
+    username: profile.username,
+    verified: profile.verified,
+    loadout: sanitizeLoadout(profile.loadout, pfpPrefix()),
+    top4: topFour(watches, catalog),
+    persona: personaOf({ watches }, catalog),
+    badges,
+  };
+}
+
+/** Kartu pengundang di halaman undangan: karakter + PFP aja, tanpa data film (persetujuan dua arah). */
+export async function inviterCard(userId: string): Promise<{ username: string | null; loadout: PublicLoadout } | null> {
+  const db = createAdminClient();
+  const { data, error } = await db.from('profiles').select('username, loadout').eq('id', userId).maybeSingle();
+  if (error) throw error;
+  return data ? { username: data.username, loadout: sanitizeLoadout(data.loadout, pfpPrefix()) } : null;
+}

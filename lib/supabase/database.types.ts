@@ -23,6 +23,7 @@ export type ProfileRow = {
   is_adult: boolean;
   signature_color: string | null;
   privacy: Json;
+  loadout: Json;
   created_at: string;
   updated_at: string;
 };
@@ -108,13 +109,36 @@ export type BlendShelvesRow = {
   computed_at: string;
 };
 
+export type ItemRow = {
+  id: string;
+  slug: string;
+  name_key: string;
+  kind: 'hair' | 'outfit' | 'accessory' | 'aura' | 'pose' | 'backdrop' | 'decoration';
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  source: 'starter' | 'taste' | 'duo' | 'seasonal' | 'shop';
+  premium: boolean;
+  frame2d: Json | null;
+  rig2d: Json | null;
+  unlock_rule: string | null;
+  unlock_target: number | null;
+  active: boolean;
+  created_at: string;
+};
+
+export type InventoryRow = {
+  user_id: string;
+  item_id: string;
+  acquired_at: string;
+  duo_partner_id: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
       profiles: Table<
         ProfileRow,
         Partial<ProfileRow> & { id: string },
-        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at'>>
+        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at' | 'loadout'>> & { loadout?: Json }
       >;
       films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
@@ -125,9 +149,14 @@ export type Database = {
         Pick<BlendRow, 'inviter_id' | 'token_hash' | 'expires_at' | 'inviter_relationship'> & Partial<BlendRow>
       >;
       blend_shelves: Table<BlendShelvesRow, Pick<BlendShelvesRow, 'blend_id' | 'shelves'> & Partial<BlendShelvesRow>>;
+      items: Table<ItemRow, Pick<ItemRow, 'slug' | 'name_key' | 'kind' | 'rarity' | 'source'> & Partial<ItemRow>>;
+      inventory: Table<InventoryRow, Pick<InventoryRow, 'user_id' | 'item_id'> & Partial<InventoryRow>>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      equip_item: { Args: { p_slot: string; p_item_id: string | null }; Returns: Json };
+      set_skin_tone: { Args: { p_tone: string }; Returns: Json };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

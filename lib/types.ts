@@ -156,7 +156,8 @@ export interface Item {
   source: 'starter' | 'taste' | 'duo' | 'seasonal' | 'shop';
   premium: boolean; // true = cuma lewat entitlement dari webhook pembayaran
   frame2d?: { animated: string; still: string }; // wujud 2D: bingkai PFP
-  mesh3d?: { glb: string; socket: Socket }; // wujud 3D: ditempel ke soket rig
+  /** Wujud di karakter 2D Rive (docs/characters.md): value = nilai enum di soket/properti .riv (= slug item). */
+  rig2d?: { socket: Socket | 'hair' | 'outfit' | 'pose' | 'backdrop'; value: string };
   unlock?: { rule: string; target: number }; // mis. { rule: 'genre:horror:watched', target: 50 }
 }
 

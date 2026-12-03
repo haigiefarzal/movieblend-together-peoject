@@ -64,7 +64,9 @@ Rive 2D ringan di HP kelas bawah, jadi nggak ada fallback video lagi.
 
 ## Tugas bareng (butuh PR disetujui berdua)
 
-- `lib/types.ts` → `Item.mesh3d` masih bentuk 3D (`glb` + `socket`). Usul ganti jadi `rig2d?: { socket: Socket; value: string }` (value = nilai enum di .riv).
+- ~~`lib/types.ts` → `Item.mesh3d` jadi `rig2d`~~: **disetujui & dikerjain A (3 Des, A5).** `Item.rig2d = { socket, value }`,
+  `socket` = soket aksesori (`Socket`) atau properti `hair` / `outfit` / `pose` / `backdrop`; `value` = slug item = nilai enum di .riv.
+  Daftar slug resmi ada di migration `supabase/migrations/20261209000001_items_seed.sql`: enum di `character.riv` harus pakai slug yang sama.
 
 ## Arsip: pipeline 3D (diparkir)
 

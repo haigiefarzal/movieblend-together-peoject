@@ -6,7 +6,7 @@ const root = join(import.meta.dirname, '..', '..');
 
 /** Reset database tes: hapus schema, pasang shim Supabase, jalankan semua migration berurutan. */
 export async function resetDatabase(client: pg.Client) {
-  await client.query('drop schema if exists public cascade; drop schema if exists auth cascade; create schema public;');
+  await client.query('drop schema if exists public cascade; drop schema if exists auth cascade; drop schema if exists storage cascade; create schema public;');
   await client.query(readFileSync(join(import.meta.dirname, 'supabase-shim.sql'), 'utf8'));
   const dir = join(root, 'supabase', 'migrations');
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
