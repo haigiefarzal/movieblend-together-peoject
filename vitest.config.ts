@@ -14,7 +14,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['lib/**/*.test.ts', 'app/**/*.test.ts', 'tests/unit/**/*.test.ts'],
+          include: ['lib/**/*.test.{ts,tsx}', 'app/**/*.test.ts', 'tests/unit/**/*.test.ts'],
         },
       },
       {

@@ -16,14 +16,15 @@ export async function enrichFilms(ids: readonly number[]) {
   const tmdb = createTmdbClient({ token: serverEnv('TMDB_READ_TOKEN') });
   return enrichMissing(ids, {
     tmdb,
+    // Belum lengkap = belum ada di katalog (mis. kandidat rak dari TMDB) ATAU enriched_at masih kosong.
     missing: async (want) => {
-      const out: number[] = [];
+      const done = new Set<number>();
       for (const part of chunk(want, 500)) {
-        const { data, error } = await db.from('films').select('tmdb_id').in('tmdb_id', part).is('enriched_at', null);
+        const { data, error } = await db.from('films').select('tmdb_id').in('tmdb_id', part).not('enriched_at', 'is', null);
         if (error) throw error;
-        out.push(...(data ?? []).map((r) => r.tmdb_id));
+        for (const r of data ?? []) done.add(r.tmdb_id);
       }
-      return out;
+      return want.filter((id) => !done.has(id));
     },
     save: async (rows) => {
       const { error } = await db.from('films').upsert(rows, { onConflict: 'tmdb_id' });

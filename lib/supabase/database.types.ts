@@ -78,6 +78,36 @@ export type FilmMatchRow = {
   updated_at: string;
 };
 
+type Rel = 'bestie' | 'partner' | 'rival' | 'family';
+
+export type BlendRow = {
+  id: string;
+  inviter_id: string;
+  invitee_id: string | null;
+  token_hash: string;
+  expires_at: string;
+  inviter_relationship: Rel;
+  invitee_relationship: Rel | null;
+  relationship: Rel | null;
+  status: 'pending' | 'accepted' | 'declined';
+  accepted_at: string | null;
+  score: number | null;
+  confidence: 'high' | 'medium' | 'low' | null;
+  sub: Json | null;
+  reasons: Json | null;
+  personas: Json | null;
+  computed_at: string | null;
+  share: Json;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BlendShelvesRow = {
+  blend_id: string;
+  shelves: Json;
+  computed_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -90,6 +120,11 @@ export type Database = {
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
       film_matches: Table<FilmMatchRow, Omit<FilmMatchRow, 'updated_at'> & Partial<Pick<FilmMatchRow, 'updated_at'>>>;
       film_texts: Table<FilmTextRow, Omit<FilmTextRow, 'updated_at'> & Partial<Pick<FilmTextRow, 'updated_at'>>>;
+      blends: Table<
+        BlendRow,
+        Pick<BlendRow, 'inviter_id' | 'token_hash' | 'expires_at' | 'inviter_relationship'> & Partial<BlendRow>
+      >;
+      blend_shelves: Table<BlendShelvesRow, Pick<BlendShelvesRow, 'blend_id' | 'shelves'> & Partial<BlendShelvesRow>>;
     };
     Views: Record<never, never>;
     Functions: Record<never, never>;
