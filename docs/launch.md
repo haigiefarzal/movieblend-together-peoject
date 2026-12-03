@@ -50,9 +50,11 @@ Akun Gmail-nya boleh dihapus setelah itu.
      `http://localhost:3000/auth/confirm**`. `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
      Tujuan akhir tetap dijaga `safeNextPath` (cuma path di situs sendiri). Cek di H-1: habis klik link, mendarat di `/en` atau `/id`,
      bukan di Site URL (tanda pola nggak cocok).
-6. **Template email** (Authentication → Email Templates → Magic Link), biar link jalan di browser mana pun:
+6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template:
+   **Magic Link** (user lama) dan **Confirm signup** (user baru yang login email pertama kali), link-nya sama:
    `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke MovieBlend</a>`.
-   `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Risiko login CSRF + mitigasinya: docs/security.md.
+   `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Kalau Redirect URLs nggak cocok, `RedirectTo` jatuh ke Site URL
+   (tanpa `?`) dan link-nya rusak: ganti template bareng langkah 5, terus langsung tes login. Risiko login CSRF + mitigasinya: docs/security.md.
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
 8. **Token Supabase (PAT) buat A**: lewat form aman (bukan chat), cuma kalau A yang jalanin migration. Cabut lagi setelah launch.
 
