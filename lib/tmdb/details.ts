@@ -22,6 +22,7 @@ export function detailsToFilmRow(d: TmdbMovieDetails) {
     country_codes: d.production_countries.map((c) => c.iso_3166_1.toUpperCase()),
     keyword_ids: d.keywords.keywords.slice(0, MAX_KEYWORDS).map((k) => k.id),
     company_ids: d.production_companies.map((c) => c.id),
+    collection_id: d.belongs_to_collection?.id ?? null,
     enriched_at: new Date().toISOString(),
   };
 }
@@ -41,6 +42,7 @@ type FilmRowLike = {
   country_codes: string[];
   keyword_ids: number[];
   company_ids: number[];
+  collection_id?: number | null;
 };
 
 /** Baris tabel films → FilmFeatures buat mesin skor. */
@@ -60,5 +62,6 @@ export function rowToFeatures(row: FilmRowLike): FilmFeatures {
     voteAverage: row.vote_average ?? null,
     posterPath: row.poster_path,
     runtime: row.runtime ?? null,
+    collectionId: row.collection_id ?? null,
   };
 }

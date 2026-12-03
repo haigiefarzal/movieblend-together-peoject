@@ -44,6 +44,15 @@ export type FilmRow = {
   runtime: number | null;
   vote_average: number | null;
   enriched_at: string | null;
+  collection_id: number | null;
+  updated_at: string;
+};
+
+export type FilmTextRow = {
+  tmdb_id: number;
+  locale: string;
+  title: string;
+  overview: string | null;
   updated_at: string;
 };
 
@@ -80,6 +89,7 @@ export type Database = {
       films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
       film_matches: Table<FilmMatchRow, Omit<FilmMatchRow, 'updated_at'> & Partial<Pick<FilmMatchRow, 'updated_at'>>>;
+      film_texts: Table<FilmTextRow, Omit<FilmTextRow, 'updated_at'> & Partial<Pick<FilmTextRow, 'updated_at'>>>;
     };
     Views: Record<never, never>;
     Functions: Record<never, never>;

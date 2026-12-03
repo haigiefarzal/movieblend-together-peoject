@@ -16,6 +16,7 @@ export interface FilmFeatures {
   voteAverage?: number | null;
   posterPath?: string | null;
   runtime?: number | null;
+  collectionId?: number | null;
 }
 
 export interface EngineWatch {

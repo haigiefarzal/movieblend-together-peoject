@@ -8,7 +8,7 @@ import { rowToFeatures } from './details';
 import { enrichMissing } from './enrich';
 
 const FILM_COLUMNS =
-  'tmdb_id, title, year, original_language, poster_path, vote_count, vote_average, runtime, genre_ids, director_ids, director_names, country_codes, keyword_ids, company_ids, enriched_at';
+  'tmdb_id, title, year, original_language, poster_path, vote_count, vote_average, runtime, genre_ids, director_ids, director_names, country_codes, keyword_ids, company_ids, collection_id, enriched_at';
 
 /** Lengkapi film di katalog (service role: tabel films cuma boleh ditulis server). */
 export async function enrichFilms(ids: readonly number[]) {
