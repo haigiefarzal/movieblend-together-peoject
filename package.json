@@ -22,7 +22,9 @@
     "models:optimize": "tsx scripts/optimize-glb.ts",
     "rive:wasm": "node scripts/copy-rive-wasm.mjs",
     "engine:calibrate": "tsx scripts/calibrate.ts",
-    "films:enrich": "tsx scripts/films-enrich.ts"
+    "films:enrich": "tsx scripts/films-enrich.ts",
+    "bench": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/bench.ts",
+    "load": "tsx scripts/load.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
