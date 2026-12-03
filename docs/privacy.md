@@ -45,7 +45,7 @@ Katalog film (`films`, `film_texts`, `film_matches`) = data publik TMDB, bukan d
 | Vercel | Hosting | Request HTTP (IP, user agent) |
 | Cloudflare Turnstile | Anti-bot di login & bikin undangan | Sinyal browser + IP (dari widget) |
 | Google (opsional) | Login | Proses login Google |
-| Resend (setelah SMTP dipasang) | Kirim email login | Alamat email |
+| Google (Gmail SMTP, akun khusus MovieBlend) — nanti Resend pas ada domain | Kirim email login | Alamat email |
 | Polar (merchant of record, kalau pembayaran nyala) | Bayar item premium | Data pembayaran langsung ke Polar; kita cuma terima id order + SKU |
 | TMDB | Data film | `tmdbId` / judul + tahun film. **Bukan** data pengguna |
 | Letterboxd | RSS publik (username yang diverifikasi pemiliknya) | Request ke RSS publik |

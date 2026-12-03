@@ -8,7 +8,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - Orang A: hari 1–3 di `a/hari-1-3` (PR #1), hari 4–11 di `a/hari-4-11` (PR #3), **hari 12–14 selesai** di `a/hari-12-14`
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
-  Berikutnya: eksekusi **docs/launch.md** (H-3 akun owner, H-2 merge + migration + env, H-1 smoke, hari H pantau), lalu A7 Lobi.
+  **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
+  Berikutnya: H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke, hari H pantau, lalu A7 Lobi.
 - Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
@@ -221,10 +222,12 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## Open items
 
-- [ ] **Email login (penting sebelum launch):** Supabase gratis + pengirim email bawaan cuma ngirim magic link ke email anggota tim
-  org Supabase, dan limit-nya kecil (sekitar 2 email/jam). Pasang SMTP sendiri (mis. Resend) di Authentication → SMTP. Setelah itu
-  template email baru bisa diganti; pakai link `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` biar link jalan di browser mana pun
-  (sekarang pakai alur `code`, linknya harus dibuka di browser yang sama).
+- [x] **Email login:** SMTP Gmail akun khusus + template `token_hash` (Magic Link `type=email`, Confirm signup `type=signup`) dipasang owner 4 Des.
+  Resend nyusul pas ada domain `.com`.
+- [ ] **Tes login email beneran** ke alamat di luar tim Supabase (sekarang lewat Gmail SMTP). Login Google dites setelah env H-2.
+- [ ] **Ganti App Password Gmail**: sempat kelihatan di log sesi Claude lokal waktu H-3.
+- [ ] **Consent screen Google**: email kontak pindah ke Gmail proyek; link kebijakan privasi (sementara permalink GitHub `docs/privacy.md`)
+  diganti ke halaman Privasi B, lalu hapus `github.com` dari authorized domains.
 - [ ] **Sambungin Vercel ke GitHub** biar push ke `main` otomatis deploy: Vercel → Account Settings → Login Connections → GitHub,
   lalu project `movieblend` → Settings → Git → connect repo ini (production branch `main`).
 - [ ] **Akses buat Orang B:** undang ke tim Vercel `movieblend-project` dan org Supabase (sekalian bikin email B bisa nerima magic link).
@@ -236,8 +239,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Migration A2–A6 + hari 12–13 ke Supabase produksi** waktu PR #3 + #4 di-merge: langkah lengkap di `docs/launch.md` › H-2
   (backup dulu, `db push`, `films:enrich`, env baru).
 - [ ] **Staging Supabase asli**: token Supabase (PAT) lewat form aman, bikin proyek `movieblend-staging`, jalanin `pnpm attack` + `pnpm flow` ke sana.
-- [ ] **Dari owner (docs/launch.md › H-3, mode $0)**: Gmail SMTP (nanti domain + Resend), Cloudflare Turnstile, Google OAuth client, secret GitHub `OPS_URL`/`OPS_SECRET`,
-  font display + bukti lisensi (web + embed).
+- [x] Dari owner, H-3 mode $0 (4 Des): Gmail SMTP, Cloudflare Turnstile, Google OAuth client + provider Supabase.
+- [ ] **Dari owner (sisa)**: secret GitHub `OPS_URL`/`OPS_SECRET` (pas produksi), font display + bukti lisensi (web + embed).
 - [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
   Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).
 - [ ] **Polar**: bikin akun + produk di sandbox, isi tabel `products` (sku, polar_product_id, item_id), webhook ke `/api/billing/webhook`
@@ -315,7 +318,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## TODO berikutnya
 
-- Orang A: jalanin **docs/launch.md** (H-2 merge + migration + env setelah B review & izin owner, H-1 `pnpm smoke`, hari H pantau).
+- Orang A: H-3 beres (4 Des). Lanjut **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
+  lalu CAPTCHA Supabase; setelah B review & izin owner), H-1 `pnpm smoke` + tes login email/Google, hari H pantau.
   Staging Supabase asli begitu token ada. Ganti font display kartu kalau font owner lolos lisensi. Setelah launch: A7 Lobi server
   (konfirmasi umur dulu), kalibrasi 20 pasangan, cabut token.
 - Orang B:

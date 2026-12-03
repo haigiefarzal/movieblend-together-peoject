@@ -10,12 +10,20 @@ isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
 | --- | --- | --- |
 | Lolos checklist keamanan | ✅ di stack lokal | docs/security.md (attack 46/46, flow 21/21, smoke 22/22, audit 0) |
 | Alur penuh jalan | ✅ di stack lokal | `pnpm flow` (verifikasi → import → undangan → setuju → hasil → kartu → ekspor → hapus akun) |
-| Login buat semua orang | ⬜ butuh Google + SMTP (owner); mode $0 pakai Gmail SMTP | bagian H-3 |
+| Login buat semua orang | 🟡 H-3 mode $0 selesai 4 Des (Gmail SMTP, Google, Turnstile); tes login email + Google beneran nunggu H-2/H-1 | bagian H-3 |
 | Halaman B (reveal, hasil, Ruang Ganti, privasi) | ⬜ B3–B6 | docs/PROGRESS.md |
 
 ## H-3 (Jum 11 Des) — akun & dashboard (Owner)
 
 ### Mode $0 (sebelum beli domain) — keputusan owner 4 Des
+
+**Status: selesai 4 Des** (owner + sesi Claude lokal). SMTP Gmail nyala (port 465, nama "MovieBlend", emails per hour 20), template
+Magic Link (`type=email`) + Confirm signup (`type=signup`; `/auth/confirm` nerima dua-duanya), Redirect URLs dipersempit, Site URL tetap.
+Turnstile: widget Managed, hostname `movieblend.vercel.app`, key masih di Cloudflare (diisi ke Vercel + Supabase pas H-2).
+Google: proyek Cloud "MovieBlend" In production, tanpa logo, scope `email`/`profile`/`openid`, satu secret aktif; provider Google di Supabase nyala.
+Sementara: link kebijakan privasi di consent screen = permalink GitHub `docs/privacy.md`, jadi `github.com` ikut di authorized domains.
+Ganti ke halaman Privasi B begitu ada, lalu hapus `github.com`. Sisa: tes login email ke alamat di luar tim, ganti App Password
+(sempat kelihatan di log sesi), email kontak consent screen pindah ke Gmail proyek.
 
 Owner mau launch tanpa biaya dulu; domain `.com` nyusul. Selama itu `<domain>` di bawah = **`movieblend.vercel.app`** (gratis, udah live,
 `NEXT_PUBLIC_SITE_URL` udah ke situ). Yang beda dari langkah biasa:
@@ -52,7 +60,8 @@ Akun Gmail-nya boleh dihapus setelah itu.
      bukan di Site URL (tanda pola nggak cocok).
 6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template:
    **Magic Link** (user lama) dan **Confirm signup** (user baru yang login email pertama kali), link-nya sama:
-   `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke MovieBlend</a>`.
+   `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke MovieBlend</a>`
+   (Confirm signup boleh `type=signup`; `/auth/confirm` nerima dua-duanya).
    `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Kalau Redirect URLs nggak cocok, `RedirectTo` jatuh ke Site URL
    (tanpa `?`) dan link-nya rusak: ganti template bareng langkah 5, terus langsung tes login. Risiko login CSRF + mitigasinya: docs/security.md.
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
