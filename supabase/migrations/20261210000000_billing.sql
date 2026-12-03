@@ -206,7 +206,13 @@ begin
   on conflict (provider, provider_order_id) do nothing;
   get diagnostics v_rows = row_count;
 
-  insert into public.inventory (user_id, item_id) values (p_user, v_product.item_id) on conflict do nothing;
+  -- Item cuma masuk kalau entitlement-nya aktif (event "paid" yang telat datang setelah refund nggak ngembaliin item).
+  if exists (
+    select 1 from public.entitlements
+    where provider = 'polar' and provider_order_id = p_order and user_id = p_user and status = 'active'
+  ) then
+    insert into public.inventory (user_id, item_id) values (p_user, v_product.item_id) on conflict do nothing;
+  end if;
   update public.webhook_events set result = case when v_rows = 1 then 'granted' else 'already_granted' end
   where provider = 'polar' and event_id = p_event_id;
   return case when v_rows = 1 then 'granted' else 'already_granted' end;

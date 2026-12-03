@@ -12,8 +12,15 @@ export const pfpPrefix = () => `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/
 export async function publicProfile(username: string): Promise<PublicProfile | null> {
   if (!/^[A-Za-z0-9_]{1,30}$/.test(username)) return null;
   const db = createAdminClient();
-  const { data: profile, error } = await db.from('profiles').select('id, username, verified, loadout').ilike('username', username).maybeSingle();
+  // Cocok persis (tanpa beda huruf besar/kecil): `_` di-escape biar bukan wildcard LIKE.
+  const { data: rows, error } = await db
+    .from('profiles')
+    .select('id, username, verified, loadout')
+    .ilike('username', username.replace(/_/g, '\\_'))
+    .limit(2);
   if (error) throw error;
+  if ((rows ?? []).length !== 1) return null;
+  const profile = rows?.[0];
   if (!profile?.username) return null;
 
   const watches = await userWatches(profile.id);

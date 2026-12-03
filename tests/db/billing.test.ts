@@ -81,6 +81,11 @@ describe.skipIf(!url)('billing', () => {
     expect(await as(db, 'authenticated', A, (q) => errorCode(() => q("select public.equip_item('decoration', $1)", [premiumId])))).toBe(DENIED);
   });
 
+  it('event "paid" yang telat datang setelah refund nggak ngembaliin item', async () => {
+    expect(await grant('evt_5', 'ord_1')).toBe('already_granted');
+    expect(await inventoryCount(A)).toBe(0);
+  });
+
   it('item premium yang masuk inventori tanpa entitlement tetap nggak bisa dipasang', async () => {
     await db.query('insert into public.inventory (user_id, item_id) values ($1, $2)', [B, premiumId]);
     expect(await as(db, 'authenticated', B, (q) => errorCode(() => q("select public.equip_item('decoration', $1)", [premiumId])))).toBe(DENIED);

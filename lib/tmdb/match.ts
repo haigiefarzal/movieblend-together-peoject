@@ -27,6 +27,25 @@ const TIE = 0.05;
 const TV_CHECK_VOTES = 200;
 const ALT_TITLE_CANDIDATES = 3;
 
+/**
+ * Bentuk kanonik judul dari input user: huruf/angka "dandanan" (𝐏𝐚𝐫𝐚𝐬𝐢𝐭𝐞, ｆｕｌｌｗｉｄｔｈ, Ⓒⓘⓡⓒⓛⓔⓓ, ligatur) dilipat
+ * jadi huruf biasa lewat NFKC per karakter,
+ * karakter tak kelihatan (variation selector, zero-width, CGJ) dibuang, spasi dirapikan.
+ * Kunci cache DAN query ke TMDB sama-sama dari bentuk ini, jadi satu kunci = satu pencarian.
+ */
+export function canonicalTitle(title: string): string {
+  return Array.from(title.normalize('NFC'), (ch) => {
+    // Angka khusus (½, ², ③) dibiarin: NFKC bikin "8½" jadi "81⁄2" dan TMDB nggak nemu.
+    if (/\p{No}/u.test(ch)) return ch;
+    const folded = ch.normalize('NFKC');
+    return folded !== ch && /^[\p{L}\p{N}]+$/u.test(folded) ? folded : ch;
+  })
+    .join('')
+    .replace(/[\u034F\u00AD\u200B-\u200F\u2060-\u2064\uFE00-\uFE0F\uFEFF]|[\u{E0100}-\u{E01EF}]/gu, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Kunci cache: NFKD, tanpa diakritik, huruf kecil, & -> and, tanda baca dibuang. */
 export function normalizeTitle(title: string): string {
   return title
@@ -189,23 +208,31 @@ export async function matchFilms(
   queries: readonly MatchQuery[],
   deps: MatchDeps & { cache?: MatchCache; concurrency?: number },
 ): Promise<MatchResult[]> {
-  const keyed = queries.map((q) => ({ q, titleKey: normalizeTitle(q.name), year: q.year ?? 0 }));
+  const keyed = queries.map((q) => {
+    const canonical = canonicalTitle(q.name);
+    return { q, search: { name: canonical, year: q.year }, titleKey: normalizeTitle(canonical), year: q.year ?? 0 };
+  });
   const cached = deps.cache ? await deps.cache.get(keyed.map(({ titleKey, year }) => ({ titleKey, year }))) : new Map<string, CachedMatch>();
 
+  // "Perlu dicek" nggak pernah dianggap jawaban final: dicari ulang tiap kali (dan nggak disimpan, lihat di bawah).
   const pending = new Map<string, (typeof keyed)[number]>();
   for (const k of keyed) {
     const key = cacheKey(k.titleKey, k.year);
-    if (!cached.has(key) && !pending.has(key) && k.titleKey) pending.set(key, k);
+    const hit = cached.get(key);
+    if ((!hit || hit.status === 'needs_review') && !pending.has(key) && k.titleKey) pending.set(key, k);
   }
 
   const fresh = new Map<string, MatchResult>();
   const looked = await mapLimit([...pending.values()], deps.concurrency ?? 4, async (k) => ({
     k,
-    result: await matchOne(k.q, deps),
+    result: await matchOne(k.search, deps),
   }));
   for (const { k, result } of looked) fresh.set(cacheKey(k.titleKey, k.year), result);
-  if (deps.cache && looked.length) {
-    await deps.cache.set(looked.map(({ k, result }) => ({ titleKey: k.titleKey, year: k.year, result })));
+  // Cache dipakai bareng semua user: cuma hasil pasti (film / serial TV) yang disimpan. Hasil "perlu dicek"
+  // nggak disimpan, biar input aneh dari satu user nggak bisa bikin film itu gagal dicocokkan buat user lain.
+  const confident = looked.filter(({ result }) => result.status !== 'needs_review');
+  if (deps.cache && confident.length) {
+    await deps.cache.set(confident.map(({ k, result }) => ({ titleKey: k.titleKey, year: k.year, result })));
   }
 
   return keyed.map(({ q, titleKey, year }) => {
