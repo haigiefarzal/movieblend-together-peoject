@@ -1,0 +1,50 @@
+# Alert produksi tanpa vendor: tiap 15 menit cek /api/health + /api/ops/summary.
+# Gagal (= GitHub ngirim email ke pemilik repo) kalau situs/database mati atau error 15 menit terakhir lewat batas.
+# Butuh secret repo: OPS_URL (mis. https://movieblend.vercel.app) dan OPS_SECRET (sama dengan env Vercel).
+# Selama secret belum diisi, job dilewati (nggak gagal).
+name: monitor
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      OPS_URL: ${{ secrets.OPS_URL }}
+      OPS_SECRET: ${{ secrets.OPS_SECRET }}
+      MAX_ERRORS_15M: '10'
+    steps:
+      - name: Cek konfigurasi
+        id: cfg
+        run: |
+          if [ -z "$OPS_URL" ] || [ -z "$OPS_SECRET" ]; then
+            echo "::notice::OPS_URL / OPS_SECRET belum diisi, monitor dilewati."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Health
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          body=$(curl -sS --max-time 20 -w '\n%{http_code}' "$OPS_URL/api/health") || { echo "::error::Situs nggak bisa dihubungi"; exit 1; }
+          code=$(echo "$body" | tail -n1)
+          echo "$body" | head -n1
+          if [ "$code" != "200" ]; then echo "::error::/api/health balik $code"; exit 1; fi
+
+      - name: Error 15 menit terakhir
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          summary=$(curl -sS --fail --max-time 20 -H "Authorization: Bearer $OPS_SECRET" "$OPS_URL/api/ops/summary?minutes=15") \
+            || { echo "::error::/api/ops/summary gagal"; exit 1; }
+          echo "$summary" | jq '{errorTotal, errors, limited, events}'
+          total=$(echo "$summary" | jq '.errorTotal')
+          if [ "$total" -gt "$MAX_ERRORS_15M" ]; then
+            echo "::error::$total error dalam 15 menit (batas $MAX_ERRORS_15M). Cek: $(echo "$summary" | jq -c '.errors')"
+            exit 1
+          fi
