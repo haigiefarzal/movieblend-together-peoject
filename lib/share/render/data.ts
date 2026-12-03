@@ -21,14 +21,26 @@ export interface ShareCardData {
   funLine: string | null;
   names: { a: string | null; b: string | null };
   colors: { a: string; b: string };
-  posters: string[]; // URL poster TMDB (maks 3, dari "Tonton Bareng")
-  attribution: string; // atribusi TMDB kecil
+  posters: string[]; // URL poster TMDB (maks 3, dari "Tonton Bareng", urut togetherScore)
+  shelfLabel: string; // judul rak "Tonton Bareng" (messages: shelf.watchTogether)
+  posterCredit: string; // atribusi TMDB kecil, tampil kalau ada poster
+  siteHost: string | null; // domain situs di pojok kanan bawah, dari NEXT_PUBLIC_SITE_URL
 }
 
 type Messages = Record<string, unknown>;
 
 const HEX = /^#[0-9A-Fa-f]{6}$/;
 const POSTER = (path: string) => `https://image.tmdb.org/t/p/w342${path}`;
+
+function siteHost(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const host = new URL(url).host;
+    return host.startsWith('localhost') ? null : host.replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+}
 
 export function shareCardData(input: {
   blend: StoredBlend;
@@ -39,6 +51,7 @@ export function shareCardData(input: {
   scale: number;
   locale: string;
   messages: Messages;
+  siteUrl?: string;
 }): ShareCardData | null {
   const { blend } = input;
   if (!blend.result || !blend.relationship) return null;
@@ -70,6 +83,8 @@ export function shareCardData(input: {
       .filter((p): p is string => typeof p === 'string' && /^\/[A-Za-z0-9_.-]+$/.test(p))
       .slice(0, 3)
       .map(POSTER),
-    attribution: 'TMDB',
+    shelfLabel: t('shelf.watchTogether' as never),
+    posterCredit: t('share.posterCredit' as never),
+    siteHost: siteHost(input.siteUrl),
   };
 }

@@ -65,6 +65,21 @@ describe('data kartu share', () => {
     expect(d.posters).toEqual(['https://image.tmdb.org/t/p/w342/a.jpg', 'https://image.tmdb.org/t/p/w342/b.jpg', 'https://image.tmdb.org/t/p/w342/c.jpg']);
   });
 
+  it('judul rak, kredit poster & domain dari messages / NEXT_PUBLIC_SITE_URL; localhost nggak ditulis', () => {
+    const d = shareCardData({ ...base, blend: blend(), siteUrl: 'https://www.movieblend.app/' })!;
+    expect(d.shelfLabel).toBe(en.shelf.watchTogether);
+    expect(d.posterCredit).toBe(en.share.posterCredit);
+    expect(d.siteHost).toBe('movieblend.app');
+    expect(shareCardData({ ...base, blend: blend(), locale: 'id', messages: id })!.shelfLabel).toBe(id.shelf.watchTogether);
+    expect(shareCardData({ ...base, blend: blend(), siteUrl: 'http://localhost:3000' })!.siteHost).toBeNull();
+    expect(shareCardData({ ...base, blend: blend() })!.siteHost).toBeNull();
+  });
+
+  it('warna selera dipakai kalau hex valid; selain itu gradasi logo per sisi', () => {
+    const d = shareCardData({ ...base, blend: blend(), signatureColors: { a: '#E2557B', b: 'red; background:url(x)' } })!;
+    expect(d.colors).toEqual({ a: '#E2557B', b: '#198294' });
+  });
+
   it('blend belum jadi -> null; format dikenali', () => {
     expect(shareCardData({ ...base, blend: blend({ result: null }) })).toBeNull();
     expect(isShareFormat('story')).toBe(true);

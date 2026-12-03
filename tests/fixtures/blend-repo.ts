@@ -57,7 +57,7 @@ export function memoryRepo(members: Record<string, LoadedMember>) {
     },
     async identity(userId) {
       const m = members[userId];
-      return m ? { username: m.username, verified: m.verified } : null;
+      return m ? { username: m.username, verified: m.verified, signatureColor: null } : null;
     },
   };
   return { repo, blends, shelves };

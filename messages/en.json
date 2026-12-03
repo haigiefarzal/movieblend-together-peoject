@@ -54,7 +54,8 @@
   "share": {
     "share": "Share",
     "download": "Download PNG",
-    "blendWithMe": "Blend with me"
+    "blendWithMe": "Blend with me",
+    "posterCredit": "Posters from TMDB"
   },
   "recWhy": {
     "sharedGenre": "You both love {genre}",

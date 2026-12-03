@@ -93,4 +93,8 @@ Dipakai di **reveal (B3)**, **slide cerita hasil (B4)**, dan **kartu share** (A)
 4. Pakai di halaman depan + login dulu (paling keliatan), lalu B3 reveal pakai bahasa "momen".
 5. Kalau disetujui: pindahin isi file ini ke `docs/design.md` (arah resmi) dan hapus status "usulan".
 
-A udah nyiapin kartu share pakai bahasa "momen" + garis gradasi + sprite (lihat `docs/share.md`). Komponen dan token B nanti tinggal dipakai bareng.
+**Kartu share udah jadi (A, 3 Des): template "Marquee"** (`lib/share/templates/marquee.tsx`, detail di `docs/share.md`). Isinya bisa jadi
+acuan bahasa "momen" buat B3/B4: lampu dua warna yang dipecah jadi pixel + dither Bayer (`lib/share/render/light.ts`, fungsi murni,
+bisa dipakai ulang buat latar reveal sebagai gambar statis), angka raksasa Unbounded 900, ember popcorn pixel bergaris warna A/B,
+garis horizon 6 warna logo, nomor poster pakai font pixel Jersey 10. Font display di halaman sebaiknya sama dengan kartu
+(sementara Unbounded, OFL) biar reveal → kartu share nyambung.

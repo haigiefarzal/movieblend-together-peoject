@@ -152,9 +152,9 @@ export function supabaseBlendRepo(): BlendRepo {
       return data ? { shelves: data.shelves as unknown as Shelves, computedAt: data.computed_at } : null;
     },
     async identity(userId) {
-      const { data, error } = await db.from('profiles').select('username, verified').eq('id', userId).maybeSingle();
+      const { data, error } = await db.from('profiles').select('username, verified, signature_color').eq('id', userId).maybeSingle();
       if (error) throw error;
-      return data ? { username: data.username, verified: data.verified } : null;
+      return data ? { username: data.username, verified: data.verified, signatureColor: data.signature_color } : null;
     },
     async member(userId) {
       const { data: profile, error } = await db.from('profiles').select('id, username, verified, region, locale, source').eq('id', userId).maybeSingle();

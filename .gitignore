@@ -32,3 +32,4 @@ public/models/dev/
 # runtime Rive disalin dari node_modules (scripts/copy-rive-wasm.mjs)
 public/rive/runtime/
 supabase/.temp/
+/share-preview/

@@ -79,8 +79,8 @@ export interface BlendRepo {
   saveShelves(id: string, shelves: Shelves): Promise<void>;
   getShelves(id: string): Promise<{ shelves: Shelves; computedAt: string } | null>;
   member(userId: string): Promise<LoadedMember | null>;
-  /** Cuma username + status verifikasi (halaman undangan anonim: jangan muat riwayat tontonan). */
-  identity(userId: string): Promise<{ username: string | null; verified: boolean } | null>;
+  /** Cuma username, status verifikasi & warna selera (undangan anonim, kartu share: jangan muat riwayat tontonan). */
+  identity(userId: string): Promise<{ username: string | null; verified: boolean; signatureColor: string | null } | null>;
 }
 
 export interface BlendComputer {

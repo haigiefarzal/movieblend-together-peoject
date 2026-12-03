@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Font & logo kartu share dibaca pakai fs di route next/og; pastiin ikut ke output serverless.
   outputFileTracingIncludes: {
-    '/api/share/**': ['./assets/fonts/**', './public/icons/icon-192.png'],
+    '/api/share/**': ['./assets/fonts/**', './public/brand/derived/mark.webp'],
   },
   images: {
     remotePatterns: [{ protocol: 'https', hostname: 'image.tmdb.org', pathname: '/t/p/**' }],

@@ -54,7 +54,8 @@
   "share": {
     "share": "Bagikan",
     "download": "Download PNG",
-    "blendWithMe": "Blend sama aku"
+    "blendWithMe": "Blend sama aku",
+    "posterCredit": "Poster dari TMDB"
   },
   "recWhy": {
     "sharedGenre": "Kalian sama-sama suka {genre}",

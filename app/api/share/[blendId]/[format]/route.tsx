@@ -7,6 +7,7 @@ import { blendId } from '@/lib/blend/schemas';
 import { isMember, shelvesFor } from '@/lib/blend/service';
 import { track } from '@/lib/ops/track.server';
 import { routing } from '@/i18n/routing';
+import { publicEnv } from '@/lib/env';
 import { shareCardData } from '@/lib/share/render/data';
 import { SHARE_FORMATS, type ShareFormat } from '@/lib/share/render/formats';
 import { renderShareCard } from '@/lib/share/render/render.server';
@@ -39,15 +40,26 @@ export const GET = route({ name: 'share.render', auth: 'public', limit: 'shareIm
   if (!blend.share.public && !member) throw new HttpError('not_found', 404);
   const scale = wantsLarge && member ? 2 : 1;
 
+  // identity(), bukan member(): kartu cuma butuh nama + warna selera, jangan muat ribuan tontonan tiap render.
   const [a, b, shelves] = await Promise.all([
-    repo.member(blend.inviterId),
-    repo.member(blend.inviteeId),
+    repo.identity(blend.inviterId),
+    repo.identity(blend.inviteeId),
     member
       ? shelvesFor(repo, supabaseBlendComputer(), blend).catch(() => null)
       : repo.getShelves(blend.id).then((c) => c?.shelves ?? null, () => null),
   ]);
   const messages = (await import(`@/messages/${locale}.json`)).default;
-  const data = shareCardData({ blend, shelves, usernames: { a: a?.username ?? null, b: b?.username ?? null }, format: p.format, scale, locale, messages });
+  const data = shareCardData({
+    blend,
+    shelves,
+    usernames: { a: a?.username ?? null, b: b?.username ?? null },
+    signatureColors: { a: a?.signatureColor, b: b?.signatureColor },
+    format: p.format,
+    scale,
+    locale,
+    messages,
+    siteUrl: publicEnv().NEXT_PUBLIC_SITE_URL,
+  });
   if (!data) throw new HttpError('not_found', 404);
   track('share_rendered', user?.id ?? null, { format: p.format, public: blend.share.public });
   return renderShareCard(data, {

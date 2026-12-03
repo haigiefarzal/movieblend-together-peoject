@@ -26,7 +26,8 @@
     "bench": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/bench.ts",
     "load": "tsx scripts/load.ts",
     "attack": "tsx scripts/attack.ts",
-    "flow": "tsx scripts/flow.ts"
+    "flow": "tsx scripts/flow.ts",
+    "share:preview": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/share-preview.tsx"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
