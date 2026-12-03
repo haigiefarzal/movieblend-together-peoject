@@ -213,6 +213,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## Buat Orang B (baca ini dulu)
 
+- **Baru (4 Des, dari owner): arah desain v2 "Midnight Pixel"** → [docs/design-brief-v2.md](design-brief-v2.md). Owner nggak suka tampilan sekarang (terlalu polos). Dua referensi: pastoral pixel futurism (UI harian) + Spotify Wrapped (momen blend), dua-duanya di atas arang logo. Coba dulu sebagai arah ketiga di `/styleguide`.
+
 - Semua yang di `app/[locale]/` (layout, halaman depan, login) dan `app/globals.css` itu **placeholder polos** dari A. Itu area B: bebas diganti total di B1. Yang perlu dipertahankan cuma `NextIntlClientProvider` + `setRequestLocale` di layout, dan pemanggilan server action `sendMagicLink` di form login.
 - `messages/en.json` + `id.json`: A nambah key `meta.*`, `home.*`, `auth.*`. Silakan rapikan wording-nya.
 - Navigasi pakai `Link`/`redirect` dari `@/i18n/navigation` (bukan `next/link`) biar prefix locale kebawa.

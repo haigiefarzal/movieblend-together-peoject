@@ -1,5 +1,7 @@
 # Design — "Midnight Premiere"
 
+> **4 Des 2026, dari owner:** UI mau dinaikkan ke arah "Midnight Pixel" (pastoral pixel futurism versi malam + momen ala Wrapped). Usulan lengkap buat B: [design-brief-v2.md](design-brief-v2.md). Sampai B nyoba dan owner setuju, file ini tetap arah resmi.
+
 Sumber resmi arah visual MovieBlend (dibikin di B1). Warna & aturan logo tetap dari `docs/brand.md`; file ini nentuin cara pakainya di UI. Semua yang ada di sini bisa dilihat hidup di `/en/styleguide`.
 
 ## Dua arah visual
