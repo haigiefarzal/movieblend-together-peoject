@@ -80,6 +80,23 @@ describe('data kartu share', () => {
     expect(d.colors).toEqual({ a: '#E2557B', b: '#198294' });
   });
 
+  it('sprite ikut genre film yang posternya paling depan; poster nggak valid dilewati', () => {
+    const withGenres = (posterPath: string, genreIds?: number[]): Rec => ({ ...rec(posterPath), genreIds });
+    const shelves = { ...EMPTY_SHELVES, watchTogether: [withGenres('https://evil/x.jpg', [27]), withGenres('/a.jpg', [35, 878]), withGenres('/b.jpg', [27])] };
+    expect(shareCardData({ ...base, blend: blend(), shelves })!.motif).toBe('ufo'); // komedi + sci-fi -> sci-fi menang
+  });
+
+  it('cache rak lama (tanpa genreIds) / rak kosong -> genre bareng di alasan skor -> persona -> popcorn', () => {
+    const shelves = { ...EMPTY_SHELVES, watchTogether: [rec('/a.jpg')] };
+    const shared = blend();
+    shared.result!.reasons.match = { key: 'reason.match.sharedGenre', params: { genre: 'western' } };
+    expect(shareCardData({ ...base, blend: shared, shelves })!.motif).toBe('cactus');
+    expect(shareCardData({ ...base, blend: blend(), shelves })!.motif).toBe('wand'); // ghibliGuardian
+    const plain = blend();
+    plain.result!.personas = { a: 'eclectic', b: 'eclectic', duo: 'eclectic' };
+    expect(shareCardData({ ...base, blend: plain, shelves: null })!.motif).toBe('popcorn');
+  });
+
   it('blend belum jadi -> null; format dikenali', () => {
     expect(shareCardData({ ...base, blend: blend({ result: null }) })).toBeNull();
     expect(isShareFormat('story')).toBe(true);

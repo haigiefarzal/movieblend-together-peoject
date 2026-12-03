@@ -79,6 +79,7 @@ describe('rak Tonton Bareng', () => {
     expect(card.why).toEqual({ key: 'sharedFavorite', params: { title: 'Hereditary' } });
     expect(card.byRegion.map((r) => r.region)).toEqual(['ID', 'US']);
     expect(card.together).toBeGreaterThan(0);
+    expect(card.genreIds).toEqual([27]); // dibaca kartu share (sprite) + Movie Night
   });
 
   it('keyakinan rendah -> alasan safePick', () => {

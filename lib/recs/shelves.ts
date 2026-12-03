@@ -128,6 +128,7 @@ export function rankShelves(input: ShelfInput): Shelves {
       synopsis: '',
       runtime: c.film.runtime ?? undefined,
       director: c.film.directorNames[0],
+      genreIds: c.film.genreIds,
       forA,
       forB,
       together: togetherScore(forA, forB),

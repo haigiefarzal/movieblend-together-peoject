@@ -119,9 +119,13 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   lampu dua warna selera yang dipecah jadi pixel + dither Bayer (`lib/share/render/light.ts`), angka raksasa Unbounded 900, ember popcorn pixel
   bergaris warna A/B, garis horizon 6 warna logo, 3 poster bernomor pixel. 4 format + versi rak kosong. Font lewat peran (`lib/share/render/fonts.ts`).
   `pnpm share:preview <folder>` buat ngecek tanpa DB/TMDB
+- [x] **A · Hari 14 — sprite kartu ikut film** (permintaan owner: "jangan cuma popcorn"). 13 motif pixel original (hantu, hati,
+  piring terbang, kacamata hidung-kumis, kaca pembesar, awan hujan, tongkat bintang, kaktus, kamera film, not balok, petir, jam pasir, popcorn),
+  dipilih dari genre film #1 Tonton Bareng; cadangan genre bareng → persona → popcorn. Tabel di `docs/share.md` › Sprite per genre.
+  `Rec.genreIds` ditambah (file bareng `lib/types.ts`, B approve). `pnpm share:preview` bikin `motifs.png` (lembar kontak)
 - [x] **A · Hari 14 — launch**: `docs/launch.md` (H-3 sampai hari H, env, Supabase Auth, Google, rollback, kill switch), `pnpm smoke <url>`
   (22 cek cuma-baca, aman ke produksi), kill switch `PAUSE_SIGNUPS` / `PAUSE_INVITES`
-- [x] Total test A+B: 315 unit + 137 tes database (RLS/IDOR/billing/struktur)
+- [x] Total test A+B: 346 unit + 137 tes database (RLS/IDOR/billing/struktur)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -245,8 +249,9 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 - **Baru dari A (hari 12–14), wajib dibaca sebelum B3–B6:**
   - **Kartu share udah didesain ulang A** (keputusan owner): template "Marquee" di `lib/share/templates/marquee.tsx`, spesifikasi di `docs/share.md`.
-    Tolong review (folder lu). Ide yang bisa dipakai ulang buat reveal/halaman hasil: lampu pixel `lib/share/render/light.ts`, ember popcorn
-    `lib/share/templates/sprites.ts`, font display Unbounded (biar reveal → kartu nyambung). `basic.tsx` udah dihapus.
+    Tolong review (folder lu). Ide yang bisa dipakai ulang buat reveal/halaman hasil: lampu pixel `lib/share/render/light.ts`, 13 sprite
+    pixel per genre `lib/share/templates/sprites.ts` (`motifSprite`, `motifFor`), font display Unbounded (biar reveal → kartu nyambung).
+    `basic.tsx` udah dihapus. **File bareng**: `lib/types.ts` → `Rec.genreIds?` (opsional; buat sprite + Movie Night), tolong approve.
   - **File lu yang disentuh A**: form login (tombol Google + `TurnstileField`, server action `signInWithGoogle`), `components/security/TurnstileField.tsx`
     (baru), `messages/*.json` (`error.*`, `auth.*` Google/captcha/limited, `share.posterCredit`). Silakan rapikan tampilannya, alurnya jangan diubah.
   - **Kontrak API baru / berubah** (semua lewat `route()`):

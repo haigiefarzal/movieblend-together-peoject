@@ -3,12 +3,13 @@ import type { ShareCardData } from '@/lib/share/render/data';
 import { SHARE_FONT } from '@/lib/share/render/fonts';
 import { along, hexToRgb, mix, rgbToHex, type LightSpec, type Rgb } from '@/lib/share/render/light';
 import { BRAND_GRADIENT, type ShareFormat } from '@/lib/share/render/formats';
-import { POPCORN, popcornSprite, spriteRuns, type SpriteKey } from './sprites';
+import { fitCell, motifSprite, SPRITE_BOX, spriteRuns, type Motif, type SpriteKey } from './sprites';
 
 /**
  * Kartu share "Marquee" (A, hari 12–14; B review). Bahasa "momen blend" dari docs/design-brief-v2.md:
  * dua lampu (warna selera A & B, fallback gradasi logo) yang ketemu di tengah, dipecah jadi pixel + dither,
- * angka skor raksasa, ember popcorn pixel bergaris warna dua orang, garis horizon 6 warna logo.
+ * angka skor raksasa, satu sprite pixel ikut genre film #1 (ember popcorn, hantu, hati, ...) berwarna dua orang,
+ * garis horizon 6 warna logo.
  *
  * Kontrak tetap: ({ data, assets }) -> JSX Satori (flexbox, <img> biasa). Tier dari data.tierLabel (tierLabelKey),
  * tanpa rating detail. Logo = gambar mark asli (docs/brand.md), wordmark nggak diketik ulang.
@@ -40,10 +41,13 @@ interface Layout {
   fun: number | null; // null = nggak tampil di format ini
   names: number;
   poster: { w: number; h: number; gap: number; rank: number; label: number } | null;
-  /** Ember popcorn: 'top' = sejajar nama (kanan atas), 'score' = sebelah angka, 'side' = kolom kanan (landscape). */
+  /**
+   * Sprite: `cell` = ukuran sel ember popcorn (motif lain diskalain ngisi kotak yang sama, SPRITE_BOX).
+   * 'top' = sejajar nama (kanan atas), 'score' = sebelah angka, 'side' = kolom kanan (landscape).
+   */
   sprite: { cell: number; slot: 'top' | 'score' | 'side'; x?: number; y?: number };
   light: Pick<LightSpec, 'a' | 'b' | 'cell' | 'stars' | 'calm'>;
-  /** Portrait tanpa poster (rak belum jadi): ember pindah ke bawah, besar, dan lampu B ikut turun. */
+  /** Portrait tanpa poster (rak belum jadi): sprite pindah ke bawah, besar, dan lampu B ikut turun. */
   empty?: { cell: number; b: LightSpec['b']; calm: NonNullable<LightSpec['calm']>; stars: NonNullable<LightSpec['stars']> };
   mark: number;
   gap: number; // jarak antar blok utama
@@ -184,29 +188,39 @@ function emptyShelf(data: ShareCardData, l: Layout): Layout['empty'] | null {
   return !l.landscape && l.empty && (!l.poster || data.posters.length === 0) ? l.empty : null;
 }
 
-function Sprite({ cell, colors }: { cell: number; colors: ShareCardData['colors'] }) {
+/**
+ * Sprite pahlawan kartu. Digambar di kotak tetap (SPRITE_BOX × cell) dan nempel ke bawah-tengah kotak,
+ * jadi ganti motif nggak ngegeser tata letak.
+ */
+function Sprite({ motif, cell, s, colors }: { motif: Motif; cell: number; s: number; colors: ShareCardData['colors'] }) {
   const a = hexToRgb(colors.a);
   const b = hexToRgb(colors.b);
   const dark: Rgb = [22, 27, 33];
   const palette: Record<SpriteKey, string> = {
     outline: INK.bgDeep,
-    kernel: INK.text,
-    kernelShade: '#CFC9BE',
-    butter: '#F2C96B',
-    rim: INK.text,
-    rimShade: '#CFC9BE',
+    light: INK.text,
+    lightShade: '#CFC9BE',
+    gold: '#F2C96B',
+    goldShade: '#D3A44A',
+    ink: '#353B45',
     a: colors.a,
     aShade: rgbToHex(mix(a, dark, 0.28)),
     b: colors.b,
     bShade: rgbToHex(mix(b, dark, 0.28)),
   };
-  const runs = spriteRuns(popcornSprite());
+  const grid = motifSprite(motif);
+  const box = { width: SPRITE_BOX.width * cell, height: SPRITE_BOX.height * cell };
+  const px = fitCell(grid, box) * s; // sel bulat di skala 1, baru dikali skala: piksel tetap tajam di @2x
+  const w = grid[0]!.length;
+  const h = grid.length;
   return (
-    <svg width={POPCORN.width * cell} height={POPCORN.height * cell} viewBox={`0 0 ${POPCORN.width} ${POPCORN.height}`} shapeRendering="crispEdges">
-      {runs.map((r) => (
-        <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.w} height={1} fill={palette[r.key]} />
-      ))}
-    </svg>
+    <div style={{ display: 'flex', width: box.width * s, height: box.height * s, alignItems: 'flex-end', justifyContent: 'center' }}>
+      <svg width={w * px} height={h * px} viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges">
+        {spriteRuns(grid).map((r) => (
+          <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.w} height={1} fill={palette[r.key]} />
+        ))}
+      </svg>
+    </div>
   );
 }
 
@@ -298,7 +312,7 @@ export function MarqueeTemplate({ data, logoSrc, lightSrc }: { data: ShareCardDa
   const stops = lightStops(data.colors);
   // Satu warna teks per kartu, senada dengan lampunya: gading yang sedikit kecampur warna tengah blend.
   const scoreColor = rgbToHex(mix(hexToRgb(INK.text), along(stops, 0.5), 0.14));
-  const sprite = <Sprite cell={l.sprite.cell * s} colors={data.colors} />;
+  const sprite = <Sprite motif={data.motif} cell={l.sprite.cell} s={s} colors={data.colors} />;
   const textWidth = (l.landscape ? 640 : data.width - l.pad * 2) * s;
 
   const score = <Score value={data.score} size={l.score * s} color={scoreColor} />;
@@ -387,7 +401,7 @@ export function MarqueeTemplate({ data, logoSrc, lightSrc }: { data: ShareCardDa
         </div>
         {empty ? (
           <div style={{ display: 'flex', flexGrow: 1, alignItems: 'center', justifyContent: 'center' }}>
-            <Sprite cell={empty.cell * s} colors={data.colors} />
+            <Sprite motif={data.motif} cell={empty.cell} s={s} colors={data.colors} />
           </div>
         ) : null}
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>

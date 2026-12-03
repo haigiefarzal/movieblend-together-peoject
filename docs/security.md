@@ -6,7 +6,7 @@ Hasil hari 12–13 (Orang A). Dicek ulang tiap ada PR yang nyentuh `app/api/`, `
 
 | Cek | Hasil |
 | --- | --- |
-| Unit test (`pnpm test`) | 315 lolos |
+| Unit test (`pnpm test`) | 346 lolos |
 | Tes database (`pnpm test:db`, RLS/IDOR/billing/struktur) | 137 lolos |
 | `pnpm attack` ke stack lokal (Supabase CLI + `next start`) | 46/46 serangan ditolak |
 | `pnpm flow` ke stack lokal (alur penuh lewat API asli, termasuk 4 kartu share baru) | 21/21 langkah lolos |

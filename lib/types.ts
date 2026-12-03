@@ -118,6 +118,7 @@ export interface Rec {
   synopsis: string; // locale pengguna, fallback en-US
   runtime?: number; // menit
   director?: string;
+  genreIds?: number[]; // TMDB genre id (Movie Night + sprite kartu share); cache rak lama belum punya
   forA: number; // 0..1 prediksi suka buat A
   forB: number; // 0..1 prediksi suka buat B
   together: number; // 0..1 = togetherScore(forA, forB) dari lib/recs/together.ts

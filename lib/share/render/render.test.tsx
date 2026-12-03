@@ -3,6 +3,7 @@ import en from '@/messages/en.json';
 import { EMPTY_SHELVES } from '@/tests/fixtures/blend-repo';
 import sharp from 'sharp';
 import { marqueeLight } from '@/lib/share/templates/marquee';
+import { MOTIFS } from '@/lib/share/templates/sprites';
 import { shareCardData, type ShareCardData } from './data';
 import { SHARE_FORMATS } from './formats';
 import { renderShareCard } from './render.server';
@@ -63,6 +64,13 @@ describe('render kartu share (next/og)', () => {
       const buf = Buffer.from(await out.arrayBuffer());
       expect([buf.readUInt32BE(16), buf.readUInt32BE(20)], `${c.format}@${c.scale}`).toEqual([width * c.scale, height * c.scale]);
     }
+
+    // Tiap motif sprite kerender (kotak sprite sama, jadi cukup satu format).
+    for (const motif of MOTIFS) {
+      const out = await renderShareCard({ ...data, motif }, {});
+      expect(out.status, motif).toBe(200);
+      expect(Buffer.from(await out.arrayBuffer()).subarray(1, 4).toString(), motif).toBe('PNG');
+    }
   }, 120_000);
 
   it('lampu: gradasi logo kalau dua-duanya warna default, warna selera kalau ada', () => {
@@ -74,7 +82,7 @@ describe('render kartu share (next/og)', () => {
       [226, 85, 123],
       [76, 125, 255],
     ]);
-    // Tanpa poster, lampu B pindah ke bawah (ember popcorn besar) dan area poster nggak lagi ditenangin.
+    // Tanpa poster, lampu B pindah ke bawah (sprite besar) dan area poster nggak lagi ditenangin.
     expect(own.b.y).toBeGreaterThan(1000);
     expect(marqueeLight({ ...base, colors: { a: '#E2557B', b: '#4C7DFF' }, posters: ['x'] }).b.y).toBeLessThan(1000);
   });
