@@ -20,8 +20,8 @@ isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
    Isi di Supabase → Authentication → **SMTP Settings**: host `smtp.resend.com`, port 465, user `resend`, password = API key,
    sender `login@<domain>`. Naikin **Rate Limits → emails per hour** (default kecil) ke ±100.
 3. **Cloudflare Turnstile** (gratis): bikin 1 widget, hostname `<domain>` + `movieblend.vercel.app`. Dapet site key + secret.
-   - Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile, isi secret. (Ini yang ngejaga `/auth/v1/otp` langsung.)
-   - Secret yang sama + site key masuk env Vercel (tabel di bawah).
+   Simpan dulu, **jangan** nyalain CAPTCHA di Supabase sekarang: situs live (hari 1–3) belum ngirim token captcha,
+   jadi login email langsung gagal. CAPTCHA Supabase dinyalain di H-2 setelah PR #4 live (bagian "Supabase Auth setelah deploy").
 4. **Google OAuth**: Google Cloud Console → APIs & Services → OAuth consent screen (External, nama "MovieBlend", logo dari
    `public/icons/icon-512.png`, scope `email`, `profile`, `openid`) → Credentials → OAuth client ID (Web application):
    - Authorized JavaScript origins: `https://<domain>`, `https://movieblend.vercel.app`
@@ -77,6 +77,12 @@ Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000
 | `BILLING_ENABLED` | `false` (Polar nanti, setelah izin komersial TMDB) | – |
 | `DUO_SET_ENABLED` | `false` | – |
 | `PAUSE_SIGNUPS`, `PAUSE_INVITES` | `false` (kill switch, lihat bawah) | – |
+
+### Supabase Auth setelah deploy
+
+Begitu deploy PR #4 live dan env Turnstile udah keisi: Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile,
+isi secret yang sama dengan `TURNSTILE_SECRET_KEY`. Ini yang ngejaga `/auth/v1/otp` kalau dipanggil langsung.
+Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kekirim).
 
 ### GitHub
 
