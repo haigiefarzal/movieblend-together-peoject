@@ -33,7 +33,6 @@ function rng(seed: number) {
 }
 
 const rand = rng(42);
-const pick = <T>(xs: readonly T[]) => xs[Math.floor(rand() * xs.length)] as T;
 const GENRES = [12, 14, 16, 18, 27, 28, 35, 36, 53, 80, 99, 878, 9648, 10402, 10749, 10751, 10752];
 const COUNTRIES = ['US', 'GB', 'FR', 'JP', 'KR', 'ID', 'IN', 'DE', 'IT', 'ES'];
 
