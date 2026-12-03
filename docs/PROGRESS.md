@@ -180,6 +180,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (Hari 13) Staging = stack Supabase lokal (Docker) + `next start`, karena token Supabase buat bikin proyek staging belum valid. Proyek staging asli nyusul.
 - (Hari 14) Kartu share didesain ulang oleh A atas permintaan owner (folder B, B review). Font display sementara **Unbounded** (OFL); font Spotify
   nggak boleh (eksklusif). Font kiriman owner dipakai kalau lisensinya boleh web + embed di gambar, cukup ganti `DISPLAY` di `lib/share/render/fonts.ts`.
+- (Hari 14, owner 4 Des) **Launch $0 dulu**: alamat `movieblend.vercel.app` (tanpa domain), email login lewat Gmail SMTP akun khusus
+  (Resend butuh domain sendiri), Google OAuth tanpa logo. Domain `.com` + Resend nyusul; langkah pindahnya di `docs/launch.md` › Mode $0.
 - (B) Dua arah visual = dua set nilai token, komponen sama. **2 Des: pakai A Premiere**; Box Office disimpan dulu (blok token tetap ada, cuma buat pembanding di `/styleguide`). Halaman baru cukup dicek di Premiere.
 - (B) `prefers-reduced-motion` / Save-Data → karakter **pose diam** (`still = true`, render loop di-pause), bukan video (docs/moments.md menang atas prompt B2).
 - (B, arsip 3D) GLB pakai meshopt, bukan Draco: decoder ikut bundle, nggak ambil dari CDN.
@@ -234,7 +236,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Migration A2–A6 + hari 12–13 ke Supabase produksi** waktu PR #3 + #4 di-merge: langkah lengkap di `docs/launch.md` › H-2
   (backup dulu, `db push`, `films:enrich`, env baru).
 - [ ] **Staging Supabase asli**: token Supabase (PAT) lewat form aman, bikin proyek `movieblend-staging`, jalanin `pnpm attack` + `pnpm flow` ke sana.
-- [ ] **Dari owner (docs/launch.md › H-3)**: domain, Resend (SMTP), Cloudflare Turnstile, Google OAuth client, secret GitHub `OPS_URL`/`OPS_SECRET`,
+- [ ] **Dari owner (docs/launch.md › H-3, mode $0)**: Gmail SMTP (nanti domain + Resend), Cloudflare Turnstile, Google OAuth client, secret GitHub `OPS_URL`/`OPS_SECRET`,
   font display + bukti lisensi (web + embed).
 - [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
   Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).

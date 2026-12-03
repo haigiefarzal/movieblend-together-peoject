@@ -10,10 +10,27 @@ isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
 | --- | --- | --- |
 | Lolos checklist keamanan | ✅ di stack lokal | docs/security.md (attack 46/46, flow 21/21, smoke 22/22, audit 0) |
 | Alur penuh jalan | ✅ di stack lokal | `pnpm flow` (verifikasi → import → undangan → setuju → hasil → kartu → ekspor → hapus akun) |
-| Login buat semua orang | ⬜ butuh domain + Resend + Google (owner) | bagian H-3 |
+| Login buat semua orang | ⬜ butuh Google + SMTP (owner); mode $0 pakai Gmail SMTP | bagian H-3 |
 | Halaman B (reveal, hasil, Ruang Ganti, privasi) | ⬜ B3–B6 | docs/PROGRESS.md |
 
 ## H-3 (Jum 11 Des) — akun & dashboard (Owner)
+
+### Mode $0 (sebelum beli domain) — keputusan owner 4 Des
+
+Owner mau launch tanpa biaya dulu; domain `.com` nyusul. Selama itu `<domain>` di bawah = **`movieblend.vercel.app`** (gratis, udah live,
+`NEXT_PUBLIC_SITE_URL` udah ke situ). Yang beda dari langkah biasa:
+
+| Langkah | Mode $0 |
+| --- | --- |
+| 1. Domain | Lewatin. Pakai `movieblend.vercel.app` |
+| 2. Email login | **Resend nggak bisa** tanpa domain sendiri (`onboarding@resend.dev` cuma ngirim ke email akun Resend). Gantinya **Gmail SMTP** dari akun Gmail khusus MovieBlend (bukan Gmail pribadi): nyalain 2-Step Verification → bikin App Password. Supabase → Authentication → SMTP: host `smtp.gmail.com`, port 465, user = alamat Gmail itu, password = App Password (**owner yang nempel**), sender = alamat Gmail yang sama, nama "MovieBlend". Batas Gmail sekitar 500 email/hari (angka nggak resmi) → Rate Limits emails per hour ±20 |
+| 3. Turnstile | Sama, hostname cuma `movieblend.vercel.app` |
+| 4. Google OAuth | Origin cuma `https://movieblend.vercel.app`. Consent screen: scope `email`, `profile`, `openid` aja, **tanpa logo** dulu (logo butuh verifikasi brand = butuh domain sendiri + halaman privasi), lalu **Publish app** (status "Testing" cuma bisa dipakai test user) |
+| 5–6. URL + template | Site URL `https://movieblend.vercel.app`, Redirect URLs `https://movieblend.vercel.app/auth/confirm**` + `http://localhost:3000/auth/confirm**`, template sama |
+
+Pas `.com` dibeli: sambungin ke Vercel, Resend verifikasi domain → ganti 4 field SMTP (host `smtp.resend.com`, user `resend`, password API key,
+sender `login@<domain>`), tambah domain ke origin Google + hostname Turnstile + Redirect URLs, ganti Site URL & `NEXT_PUBLIC_SITE_URL`, redeploy.
+Akun Gmail-nya boleh dihapus setelah itu.
 
 1. **Domain**: beli/arahkan domain ke Vercel (project `movieblend` → Settings → Domains). Sampai ada, pakai `movieblend.vercel.app`.
 2. **Resend** (email login ke semua orang, bukan cuma tim Supabase): verifikasi domain (DNS SPF/DKIM), bikin API key.
