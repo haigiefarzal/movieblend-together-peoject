@@ -25,16 +25,21 @@ export async function as<T>(
   role: Role,
   userId: string | null,
   fn: (q: (sql: string, params?: unknown[]) => Promise<pg.QueryResult>) => Promise<T>,
+  options: { commit?: boolean } = {},
 ): Promise<T> {
   await client.query('begin');
+  let ok = false;
   try {
     await client.query(`set local role ${role}`);
     await client.query("select set_config('request.jwt.claims', $1, true)", [
       JSON.stringify(userId ? { sub: userId, role } : { role }),
     ]);
-    return await fn((sql, params) => client.query(sql, params));
+    const result = await fn((sql, params) => client.query(sql, params));
+    ok = true;
+    return result;
   } finally {
-    await client.query('rollback');
+    // Default rollback (test nggak saling ganggu); commit buat langkah yang harus nempel (mis. webhook).
+    await client.query(options.commit && ok ? 'commit' : 'rollback');
   }
 }
 

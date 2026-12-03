@@ -132,6 +132,28 @@ export type InventoryRow = {
   duo_partner_id: string | null;
 };
 
+export type ProductRow = {
+  sku: string;
+  polar_product_id: string | null;
+  item_id: string;
+  price_cents: number | null;
+  currency: string | null;
+  active: boolean;
+  created_at: string;
+};
+
+export type EntitlementRow = {
+  id: string;
+  user_id: string;
+  sku: string;
+  provider: 'polar' | 'paddle';
+  provider_order_id: string;
+  provider_event_id: string;
+  status: 'active' | 'refunded' | 'revoked';
+  granted_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -151,11 +173,15 @@ export type Database = {
       blend_shelves: Table<BlendShelvesRow, Pick<BlendShelvesRow, 'blend_id' | 'shelves'> & Partial<BlendShelvesRow>>;
       items: Table<ItemRow, Pick<ItemRow, 'slug' | 'name_key' | 'kind' | 'rarity' | 'source'> & Partial<ItemRow>>;
       inventory: Table<InventoryRow, Pick<InventoryRow, 'user_id' | 'item_id'> & Partial<InventoryRow>>;
+      products: Table<ProductRow, Pick<ProductRow, 'sku' | 'item_id'> & Partial<ProductRow>>;
+      entitlements: Table<EntitlementRow, never>;
     };
     Views: Record<never, never>;
     Functions: {
       equip_item: { Args: { p_slot: string; p_item_id: string | null }; Returns: Json };
       set_skin_tone: { Args: { p_tone: string }; Returns: Json };
+      billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
+      billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
