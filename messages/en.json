@@ -196,5 +196,54 @@
     "none": "None",
     "auto": "Auto",
     "missing": "No model found at {url}. Run pnpm models:optimize first."
+  },
+  "persona": {
+    "a24Devotee": "A24 Devotee",
+    "ghibliGuardian": "Ghibli Guardian",
+    "horrorGremlin": "Horror Gremlin",
+    "eclectic": "Eclectic Viewer"
+  },
+  "duoPersona": {
+    "festivalDuo": "Festival Duo",
+    "same": "Double {persona}",
+    "eclectic": "Eclectic Duo"
+  },
+  "reason": {
+    "match": {
+      "bothLoved": "You both gave {title} top marks",
+      "sharedDirector": "You both keep coming back to {director}",
+      "sharedGenre": "You meet in {genre}"
+    },
+    "differ": {
+      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "genreSplit": "{fan, select, a {Your partner} other {You}} skip a lot of {genre}",
+      "fewShared": "Only {count} films in common so far"
+    },
+    "fun": {
+      "telepathy": "You watched {title} in the same week without planning it",
+      "rareOverlap": "Only {votes} people rated {title} on TMDB, and you both saw it",
+      "sharedCount": "{count} films watched by both of you"
+    }
+  },
+  "genre": {
+    "action": "action",
+    "adventure": "adventure",
+    "animation": "animation",
+    "comedy": "comedy",
+    "crime": "crime",
+    "documentary": "documentaries",
+    "drama": "drama",
+    "family": "family films",
+    "fantasy": "fantasy",
+    "history": "history",
+    "horror": "horror",
+    "music": "music films",
+    "mystery": "mystery",
+    "romance": "romance",
+    "scienceFiction": "sci-fi",
+    "tvMovie": "TV movies",
+    "thriller": "thrillers",
+    "war": "war films",
+    "western": "westerns"
   }
 }

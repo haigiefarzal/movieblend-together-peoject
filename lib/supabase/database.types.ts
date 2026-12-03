@@ -36,6 +36,14 @@ export type FilmRow = {
   poster_path: string | null;
   vote_count: number | null;
   genre_ids: number[];
+  director_ids: number[];
+  director_names: string[];
+  country_codes: string[];
+  keyword_ids: number[];
+  company_ids: number[];
+  runtime: number | null;
+  vote_average: number | null;
+  enriched_at: string | null;
   updated_at: string;
 };
 

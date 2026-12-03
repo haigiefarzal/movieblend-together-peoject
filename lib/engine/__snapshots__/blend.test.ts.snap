@@ -1,0 +1,118 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshot 3 pasangan contoh > friends 1`] = `
+{
+  "confidence": "high",
+  "personas": {
+    "a": "eclectic",
+    "b": "eclectic",
+    "duo": "festivalDuo",
+  },
+  "reasons": {
+    "differ": {
+      "key": "reason.differ.fewShared",
+      "params": {
+        "count": 25,
+      },
+    },
+    "fun": {
+      "key": "reason.fun.rareOverlap",
+      "params": {
+        "title": "Film 1669",
+        "votes": 28,
+      },
+    },
+    "match": {
+      "key": "reason.match.bothLoved",
+      "params": {
+        "title": "Film 1568",
+      },
+    },
+  },
+  "score": 75,
+  "sub": {
+    "D": 0.888,
+    "O": 0.091,
+    "R": 0.752,
+  },
+  "tier": "popcorn-buddies",
+}
+`;
+
+exports[`snapshot 3 pasangan contoh > strangers 1`] = `
+{
+  "confidence": "high",
+  "personas": {
+    "a": "eclectic",
+    "b": "eclectic",
+    "duo": "festivalDuo",
+  },
+  "reasons": {
+    "differ": {
+      "key": "reason.differ.genreSplit",
+      "params": {
+        "fan": "b",
+        "genre": "action",
+      },
+    },
+    "fun": {
+      "key": "reason.fun.telepathy",
+      "params": {
+        "title": "Film 1108",
+      },
+    },
+    "match": {
+      "key": "reason.match.sharedDirector",
+      "params": {
+        "director": "Director 14",
+      },
+    },
+  },
+  "score": 41,
+  "sub": {
+    "D": 0.764,
+    "O": 0.11,
+    "R": 0.408,
+  },
+  "tier": "wrong-theater",
+}
+`;
+
+exports[`snapshot 3 pasangan contoh > twins 1`] = `
+{
+  "confidence": "high",
+  "personas": {
+    "a": "eclectic",
+    "b": "eclectic",
+    "duo": "festivalDuo",
+  },
+  "reasons": {
+    "differ": {
+      "key": "reason.differ.fewShared",
+      "params": {
+        "count": 40,
+      },
+    },
+    "fun": {
+      "key": "reason.fun.rareOverlap",
+      "params": {
+        "title": "Film 1787",
+        "votes": 20,
+      },
+    },
+    "match": {
+      "key": "reason.match.bothLoved",
+      "params": {
+        "title": "Film 1385",
+      },
+    },
+  },
+  "score": 79,
+  "sub": {
+    "D": 0.898,
+    "O": 0.131,
+    "R": 0.8,
+  },
+  "tier": "popcorn-buddies",
+}
+`;

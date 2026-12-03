@@ -1,0 +1,45 @@
+import 'server-only';
+import { serverEnv } from '@/lib/env.server';
+import type { FilmFeatures } from '@/lib/engine/types';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { chunk } from '@/lib/util/pool';
+import { createTmdbClient } from './client';
+import { rowToFeatures } from './details';
+import { enrichMissing } from './enrich';
+
+const FILM_COLUMNS =
+  'tmdb_id, title, year, original_language, poster_path, vote_count, vote_average, runtime, genre_ids, director_ids, director_names, country_codes, keyword_ids, company_ids, enriched_at';
+
+/** Lengkapi film di katalog (service role: tabel films cuma boleh ditulis server). */
+export async function enrichFilms(ids: readonly number[]) {
+  const db = createAdminClient();
+  const tmdb = createTmdbClient({ token: serverEnv('TMDB_READ_TOKEN') });
+  return enrichMissing(ids, {
+    tmdb,
+    missing: async (want) => {
+      const out: number[] = [];
+      for (const part of chunk(want, 500)) {
+        const { data, error } = await db.from('films').select('tmdb_id').in('tmdb_id', part).is('enriched_at', null);
+        if (error) throw error;
+        out.push(...(data ?? []).map((r) => r.tmdb_id));
+      }
+      return out;
+    },
+    save: async (rows) => {
+      const { error } = await db.from('films').upsert(rows, { onConflict: 'tmdb_id' });
+      if (error) throw error;
+    },
+  });
+}
+
+/** Ambil katalog film (data publik) buat mesin skor & rak. */
+export async function loadCatalog(ids: readonly number[]): Promise<Map<number, FilmFeatures>> {
+  const db = createAdminClient();
+  const out = new Map<number, FilmFeatures>();
+  for (const part of chunk([...new Set(ids)], 500)) {
+    const { data, error } = await db.from('films').select(FILM_COLUMNS).in('tmdb_id', part);
+    if (error) throw error;
+    for (const row of data ?? []) out.set(row.tmdb_id, rowToFeatures(row));
+  }
+  return out;
+}

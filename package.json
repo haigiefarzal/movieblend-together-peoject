@@ -20,7 +20,9 @@
     "tier:check": "node scripts/tier-check.mjs",
     "brand:assets": "tsx scripts/brand-assets.ts",
     "models:optimize": "tsx scripts/optimize-glb.ts",
-    "rive:wasm": "node scripts/copy-rive-wasm.mjs"
+    "rive:wasm": "node scripts/copy-rive-wasm.mjs",
+    "engine:calibrate": "tsx scripts/calibrate.ts",
+    "films:enrich": "tsx scripts/films-enrich.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

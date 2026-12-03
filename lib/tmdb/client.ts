@@ -33,6 +33,28 @@ const tmdbTv = z.object({
 const searchTvResponse = z.object({ results: z.array(tmdbTv) });
 const altTitlesResponse = z.object({ titles: z.array(z.object({ title: z.string() })).default([]) });
 
+export const tmdbMovieDetails = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  original_title: z.string().optional(),
+  original_language: z.string().optional(),
+  overview: z.string().nullable().optional(),
+  release_date: z.string().nullable().optional(),
+  poster_path: z.string().nullable().optional(),
+  vote_count: z.number().int().nonnegative().optional(),
+  vote_average: z.number().min(0).max(10).optional(),
+  runtime: z.number().int().nullable().optional(),
+  genres: z.array(z.object({ id: z.number().int() })).default([]),
+  production_countries: z.array(z.object({ iso_3166_1: z.string() })).default([]),
+  production_companies: z.array(z.object({ id: z.number().int() })).default([]),
+  belongs_to_collection: z.object({ id: z.number().int() }).nullable().optional(),
+  credits: z
+    .object({ crew: z.array(z.object({ id: z.number().int(), name: z.string(), job: z.string().optional() })).default([]) })
+    .default({ crew: [] }),
+  keywords: z.object({ keywords: z.array(z.object({ id: z.number().int() })).default([]) }).default({ keywords: [] }),
+});
+export type TmdbMovieDetails = z.infer<typeof tmdbMovieDetails>;
+
 export class TmdbError extends Error {
   constructor(public readonly status: number) {
     super(`TMDB ${status}`);
@@ -102,6 +124,13 @@ export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sle
         original_language: tv.original_language,
         genre_ids: tv.genre_ids,
       }));
+    },
+
+    /** Detail film + kru + keyword dalam satu request (buat DNA selera & persona). */
+    async movieDetails(movieId: number, language = 'en-US'): Promise<TmdbMovieDetails> {
+      return tmdbMovieDetails.parse(
+        await get(`/movie/${movieId}`, { language, append_to_response: 'credits,keywords' }),
+      );
     },
 
     /** Judul alternatif film (mis. judul rilisan AS yang beda dari judul utama TMDB). */
