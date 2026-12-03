@@ -138,6 +138,16 @@ describe('rak Udah Ditonton Berdua', () => {
     expect(Object.fromEntries(list.map((s) => [s.film.tmdbId, s.badge]))).toEqual({ 1: 'in-sync', 2: 'biggest-fight', 3: undefined });
     expect(list[0]!.film.tmdbId).toBe(2);
   });
+
+  it('film tanpa poster nggak tampil (badge tetap dihitung dari semua irisan)', () => {
+    const noPoster = new Map(catalog);
+    noPoster.set(2, { ...catalog.get(2)!, posterPath: null });
+    const x: EngineProfile = { watches: [{ tmdbId: 1, rating: 4 }, { tmdbId: 2, rating: 5 }, { tmdbId: 3, rating: 3 }] };
+    const y: EngineProfile = { watches: [{ tmdbId: 1, rating: 4 }, { tmdbId: 2, rating: 1 }, { tmdbId: 3, rating: 3.5 }] };
+    const list = seenTogether({ a: x, b: y, catalog: noPoster });
+    expect(list.map((s) => s.film.tmdbId)).toEqual([1, 3]);
+    expect(list.every((s) => s.badge !== 'biggest-fight')).toBe(true);
+  });
 });
 
 describe('region & platform', () => {

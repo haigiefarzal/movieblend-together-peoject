@@ -21,13 +21,11 @@ export function supabaseVerifyDeps(): VerifyDeps {
         );
       if (error) throw error;
     },
-    async bumpAttempts(userId) {
-      const { data, error } = await db.from('letterboxd_claims').select('attempts').eq('user_id', userId).single();
+    async bumpAttempts(userId, max) {
+      // Satu UPDATE di database: request paralel nggak bisa lolos dari batas percobaan.
+      const { data, error } = await db.rpc('bump_claim_attempts', { p_user: userId, p_max: max });
       if (error) throw error;
-      const next = data.attempts + 1;
-      const { error: upError } = await db.from('letterboxd_claims').update({ attempts: next }).eq('user_id', userId);
-      if (upError) throw upError;
-      return next;
+      return data ?? null;
     },
     async confirm(userId, username) {
       const { error } = await db.rpc('claim_letterboxd_username', { p_user: userId, p_username: username });

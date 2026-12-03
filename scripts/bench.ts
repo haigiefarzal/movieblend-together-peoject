@@ -160,6 +160,7 @@ async function benchShare() {
       relationship: 'bestie' as const,
       status: 'accepted' as const,
       share: { public: true, hideRatings: true, hideUsernames: false },
+      shareChoices: { a: { public: true, hideRatings: true, hideUsernames: false }, b: { public: true, hideRatings: true, hideUsernames: false } },
       result: {
         score: 76,
         confidence: 'medium' as const,

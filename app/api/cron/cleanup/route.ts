@@ -9,7 +9,13 @@ import { createAdminClient } from '@/lib/supabase/admin';
  * Vercel ngirim `Authorization: Bearer $CRON_SECRET` otomatis. Sengaja di luar route().
  */
 export async function GET(request: NextRequest) {
-  if (!hasBearer(request.headers, process.env.CRON_SECRET)) return fail('not_found', 404);
+  if (!hasBearer(request.headers, process.env.CRON_SECRET)) {
+    // Cron Vercel jalan tapi secret belum diisi = retensi (docs/privacy.md) diam-diam nggak jalan. Harus kelihatan.
+    if (!process.env.CRON_SECRET && request.headers.get('user-agent')?.startsWith('vercel-cron')) {
+      logError('cron.cleanup', new Error('CRON_SECRET kosong: pembersihan data nggak jalan'));
+    }
+    return fail('not_found', 404);
+  }
   const { data, error } = await createAdminClient().rpc('cleanup_expired');
   if (error) {
     logError('cron.cleanup', error);

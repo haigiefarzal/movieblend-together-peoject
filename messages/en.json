@@ -319,6 +319,7 @@
     "wrong_slot": "That item doesn't go there.",
     "billing_disabled": "The shop isn't open yet.",
     "already_owned": "You already own this.",
-    "invalid_signature": "Invalid signature."
+    "invalid_signature": "Invalid signature.",
+    "too_many_watches": "You've reached the limit of 20,000 films per account."
   }
 }

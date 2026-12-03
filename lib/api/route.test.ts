@@ -60,8 +60,22 @@ describe('route()', () => {
     expect((await h(req('POST', { headers: { origin: SITE } }), noParams)).status).toBe(200);
   });
 
+  it('sameSiteOnly: GET dari navigasi lintas situs ditolak sebelum kuota kepakai', async () => {
+    const h = route({ name: 't', auth: 'user', limit: 'accountExport', sameSiteOnly: true }, ok);
+    for (let i = 0; i < 5; i++) expect((await h(req('GET', { headers: { 'sec-fetch-site': 'cross-site' } }), noParams)).status).toBe(403);
+    expect((await h(req('GET', { headers: { 'sec-fetch-site': 'same-origin' } }), noParams)).status).toBe(200);
+    expect((await h(req('GET'), noParams)).status).toBe(200);
+  });
+
+  it('ekspor dan hapus akun punya kuota sendiri-sendiri', async () => {
+    const exp = route({ name: 'e', auth: 'user', limit: 'accountExport' }, ok);
+    const del = route({ name: 'd', auth: 'user', limit: 'accountDelete' }, ok);
+    for (let i = 0; i < 4; i++) await exp(req('GET'), noParams);
+    expect((await del(req('DELETE', { headers: { origin: SITE } }), noParams)).status).toBe(200);
+  });
+
   it('rate limit per user -> 429 + Retry-After', async () => {
-    const h = route({ name: 't', auth: 'user', limit: 'accountDanger' }, ok); // 3 per hari
+    const h = route({ name: 't', auth: 'user', limit: 'accountExport' }, ok); // 3 per hari
     for (let i = 0; i < 3; i++) expect((await h(req('GET'), noParams)).status).toBe(200);
     const res = await h(req('GET'), noParams);
     expect(res.status).toBe(429);
@@ -121,5 +135,15 @@ describe('route()', () => {
     expect((await h(req('POST'), noParams)).status).toBe(403);
     expect((await h(req('POST', { headers: { 'x-turnstile-token': 'tok' } }), noParams)).status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('Turnstile belum disetting di produksi: 503 + dicatat (bukan diam-diam)', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    const h = route({ name: 'blends.create', auth: 'user', limit: 'inviteCreate', turnstile: 'invite' }, ok);
+    const res = await h(req('POST', { headers: { 'x-turnstile-token': 'tok' } }), noParams);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ error: 'captcha_unconfigured' });
+    expect(logError).toHaveBeenCalledWith('blends.create', expect.any(Error), { status: 503 });
+    vi.unstubAllEnvs();
   });
 });

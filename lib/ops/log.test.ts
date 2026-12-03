@@ -37,3 +37,11 @@ describe('recordError (instrumentation onRequestError)', () => {
     await expect(recordError('route /api/x', new Error('x'))).resolves.toBeUndefined();
   });
 });
+
+describe('scrubMessage: detail constraint Postgres', () => {
+  it('nilai di `Key (...)=(...)` dibuang', () => {
+    const msg = scrubMessage({ message: 'duplicate key value violates unique constraint "profiles_username_key" Key (lower(username))=(ayu) already exists.' });
+    expect(msg).toContain('Key (lower(username))=(<value>)');
+    expect(msg).not.toContain('ayu');
+  });
+});

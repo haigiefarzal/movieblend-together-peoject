@@ -4,7 +4,7 @@ import { track } from '@/lib/ops/track.server';
 import { exportData } from '@/lib/profile/me.server';
 
 /** GET -> unduh semua data milik sendiri (JSON). */
-export const GET = route({ name: 'me.export', auth: 'user', limit: 'accountDanger' }, async ({ user }) => {
+export const GET = route({ name: 'me.export', auth: 'user', limit: 'accountExport', sameSiteOnly: true }, async ({ user }) => {
   const data = await exportData(user.id);
   track('data_exported', user.id);
   return new NextResponse(JSON.stringify(data, null, 2), {

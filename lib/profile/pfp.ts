@@ -29,7 +29,7 @@ export async function processPfp(input: Uint8Array): Promise<{ data: Buffer; sha
   if (!sniffImage(input)) throw new PfpError('not_image');
   let data: Buffer;
   try {
-    data = await sharp(input, { limitInputPixels: 40_000_000, failOn: 'error' })
+    data = await sharp(input, { limitInputPixels: 16_000_000, failOn: 'error' })
       .rotate()
       .resize(PFP_SIZE, PFP_SIZE, { fit: 'cover', position: 'attention' })
       .webp({ quality: 85 })

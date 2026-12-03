@@ -13,7 +13,8 @@ import type { Json } from '@/lib/supabase/database.types';
 /**
  * POST multipart: file (jpeg/png/webp, maks 5 MB) + kind ("upload" | "headshot" = snapshot karakter dari B).
  * Diolah server (crop 512, WebP, EXIF dibuang), disimpan ke bucket pfp lewat service role.
- * Foto lama dihapus setelah yang baru kepasang (bucket-nya publik).
+ * Foto lama dihapus setelah yang baru kepasang (bucket-nya publik). Nama file = hash isi, jadi cache CDN cukup
+ * pendek (1 jam): foto yang dihapus/akun yang dihapus nggak nongol lama dari cache.
  */
 export const POST = route({ name: 'me.pfp', auth: 'user', limit: 'pfp' }, async ({ request, user }) => {
   // Batas byte dibaca dari stream dulu, baru di-parse jadi form (jangan percaya content-length doang).
@@ -33,15 +34,19 @@ export const POST = route({ name: 'me.pfp', auth: 'user', limit: 'pfp' }, async 
   const db = createAdminClient();
   const name = `${sha256}.webp`;
   const path = `${user.id}/${name}`;
-  const { error: upError } = await db.storage.from('pfp').upload(path, data, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' });
+  const { error: upError } = await db.storage.from('pfp').upload(path, data, { contentType: 'image/webp', upsert: true, cacheControl: '3600' });
   if (upError) throw upError;
   const url = `${pfpPrefix()}${path}`;
-  const { data: profile, error } = await db.from('profiles').select('loadout').eq('id', user.id).single();
-  if (error) throw error;
-  const loadout = { ...((profile.loadout as Record<string, unknown>) ?? {}), pfp: { kind, url } };
-  const { error: saveError } = await db.from('profiles').update({ loadout: loadout as Json }).eq('id', user.id);
+  // Atomik di database (jsonb_set): nggak nimpa equip_item / upload lain yang jalan barengan.
+  const { error: saveError } = await db.rpc('set_pfp', { p_user: user.id, p_pfp: { kind, url } as Json });
   if (saveError) throw saveError;
-  await removeFolder(db, 'pfp', user.id, [name]).catch((e: unknown) => logError('me.pfp.cleanup', e));
+  // Bersihin file lama: yang dipertahanin = foto yang SEKARANG kepasang (bisa punya upload lain yang lebih baru).
+  await (async () => {
+    const { data: now, error } = await db.from('profiles').select('loadout').eq('id', user.id).single();
+    if (error) throw error;
+    const current = (now.loadout as { pfp?: { url?: string } } | null)?.pfp?.url?.split('/').pop();
+    await removeFolder(db, 'pfp', user.id, [name, ...(current ? [current] : [])]);
+  })().catch((e: unknown) => logError('me.pfp.cleanup', e));
   track('pfp_uploaded', user.id, { kind });
   return NextResponse.json({ pfp: { kind, url } });
 });

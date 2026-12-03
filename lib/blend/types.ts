@@ -10,6 +10,26 @@ export interface ShareSettings {
 
 export const DEFAULT_SHARE: ShareSettings = { public: false, hideRatings: true, hideUsernames: false };
 
+/** Pilihan tiap anggota (a = pengundang, b = yang diundang). Disimpan di blends.share. */
+export interface ShareChoices {
+  a: ShareSettings;
+  b: ShareSettings;
+}
+
+export const DEFAULT_SHARE_CHOICES: ShareChoices = { a: { ...DEFAULT_SHARE }, b: { ...DEFAULT_SHARE } };
+
+/**
+ * Yang berlaku = gabungan paling privat: publik cuma kalau DUA-DUANYA setuju (checklist PLAN: "versi publik yang mereka
+ * setujui"), username/rating disembunyiin kalau salah satu minta.
+ */
+export function effectiveShare(choices: ShareChoices): ShareSettings {
+  return {
+    public: choices.a.public && choices.b.public,
+    hideRatings: choices.a.hideRatings || choices.b.hideRatings,
+    hideUsernames: choices.a.hideUsernames || choices.b.hideUsernames,
+  };
+}
+
 /** Hasil yang disimpan. Tier sengaja nggak ikut: dihitung ulang dari score + relationship saat dibaca. */
 export type StoredResult = Omit<BlendScore, 'coRatedCount' | 'tier'>;
 
@@ -23,7 +43,9 @@ export interface StoredBlend {
   relationship: Relationship | null;
   status: 'pending' | 'accepted' | 'declined';
   result: StoredResult | null;
+  /** Yang berlaku (effectiveShare). */
   share: ShareSettings;
+  shareChoices: ShareChoices;
 }
 
 export interface MemberProfile {
@@ -52,10 +74,13 @@ export interface BlendRepo {
   ): Promise<boolean>;
   markDeclined(id: string): Promise<boolean>;
   deleteBlend(id: string): Promise<void>;
-  updateShare(id: string, share: ShareSettings): Promise<void>;
+  /** Atomik per sisi (dua anggota bisa ngubah barengan). null = blend belum/bukan accepted. */
+  updateShare(id: string, side: 'a' | 'b', choice: ShareSettings): Promise<ShareChoices | null>;
   saveShelves(id: string, shelves: Shelves): Promise<void>;
   getShelves(id: string): Promise<{ shelves: Shelves; computedAt: string } | null>;
   member(userId: string): Promise<LoadedMember | null>;
+  /** Cuma username + status verifikasi (halaman undangan anonim: jangan muat riwayat tontonan). */
+  identity(userId: string): Promise<{ username: string | null; verified: boolean } | null>;
 }
 
 export interface BlendComputer {

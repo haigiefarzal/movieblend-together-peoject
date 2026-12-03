@@ -8,14 +8,18 @@ import { sanitizeLoadout, topFour, type PublicLoadout, type PublicProfile } from
 
 export const pfpPrefix = () => `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/pfp/`;
 
-/** Profil publik berdasarkan username Letterboxd yang udah diverifikasi (huruf besar/kecil diabaikan). null kalau nggak ada. */
+/**
+ * Profil publik berdasarkan username Letterboxd yang udah diverifikasi (huruf besar/kecil diabaikan). null kalau nggak ada.
+ * Top 4 (isi Rak Film) cuma tampil kalau pemiliknya milih Rak Film publik DAN udah dikonfirmasi 18+ (CLAUDE.md:
+ * di bawah 18 tahun Rak Film privat; trigger database juga maksa ini). Default: kosong.
+ */
 export async function publicProfile(username: string): Promise<PublicProfile | null> {
   if (!/^[A-Za-z0-9_]{1,30}$/.test(username)) return null;
   const db = createAdminClient();
   // Cocok persis (tanpa beda huruf besar/kecil): `_` di-escape biar bukan wildcard LIKE.
   const { data: rows, error } = await db
     .from('profiles')
-    .select('id, username, verified, loadout')
+    .select('id, username, verified, loadout, privacy, is_adult')
     .ilike('username', username.replace(/_/g, '\\_'))
     .eq('verified', true)
     .limit(2);
@@ -39,7 +43,7 @@ export async function publicProfile(username: string): Promise<PublicProfile | n
     username: profile.username,
     verified: profile.verified,
     loadout: sanitizeLoadout(profile.loadout, pfpPrefix()),
-    top4: topFour(watches, catalog),
+    top4: profile.is_adult && (profile.privacy as { shelf?: string } | null)?.shelf === 'public' ? topFour(watches, catalog) : [],
     persona: personaOf({ watches }, catalog),
     badges,
   };

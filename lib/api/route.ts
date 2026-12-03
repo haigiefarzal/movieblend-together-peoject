@@ -36,6 +36,8 @@ export interface RouteOptions<A extends AuthMode, B extends z.ZodType | undefine
   maxBytes?: number;
   turnstile?: TurnstileAction;
   pause?: Pausable;
+  /** GET yang nggak boleh dipicu situs lain (navigasi lintas situs tetap bawa cookie Lax), mis. unduh data. */
+  sameSiteOnly?: boolean;
 }
 
 export interface RouteContext<A extends AuthMode, B, P> {
@@ -60,6 +62,7 @@ export function route<A extends AuthMode, B extends z.ZodType | undefined = unde
       if (!SAFE_METHODS.has(request.method) && !isSameOrigin(request, allowedOrigins(request, publicEnv().NEXT_PUBLIC_SITE_URL))) {
         return fail('bad_origin', 403);
       }
+      if (options.sameSiteOnly && request.headers.get('sec-fetch-site') === 'cross-site') return fail('bad_origin', 403);
 
       let params: unknown;
       if (options.params) {
@@ -86,7 +89,11 @@ export function route<A extends AuthMode, B extends z.ZodType | undefined = unde
           production: isProduction(),
           hostnames: [site, new URL(request.url).hostname],
         });
-        if (!captcha.ok) return fail(captcha.error, captcha.error === 'captcha_unconfigured' ? 503 : 403);
+        if (!captcha.ok) {
+          // Salah setting deploy (fitur inti mati buat semua orang): harus kelihatan di ops/summary.
+          if (captcha.error === 'captcha_unconfigured') logError(options.name, new Error('TURNSTILE_SECRET_KEY kosong/secret uji di produksi'), { status: 503 });
+          return fail(captcha.error, captcha.error === 'captcha_unconfigured' ? 503 : 403);
+        }
       }
 
       let body: unknown;

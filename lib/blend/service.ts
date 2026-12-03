@@ -3,7 +3,7 @@ import { HttpError } from '@/lib/api/errors';
 import { agreeRelationship } from '@/lib/engine/blend';
 import type { Relationship, Shelves } from '@/lib/types';
 import type { BlendScore } from '@/lib/engine/blend';
-import type { BlendComputer, BlendRepo, ShareSettings, StoredBlend, StoredResult } from './types';
+import { effectiveShare, type BlendComputer, type BlendRepo, type ShareChoices, type ShareSettings, type StoredBlend, type StoredResult } from './types';
 
 /**
  * Alur undangan & persetujuan dua arah (A4). Aturan:
@@ -58,7 +58,7 @@ export async function createInvite(repo: BlendRepo, inviterId: string, relations
 export async function inviteInfo(repo: BlendRepo, token: string, now = new Date()) {
   const blend = await repo.findByTokenHash(hashToken(token));
   if (!blend) return null;
-  const inviter = await repo.member(blend.inviterId);
+  const inviter = await repo.identity(blend.inviterId);
   return {
     state: stateOf(blend, now),
     expiresAt: blend.expiresAt,
@@ -73,6 +73,8 @@ export interface AcceptOptions {
    * (reveal) dan rak dihitung setelah respons terkirim.
    */
   schedule?: (task: () => Promise<void>) => void;
+  /** Rak gagal dihitung setelah setuju (dicatat ke ops_events; dicoba lagi pas dibuka). */
+  onShelvesError?: (error: unknown) => void;
 }
 
 export async function acceptInvite(
@@ -83,7 +85,7 @@ export async function acceptInvite(
   relationship: Relationship,
   options: AcceptOptions | Date = {},
 ): Promise<{ blendId: string; score: number; relationship: Relationship }> {
-  const { now = new Date(), schedule } = options instanceof Date ? { now: options } : options;
+  const { now = new Date(), schedule, onShelvesError } = options instanceof Date ? { now: options } : options;
   const blend = await repo.findByTokenHash(hashToken(token));
   if (!blend) throw new BlendError('not_found', 404);
   const state = stateOf(blend, now);
@@ -101,12 +103,12 @@ export async function acceptInvite(
   const ok = await repo.markAccepted(blend.id, { inviteeId: userId, inviteeRelationship: relationship, relationship: agreed, result });
   if (!ok) throw new BlendError('already_used', 409);
 
-  // Rak boleh gagal (TMDB lagi down): dihitung ulang waktu dibuka (shelvesFor).
+  // Rak boleh gagal (TMDB lagi down): dicatat, lalu dihitung ulang waktu dibuka (shelvesFor).
   const computeShelves = async () => {
     try {
       await repo.saveShelves(blend.id, await computer.shelves(a, b, result));
-    } catch {
-      /* dicoba lagi di shelvesFor */
+    } catch (error) {
+      onShelvesError?.(error);
     }
   };
   if (schedule) schedule(computeShelves);
@@ -144,10 +146,44 @@ export async function deleteBlend(repo: BlendRepo, blendId: string, userId: stri
   await repo.deleteBlend(blendId);
 }
 
-export async function updateShare(repo: BlendRepo, blendId: string, userId: string, share: ShareSettings) {
+/**
+ * Pilihan share anggota yang login. Versi publik baru nyala kalau dua-duanya milih publik;
+ * yang paling privat menang buat sembunyiin username/rating (effectiveShare).
+ */
+export async function updateShare(repo: BlendRepo, blendId: string, userId: string, choice: ShareSettings) {
   const blend = await memberBlend(repo, blendId, userId);
   if (blend.status !== 'accepted') throw new BlendError('not_found', 404);
-  await repo.updateShare(blendId, share);
+  const side = blend.inviterId === userId ? 'a' : 'b';
+  const choices = await repo.updateShare(blendId, side, choice);
+  if (!choices) throw new BlendError('not_found', 404);
+  return shareView(choices, side);
+}
+
+/** Buat UI: yang berlaku + pilihan sendiri + apakah partner udah setuju publik. */
+export function shareView(choices: ShareChoices, side: 'a' | 'b') {
+  return { ...effectiveShare(choices), yours: choices[side], partnerPublic: choices[side === 'a' ? 'b' : 'a'].public };
+}
+
+const EMPTY_SHELVES: Shelves = { watchTogether: [], oneHasSeen: [], comingSoon: [], seenTogether: [] };
+
+/**
+ * Rak buat dibaca (halaman hasil, kartu share). Nggak pernah bikin hasil blend gagal: kalau hitung ulang gagal
+ * (TMDB mati), pakai cache lama kalau ada, kalau nggak rak kosong + `pending` (UI coba lagi sebentar lagi).
+ * 4 rak tetap selalu ada (docs/recs.md).
+ */
+export async function shelvesOrPending(
+  repo: BlendRepo,
+  computer: BlendComputer,
+  blend: StoredBlend,
+  onError: (error: unknown) => void,
+): Promise<{ shelves: Shelves; pending: boolean }> {
+  try {
+    return { shelves: await shelvesFor(repo, computer, blend), pending: false };
+  } catch (error) {
+    onError(error);
+    const stale = await repo.getShelves(blend.id).catch(() => null);
+    return stale ? { shelves: stale.shelves, pending: false } : { shelves: EMPTY_SHELVES, pending: true };
+  }
 }
 
 /** Rak dari cache (24 jam); kadaluarsa/nggak ada -> hitung ulang. */

@@ -219,6 +219,8 @@ export function seenTogether(input: Pick<ShelfInput, 'a' | 'b' | 'catalog'>): Sh
         badge,
       } satisfies SharedWatch;
     })
+    // Badge dihitung dari semua irisan dulu, baru kartu tanpa poster dibuang (docs/recs.md: kartu tanpa poster nggak tampil).
+    .filter((s) => Boolean(s.film.posterPath))
     .sort((x, y) => {
       const bx = x.badge ? order[x.badge] : 9;
       const by = y.badge ? order[y.badge] : 9;

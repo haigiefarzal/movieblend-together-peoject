@@ -20,7 +20,7 @@ const deleteBody = z.object({ confirm: z.literal('delete-my-account') }).strict(
  * Blend bareng orang lain ikut kehapus di dua sisi. Pembelian lewat Polar tetap tercatat di Polar (urusan pajak).
  */
 export const DELETE = route(
-  { name: 'me.delete', auth: 'user', limit: 'accountDanger', body: deleteBody, maxBytes: 256 },
+  { name: 'me.delete', auth: 'user', limit: 'accountDelete', body: deleteBody, maxBytes: 256 },
   async ({ user }) => {
     await deleteAccount(user.id);
     track('account_deleted', null);

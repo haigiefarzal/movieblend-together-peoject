@@ -38,6 +38,18 @@ describe('route API', () => {
     expect(src).toMatch(/verifyWebhook|hasBearer/);
   });
 
+  it('pengaman yang diwajibkan checklist kepasang di route-nya', () => {
+    const src = (f: string) => readFileSync(join(root, f), 'utf8');
+    // Rate limit + Turnstile di undangan (CLAUDE.md); kill switch di bikin & terima undangan (docs/launch.md).
+    expect(src('app/api/blends/route.ts')).toMatch(/turnstile: 'invite'/);
+    expect(src('app/api/blends/route.ts')).toMatch(/pause: 'invites'/);
+    expect(src('app/api/invites/[token]/accept/route.ts')).toMatch(/pause: 'invites'/);
+    // Unduh data nggak boleh dipicu situs lain; ekspor & hapus akun punya kuota sendiri-sendiri.
+    expect(src('app/api/me/export/route.ts')).toMatch(/sameSiteOnly: true/);
+    expect(src('app/api/me/export/route.ts')).toMatch(/limit: 'accountExport'/);
+    expect(src('app/api/me/route.ts')).toMatch(/limit: 'accountDelete'/);
+  });
+
   it('nggak ada route yang pakai service role buat baca data user tanpa cek login', () => {
     for (const file of files.filter((f) => !EXEMPT.has(f))) {
       const src = readFileSync(join(root, file), 'utf8');

@@ -73,6 +73,14 @@ describe('sendMagicLink', () => {
     expect((await sendMagicLink(idle, form({ email: 'b@example.com', locale: 'en' }))).status).toBe('sent');
   });
 
+  it('captcha gagal nggak makan kuota email (orang lain nggak bisa ngunci login korban)', async () => {
+    for (let i = 0; i < 6; i++) {
+      auth.signInWithOtp.mockResolvedValueOnce({ error: { code: 'captcha_failed', status: 400 } });
+      expect((await sendMagicLink(idle, form({ email: 'korban@example.com', locale: 'en' }))).status).toBe('captcha');
+    }
+    expect((await sendMagicLink(idle, form({ email: 'korban@example.com', locale: 'en' }))).status).toBe('sent');
+  });
+
   it('captcha gagal di Supabase -> status captcha; error lain disamarkan', async () => {
     auth.signInWithOtp.mockResolvedValueOnce({ error: { code: 'captcha_failed', status: 400 } });
     expect(await sendMagicLink(idle, form({ email: 'a@example.com', locale: 'en' }))).toEqual({ status: 'captcha' });

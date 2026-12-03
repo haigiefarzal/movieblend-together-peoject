@@ -11,10 +11,12 @@ import {
   isMember,
   MAX_PENDING_INVITES,
   shelvesFor,
+  shelvesOrPending,
   updateShare,
 } from './service';
 import type { LoadedMember } from './types';
-import { toBlendView } from './view';
+import type { Rec } from '@/lib/types';
+import { toBlendView, withMemberNames } from './view';
 
 const member = (id: string, films: number[]): LoadedMember => ({
   id,
@@ -111,8 +113,26 @@ describe('persetujuan dua arah', () => {
     const { repo, shelves } = setup();
     const computer = { ...fakeComputer(), shelves: async () => Promise.reject(new Error('TMDB down')) };
     const { token } = await createInvite(repo, A, 'bestie', NOW);
-    const { blendId } = await acceptInvite(repo, computer, token, B, 'bestie', NOW);
+    const errors: unknown[] = [];
+    const { blendId } = await acceptInvite(repo, computer, token, B, 'bestie', { now: NOW, onShelvesError: (e) => errors.push(e) });
     expect(shelves.has(blendId)).toBe(false);
+    expect(errors).toHaveLength(1); // dicatat, bukan ditelan
+
+    // Dibuka pas TMDB masih mati: hasil tetap ada, 4 rak kosong + pending.
+    const blend = (await repo.findById(blendId))!;
+    const view = await shelvesOrPending(repo, computer, blend, () => {});
+    expect(view).toEqual({ shelves: EMPTY_SHELVES, pending: true });
+  });
+
+  it('rak basi + TMDB mati -> pakai cache lama, nggak pending', async () => {
+    const { repo } = setup();
+    const { token } = await createInvite(repo, A, 'bestie', NOW);
+    const { blendId } = await acceptInvite(repo, fakeComputer(), token, B, 'bestie', NOW);
+    const old = (await repo.getShelves(blendId))!;
+    const blend = (await repo.findById(blendId))!;
+    const broken = { ...fakeComputer(), shelves: async () => Promise.reject(new Error('TMDB down')) };
+    const later = { ...repo, getShelves: async (id: string) => ({ ...(await repo.getShelves(id))!, computedAt: '2026-01-01T00:00:00Z' }) };
+    expect(await shelvesOrPending(later, broken, blend, () => {})).toEqual({ shelves: old.shelves, pending: false });
   });
 });
 
@@ -124,9 +144,45 @@ describe('akses setelah jadi', () => {
     expect(await code(deleteBlend(repo, id, C))).toBe('not_found');
     expect(await code(updateShare(repo, id, C, { public: true, hideRatings: true, hideUsernames: false }))).toBe('not_found');
     await updateShare(repo, id, B, { public: true, hideRatings: true, hideUsernames: true });
-    expect(blends.get(id)!.share).toEqual({ public: true, hideRatings: true, hideUsernames: true });
     await deleteBlend(repo, id, B);
     expect(blends.has(id)).toBe(false);
+  });
+
+  it('versi publik cuma kalau DUA anggota setuju; yang paling privat menang', async () => {
+    const { repo, blends } = setup();
+    const { token, id } = await createInvite(repo, A, 'partner', NOW);
+    await acceptInvite(repo, fakeComputer(), token, B, 'partner', NOW);
+
+    const fromB = await updateShare(repo, id, B, { public: true, hideRatings: true, hideUsernames: false });
+    expect(fromB).toMatchObject({ public: false, partnerPublic: false, yours: { public: true } });
+    expect(blends.get(id)!.share.public).toBe(false); // A belum setuju: kartu publik tetap 404
+
+    const fromA = await updateShare(repo, id, A, { public: true, hideRatings: true, hideUsernames: true });
+    expect(fromA).toMatchObject({ public: true, hideUsernames: true, partnerPublic: true });
+    expect(blends.get(id)!.share).toEqual({ public: true, hideRatings: true, hideUsernames: true });
+
+    // Salah satu cabut -> langsung privat lagi.
+    await updateShare(repo, id, B, { public: false, hideRatings: true, hideUsernames: false });
+    expect(blends.get(id)!.share.public).toBe(false);
+  });
+
+  it('nama di alasan oneLoved diisi saat dibaca dari username terbaru (bukan yang ke-cache)', () => {
+    const rec = (to: 'a' | 'b'): Rec => ({
+      film: { tmdbId: 1, title: 'X', year: 2020, posterPath: '/x.jpg' },
+      synopsis: '',
+      forA: 0.5,
+      forB: 0.5,
+      together: 0.5,
+      why: { key: 'oneLoved', params: { name: '', other: '' } },
+      recommendedTo: to,
+      letterboxdUrl: 'https://letterboxd.com/tmdb/1',
+      byRegion: [],
+    });
+    const shelves = withMemberNames({ ...EMPTY_SHELVES, oneHasSeen: [rec('b'), rec('a')] }, { a: 'ayu', b: null });
+    expect(shelves.oneHasSeen.map((r) => r.why.params)).toEqual([
+      { name: 'ayu', other: '' },
+      { name: '', other: 'ayu' },
+    ]);
   });
 
   it('rak: cache 24 jam, lewat itu dihitung ulang', async () => {

@@ -22,12 +22,16 @@ export async function evaluateAndGrant(userId: string, watches: readonly EngineW
   const db = createAdminClient();
   const [items, catalog] = await Promise.all([tasteItems(), loadCatalog(watches.map((w) => w.tmdbId))]);
   const progress = evaluateUnlocks(items, watches, catalog);
-  const unlocked = progress.filter((p) => p.unlocked).map((p) => ({ user_id: userId, item_id: p.itemId }));
-  if (unlocked.length) {
-    const { error } = await db.from('inventory').upsert(unlocked, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
-    if (error) throw error;
-  }
+  await grantItems(userId, progress.filter((p) => p.unlocked).map((p) => p.itemId), db);
   return progress;
+}
+
+/** Masukin item ke inventori (idempotent). Cuma buat item yang syaratnya udah dicek server. */
+export async function grantItems(userId: string, itemIds: readonly string[], db = createAdminClient()): Promise<void> {
+  if (!itemIds.length) return;
+  const rows = itemIds.map((item_id) => ({ user_id: userId, item_id }));
+  const { error } = await db.from('inventory').upsert(rows, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+  if (error) throw error;
 }
 
 /** Tontonan user (buat evaluasi unlock). */

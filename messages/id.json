@@ -319,6 +319,7 @@
     "wrong_slot": "Item ini nggak bisa dipasang di situ.",
     "billing_disabled": "Tokonya belum buka.",
     "already_owned": "Kamu udah punya ini.",
-    "invalid_signature": "Tanda tangan nggak valid."
+    "invalid_signature": "Tanda tangan nggak valid.",
+    "too_many_watches": "Udah mentok batas 20.000 film per akun."
   }
 }

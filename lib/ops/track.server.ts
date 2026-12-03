@@ -30,7 +30,8 @@ export type EventProps = Record<string, string | number | boolean | null>;
 
 export function track(name: EventName, userId: string | null, props: EventProps = {}) {
   defer(async () => {
-    await createAdminClient().from('events').insert({ name, user_id: userId, props: props as Json });
+    const { error } = await createAdminClient().from('events').insert({ name, user_id: userId, props: props as Json });
+    if (error) console.warn(JSON.stringify({ level: 'warn', source: 'track', message: `events insert: ${error.code ?? ''}`, event: name }));
   });
 }
 

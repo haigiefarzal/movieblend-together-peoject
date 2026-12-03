@@ -8,7 +8,7 @@ import { publicEnv } from '@/lib/env';
 import { isPaused } from '@/lib/flags.server';
 import { logWarn } from '@/lib/ops/log.server';
 import { clientIp } from '@/lib/security/ip';
-import { hitLimit, retryAfterSeconds } from '@/lib/security/rate-limit.server';
+import { hitLimit, peekLimit, retryAfterSeconds } from '@/lib/security/rate-limit.server';
 import { TURNSTILE_FIELD } from '@/lib/security/turnstile-names';
 import { createClient } from '@/lib/supabase/server';
 
@@ -56,7 +56,10 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
 
   const byIp = await hitLimit('login', clientIp(await headers()));
   if (!byIp.allowed) return limited(byIp);
-  const byEmail = await hitLimit('loginEmail', email.trim().toLowerCase());
+  // Per email: cuma DICEK dulu, dihitung setelah Supabase nerima captcha-nya. Kalau dihitung duluan, orang bisa
+  // ngunci login korban cukup pakai email korban + tanpa captcha (3x / 15 menit).
+  const emailKey = email.trim().toLowerCase();
+  const byEmail = await peekLimit('loginEmail', emailKey);
   if (!byEmail.allowed) return limited(byEmail);
 
   const paused = isPaused('signups');
@@ -65,9 +68,10 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
     email,
     options: { emailRedirectTo: confirmUrl(lang), shouldCreateUser: !paused, captchaToken },
   });
+  if (error?.code === 'captcha_failed') return { status: 'captcha' };
+  await hitLimit('loginEmail', emailKey);
   if (paused) return { status: 'paused' };
   if (error) {
-    if (error.code === 'captcha_failed') return { status: 'captcha' };
     if (error.code === 'over_email_send_rate_limit' || error.status === 429) return { status: 'limited', retryMinutes: 15 };
     // Jangan bocorin apakah email terdaftar atau nggak: detail error cuma dicatat di server.
     logWarn('auth.otp', error, { status: error.status, code: error.code });

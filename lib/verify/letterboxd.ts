@@ -25,7 +25,8 @@ export type Feed = ({ ok: true } & RssParseResult) | { ok: false; error: 'invali
 export interface VerifyDeps {
   getClaim(userId: string): Promise<Claim | null>;
   saveClaim(userId: string, claim: Claim): Promise<void>;
-  bumpAttempts(userId: string): Promise<number>;
+  /** Atomik: +1 kalau klaim masih hidup dan belum `max`. Balik jumlah baru, atau null (habis / nggak ada). */
+  bumpAttempts(userId: string, max: number): Promise<number | null>;
   /** Satu transaksi di database: set username + verified, lepas dari pemegang lama, hapus klaim. */
   confirm(userId: string, username: string): Promise<void>;
   fetchFeed(username: string, fresh: boolean): Promise<Feed>;
@@ -58,13 +59,16 @@ export async function verifyClaim(
   const claim = await deps.getClaim(userId);
   if (!claim) throw new HttpError('no_claim', 404);
   if (new Date(claim.expiresAt) <= now) throw new HttpError('claim_expired', 410);
-  if (claim.attempts >= MAX_VERIFY_ATTEMPTS) throw new HttpError('too_many_attempts', 429);
-  await deps.bumpAttempts(userId);
+  // 409 (bukan 429): bukan "tunggu sebentar", tapi harus minta kode baru lewat /claim.
+  if (claim.attempts >= MAX_VERIFY_ATTEMPTS) throw new HttpError('too_many_attempts', 409);
 
+  // Letterboxd lagi gangguan = percobaan nggak dihitung.
   const feed = await deps.fetchFeed(claim.username, true);
   if (!feed.ok) throw new HttpError(feed.error, FEED_STATUS[feed.error]);
+  const attempts = await deps.bumpAttempts(userId, MAX_VERIFY_ATTEMPTS);
+  if (attempts === null) throw new HttpError('too_many_attempts', 409);
   if (!hasVerificationList(feed.lists, claim.code)) {
-    throw new HttpError('code_not_found', 409, { code: claim.code, attemptsLeft: MAX_VERIFY_ATTEMPTS - claim.attempts - 1 });
+    throw new HttpError('code_not_found', 409, { code: claim.code, attemptsLeft: MAX_VERIFY_ATTEMPTS - attempts });
   }
   await deps.confirm(userId, claim.username);
   return { username: claim.username, feed };

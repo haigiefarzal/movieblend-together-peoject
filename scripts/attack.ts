@@ -4,12 +4,14 @@
  * Env (dari .env.local proyek yang SAMA dengan deploy itu): NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
  * SUPABASE_SECRET_KEY. Bikin 2 user tes sementara (email @example.test), nyerang, lalu dihapus lagi.
  * Turnstile: deploy target harus pakai secret uji Cloudflare (staging) supaya langkah "bikin undangan" jalan.
+ * Target tanpa TURNSTILE_SECRET_KEY (lokal, captcha dilewati): tambah --no-turnstile, cek "tanpa token" dilewati.
  *
  * Tiap baris = satu serangan yang HARUS gagal. Keluar kode 1 kalau ada yang tembus.
  */
 import { randomBytes } from 'node:crypto';
 import { createServerClient } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { LIMITS } from '../lib/security/limits';
 
 const TURNSTILE_DUMMY_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
 
@@ -19,6 +21,7 @@ if (!arg || !/^https?:\/\//.test(arg)) {
   process.exit(1);
 }
 const base: string = arg;
+const NO_TURNSTILE = process.argv.includes('--no-turnstile');
 if (/movieblend\.vercel\.app/.test(base) && !process.argv.includes('--i-know-this-is-prod')) {
   console.error('Ini produksi. Jalanin cuma H-1 dengan izin, tambah --i-know-this-is-prod.');
   process.exit(1);
@@ -135,8 +138,11 @@ async function main() {
       check('B nyalain share blend A -> 404', share.status === 404, String(share.status));
       const card = await http(`/api/share/${blendId}/og`);
       check('kartu share blend yang belum publik -> 404', card.status === 404, String(card.status));
-      const noCaptcha = await http('/api/blends', { method: 'POST', user: a, body: JSON.stringify({ relationship: 'bestie', locale: 'en' }), headers: { 'content-type': 'application/json' } });
-      check('bikin undangan tanpa token Turnstile -> 403', noCaptcha.status === 403, String(noCaptcha.status));
+      if (NO_TURNSTILE) console.log('⏭️  bikin undangan tanpa token Turnstile: dilewati (--no-turnstile)');
+      else {
+        const noCaptcha = await http('/api/blends', { method: 'POST', user: a, body: JSON.stringify({ relationship: 'bestie', locale: 'en' }), headers: { 'content-type': 'application/json' } });
+        check('bikin undangan tanpa token Turnstile -> 403', noCaptcha.status === 403, String(noCaptcha.status));
+      }
     }
 
     // 5. Tulis langsung ke Supabase pakai JWT B (lewatin API).
@@ -167,10 +173,12 @@ async function main() {
       const ok = name.startsWith('rpc ') ? code === '42501' : denied(r);
       check(`PostgREST pakai JWT B: ${name} ditolak`, ok, code ?? (r.error ? 'error' : 'kosong'));
     }
-    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    // WebP (tipe yang diizinin bucket pfp), biar yang nolak beneran RLS, bukan filter tipe file.
+    const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x1a, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x4c]);
     for (const bucket of ['pfp', 'premium']) {
-      const up = await b.db.storage.from(bucket).upload(`${b.id}/attack.png`, png, { contentType: 'image/png' });
-      check(`upload langsung ke bucket ${bucket} ditolak`, Boolean(up.error), up.error?.message ?? 'TEMBUS');
+      const up = await b.db.storage.from(bucket).upload(`${b.id}/attack.webp`, webp, { contentType: 'image/webp' });
+      const byRls = /row-level security|unauthorized|403/i.test(`${up.error?.message} ${(up.error as { statusCode?: string } | null)?.statusCode ?? ''}`);
+      check(`upload langsung ke bucket ${bucket} ditolak RLS`, Boolean(up.error) && byRls, up.error?.message ?? 'TEMBUS');
     }
 
     // 6. Webhook palsu, cron/ops tanpa secret.
@@ -181,9 +189,9 @@ async function main() {
     const ops = await http('/api/ops/summary', { headers: { authorization: 'Bearer salah-salah-salah-salah' } });
     check('ops/summary secret salah -> 404', ops.status === 404, String(ops.status));
 
-    // 7. Brute force token undangan -> kena 429 (60 / 10 menit per IP).
+    // 7. Brute force token undangan -> kena 429 (LIMITS.inviteView per IP per 10 menit).
     let limited = false;
-    for (let i = 0; i < 75 && !limited; i++) {
+    for (let i = 0; i < LIMITS.inviteView.max + 15 && !limited; i++) {
       const r = await http(`/api/invites/${randomBytes(32).toString('base64url')}`);
       if (r.status === 429) limited = true;
     }
@@ -209,7 +217,13 @@ async function main() {
     // 10. Hapus akun beneran ngehapus.
     const gone = await http('/api/me', { method: 'DELETE', user: b, body: JSON.stringify({ confirm: 'delete-my-account' }), headers: { 'content-type': 'application/json' } });
     const lookup = await admin.auth.admin.getUserById(b.id);
-    check('DELETE /api/me ngehapus user Auth + profil', gone.status === 200 && !lookup.data.user, `${gone.status}`);
+    const profile = await admin.from('profiles').select('id').eq('id', b.id).maybeSingle();
+    const after = await http('/api/me', { user: b });
+    check(
+      'DELETE /api/me ngehapus user Auth + profil, sesi lama nggak kepake lagi',
+      gone.status === 204 && !lookup.data.user && !profile.data && after.status === 401,
+      `${gone.status}, auth ${lookup.data.user ? 'masih ada' : 'hilang'}, profil ${profile.data ? 'masih ada' : 'hilang'}, sesi ${after.status}`,
+    );
   } finally {
     for (const user of [a, b]) await admin.auth.admin.deleteUser(user.id).catch(() => undefined);
   }

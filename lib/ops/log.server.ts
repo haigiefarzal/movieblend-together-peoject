@@ -17,6 +17,8 @@ export function scrubMessage(error: unknown): string {
         ? String((error as { message: unknown }).message)
         : String(error);
   return raw
+    // Detail constraint Postgres nyebut nilai baris (mis. `Key (lower(username))=(ayu)`): buang nilainya.
+    .replace(/\)=\([^)]*\)/g, ')=(<value>)')
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '<email>')
     .replace(/\?[^\s"']*/g, '?<query>')
     .replace(/[A-Za-z0-9_-]{32,}(\.[A-Za-z0-9_-]+){0,2}/g, '<token>')
@@ -30,9 +32,11 @@ function print(level: 'error' | 'warn', source: string, message: string, ctx: Lo
 }
 
 async function persist(level: 'error' | 'warn', source: string, message: string, ctx: LogContext) {
-  await createAdminClient()
+  // supabase-js nggak melempar: cek `error` biar log yang gagal kesimpan kelihatan di log Vercel.
+  const { error } = await createAdminClient()
     .from('ops_events')
     .insert({ level, source: source.slice(0, 100), message, status: ctx.status ?? null, code: ctx.code?.slice(0, 100) ?? null, digest: ctx.digest?.slice(0, 100) ?? null });
+  if (error) throw new Error(`ops_events insert: ${error.code ?? ''} ${error.message}`);
 }
 
 function write(level: 'error' | 'warn', source: string, error: unknown, ctx: LogContext) {

@@ -11,7 +11,7 @@ import { removeFolder } from './storage.server';
  */
 export async function ownProfile(userId: string) {
   const supabase = await createClient();
-  const [{ data: profile, error }, { count: films }, { data: claim }] = await Promise.all([
+  const [{ data: profile, error }, { count: films, error: filmsError }, { data: claim, error: claimError }] = await Promise.all([
     supabase
       .from('profiles')
       .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, is_adult, created_at')
@@ -20,7 +20,8 @@ export async function ownProfile(userId: string) {
     supabase.from('watches').select('tmdb_id', { count: 'exact', head: true }).eq('user_id', userId),
     supabase.from('letterboxd_claims').select('username, code, expires_at').eq('user_id', userId).maybeSingle(),
   ]);
-  if (error) throw error;
+  // Jangan diam-diam balik "0 film" / "belum ada klaim" kalau sebenarnya database lagi gangguan.
+  if (error ?? filmsError ?? claimError) throw error ?? filmsError ?? claimError;
   if (!profile) return null;
   const pendingClaim = claim && new Date(claim.expires_at) > new Date() ? { username: claim.username, code: claim.code, expiresAt: claim.expires_at } : null;
   return {

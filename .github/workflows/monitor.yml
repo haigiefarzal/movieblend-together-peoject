@@ -34,7 +34,7 @@ jobs:
         run: |
           body=$(curl -sS --max-time 20 -w '\n%{http_code}' "$OPS_URL/api/health") || { echo "::error::Situs nggak bisa dihubungi"; exit 1; }
           code=$(echo "$body" | tail -n1)
-          echo "$body" | head -n1
+          echo "health=$code"
           if [ "$code" != "200" ]; then echo "::error::/api/health balik $code"; exit 1; fi
 
       - name: Error 15 menit terakhir
@@ -42,9 +42,10 @@ jobs:
         run: |
           summary=$(curl -sS --fail --max-time 20 -H "Authorization: Bearer $OPS_SECRET" "$OPS_URL/api/ops/summary?minutes=15") \
             || { echo "::error::/api/ops/summary gagal"; exit 1; }
-          echo "$summary" | jq '{errorTotal, errors, limited, events}'
+          # Repo public: log Actions cuma boleh berisi angka. Rinciannya dibuka langsung di /api/ops/summary.
           total=$(echo "$summary" | jq '.errorTotal')
+          echo "errorTotal=$total"
           if [ "$total" -gt "$MAX_ERRORS_15M" ]; then
-            echo "::error::$total error dalam 15 menit (batas $MAX_ERRORS_15M). Cek: $(echo "$summary" | jq -c '.errors')"
+            echo "::error::$total error dalam 15 menit (batas $MAX_ERRORS_15M). Rincian: buka /api/ops/summary pakai OPS_SECRET."
             exit 1
           fi

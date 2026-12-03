@@ -61,6 +61,25 @@ describe('importZip', () => {
     expect(summary.matchRate).toBeCloseTo(3 / 4);
   });
 
+  it('kena 429: nunggu Retry-After lalu coba lagi (maks 2x), baru nyerah', async () => {
+    const waits: number[] = [];
+    const sleep = async (ms: number) => void waits.push(ms);
+    let calls = 0;
+    const api = fakeApi({ Parasite: 496243 });
+    const flaky = vi.fn(async (url: string, init: RequestInit) => {
+      calls++;
+      if (calls === 1) return Response.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '7' } });
+      return api.fetchImpl(url, init);
+    }) as unknown as typeof fetch;
+    await importZip(buildZip(), { fetchImpl: flaky, sleep });
+    expect(waits).toEqual([7000]);
+
+    const always = vi.fn(async () => Response.json({ error: 'rate_limited' }, { status: 429, headers: { 'Retry-After': '999' } })) as unknown as typeof fetch;
+    waits.length = 0;
+    await expect(importZip(buildZip(), { fetchImpl: always, sleep })).rejects.toEqual(new ImportRequestError(429, 'rate_limited'));
+    expect(waits).toEqual([60_000, 60_000]);
+  });
+
   it('error dari server diteruskan dengan kodenya', async () => {
     const fetchImpl = vi.fn(async () => Response.json({ error: 'unauthorized' }, { status: 401 })) as unknown as typeof fetch;
     await expect(importZip(buildZip(), { fetchImpl })).rejects.toEqual(new ImportRequestError(401, 'unauthorized'));

@@ -25,7 +25,8 @@
     "films:enrich": "tsx scripts/films-enrich.ts",
     "bench": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/bench.ts",
     "load": "tsx scripts/load.ts",
-    "attack": "tsx scripts/attack.ts"
+    "attack": "tsx scripts/attack.ts",
+    "flow": "tsx scripts/flow.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

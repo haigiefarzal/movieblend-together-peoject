@@ -49,7 +49,7 @@ describe.skipIf(!url)('RLS: default tolak, cuma pemilik yang bisa akses datanya'
     const { rows } = await db.query('select id, verified, is_adult, privacy from public.profiles order by id');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ id: A, verified: false, is_adult: false });
-    expect(rows[0].privacy).toEqual({ showInLobby: false, shelf: 'private', chat: 'mutuals' });
+    expect(rows[0].privacy).toEqual({ showInLobby: false, shelf: 'private', chat: 'nobody' }); // di bawah 18 (default): tanpa chat
   });
 
   describe('watches', () => {

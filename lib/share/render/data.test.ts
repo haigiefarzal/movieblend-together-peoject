@@ -17,6 +17,7 @@ const blend = (extra: Partial<StoredBlend> = {}): StoredBlend => ({
   relationship: 'partner',
   status: 'accepted',
   share: { public: true, hideRatings: true, hideUsernames: false },
+  shareChoices: { a: { public: true, hideRatings: true, hideUsernames: false }, b: { public: true, hideRatings: true, hideUsernames: false } },
   result: {
     score: 89.6,
     confidence: 'high',

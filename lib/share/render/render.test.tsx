@@ -17,6 +17,7 @@ describe('render kartu share (next/og)', () => {
         relationship: 'bestie',
         status: 'accepted',
         share: { public: true, hideRatings: true, hideUsernames: false },
+        shareChoices: { a: { public: true, hideRatings: true, hideUsernames: false }, b: { public: true, hideRatings: true, hideUsernames: false } },
         result: {
           score: 64,
           confidence: 'medium',

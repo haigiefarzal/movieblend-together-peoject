@@ -164,6 +164,13 @@ export type LetterboxdClaimRow = {
   created_at: string;
 };
 
+export type BillingRefundedOrderRow = {
+  provider: 'polar' | 'paddle';
+  order_id: string;
+  event_id: string;
+  created_at: string;
+};
+
 export type OpsEventRow = {
   id: number;
   at: string;
@@ -205,6 +212,7 @@ export type Database = {
       products: Table<ProductRow, Pick<ProductRow, 'sku' | 'item_id'> & Partial<ProductRow>>;
       entitlements: Table<EntitlementRow, never>;
       letterboxd_claims: Table<LetterboxdClaimRow, Pick<LetterboxdClaimRow, 'user_id' | 'username' | 'code' | 'expires_at'> & Partial<LetterboxdClaimRow>>;
+      billing_refunded_orders: Table<BillingRefundedOrderRow, never>;
       ops_events: Table<OpsEventRow, Pick<OpsEventRow, 'level' | 'source'> & Partial<Omit<OpsEventRow, 'id'>>>;
       events: Table<EventRow, Pick<EventRow, 'name'> & Partial<Omit<EventRow, 'id'>>>;
     };
@@ -215,6 +223,14 @@ export type Database = {
       billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
       billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
       rate_limit_hit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };
+      /** Cuma baca: allowed = hit berikutnya bakal lolos; remaining = sisa hit sebelum hit berikutnya. */
+      rate_limit_peek: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };
+      /** Jumlah percobaan baru, atau null kalau klaim nggak ada / kedaluwarsa / udah p_max. */
+      bump_claim_attempts: { Args: { p_user: string; p_max: number }; Returns: number | null };
+      /** p_pfp { kind: 'upload' | 'headshot', url } atau null (lepas). Balikin pfp sebelumnya (null kalau belum ada). */
+      set_pfp: { Args: { p_user: string; p_pfp: Json | null }; Returns: Json | null };
+      /** p_side 'a' (pengundang) | 'b'; p_choice { public, hideRatings, hideUsernames }. Balikin share baru, null kalau blend belum accepted. */
+      set_share_choice: { Args: { p_blend: string; p_side: 'a' | 'b'; p_choice: Json }; Returns: Json | null };
       claim_letterboxd_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
       ops_summary: { Args: { p_minutes?: number }; Returns: Json };
       cleanup_expired: { Args: Record<string, never>; Returns: Json };

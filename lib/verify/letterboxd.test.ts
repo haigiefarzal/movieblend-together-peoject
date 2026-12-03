@@ -5,22 +5,23 @@ import { claimUsername, MAX_VERIFY_ATTEMPTS, verifyClaim, type Claim, type Feed,
 const NOW = new Date('2026-12-12T10:00:00Z');
 const U = 'user-1';
 
-function deps(lists: string[] = [], feedOk = true) {
+function deps(lists: string[] = [], feedOk: boolean | (() => boolean) = true) {
   const claims = new Map<string, Claim>();
   const confirmed: [string, string][] = [];
   const fresh: boolean[] = [];
   const d: VerifyDeps = {
     getClaim: async (id) => claims.get(id) ?? null,
     saveClaim: async (id, c) => void claims.set(id, c),
-    bumpAttempts: async (id) => {
-      const c = claims.get(id)!;
+    bumpAttempts: async (id, max) => {
+      const c = claims.get(id);
+      if (!c || c.attempts >= max) return null;
       c.attempts += 1;
       return c.attempts;
     },
     confirm: async (id, username) => void confirmed.push([id, username]),
     fetchFeed: async (_u, isFresh): Promise<Feed> => {
       fresh.push(isFresh);
-      return feedOk ? { ok: true, watches: [], skipped: 0, lists: lists.map((title) => ({ title })) } : { ok: false, error: 'not_found' };
+      return (typeof feedOk === 'function' ? feedOk() : feedOk) ? { ok: true, watches: [], skipped: 0, lists: lists.map((title) => ({ title })) } : { ok: false, error: 'not_found' };
     },
     random: () => new Uint8Array([0, 1, 2, 3]),
   };
@@ -61,6 +62,19 @@ describe('verifikasi username Letterboxd', () => {
     expect(await code(verifyClaim(d, U, new Date('2026-12-12T12:00:01Z')))).toBe('claim_expired');
     claims.get(U)!.attempts = MAX_VERIFY_ATTEMPTS;
     expect(await code(verifyClaim(d, U, NOW))).toBe('too_many_attempts');
+  });
+
+  it('Letterboxd lagi gangguan nggak makan jatah percobaan; habis -> 409 (minta kode baru)', async () => {
+    let up = false;
+    const { d, claims } = deps(['nope'], () => up);
+    await claimUsername(d, U, 'haigie', NOW).catch(() => undefined);
+    claims.set(U, { username: 'haigie', code: 'MB-2345', attempts: 0, expiresAt: '2026-12-12T12:00:00Z' });
+    for (let i = 0; i < 3; i++) expect(await code(verifyClaim(d, U, NOW))).toBe('not_found');
+    expect(claims.get(U)!.attempts).toBe(0);
+    up = true;
+    for (let i = 0; i < MAX_VERIFY_ATTEMPTS; i++) expect(await code(verifyClaim(d, U, NOW))).toBe('code_not_found');
+    const last = await verifyClaim(d, U, NOW).catch((e: HttpError) => e);
+    expect(last).toMatchObject({ code: 'too_many_attempts', status: 409 });
   });
 
   it('list orang lain yang kebetulan mirip kode nggak bisa dipakai (format wajib MB-XXXX persis)', async () => {
