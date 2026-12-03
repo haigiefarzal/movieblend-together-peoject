@@ -6,10 +6,13 @@ Hasil hari 12–13 (Orang A). Dicek ulang tiap ada PR yang nyentuh `app/api/`, `
 
 | Cek | Hasil |
 | --- | --- |
-| Unit test (`pnpm test`) | 303 lolos |
+| Unit test (`pnpm test`) | 315 lolos |
 | Tes database (`pnpm test:db`, RLS/IDOR/billing/struktur) | 137 lolos |
 | `pnpm attack` ke stack lokal (Supabase CLI + `next start`) | 46/46 serangan ditolak |
-| `pnpm flow` ke stack lokal (alur penuh lewat API asli) | 21/21 langkah lolos |
+| `pnpm flow` ke stack lokal (alur penuh lewat API asli, termasuk 4 kartu share baru) | 21/21 langkah lolos |
+| `pnpm smoke` ke stack lokal (cek cuma-baca buat produksi) | 22/22 lolos |
+| `pnpm load` ke stack lokal, 20 koneksi × 15 dtk | `/en` 405 rps, p50 48 ms, p95 72 ms · `/en/login` p50 128, p95 179 ms · tebak token undangan: 300× 404 lalu 429 (p50 49 ms) · `/api/health` kena 429 sesuai batas |
+| Kartu share (`pnpm bench` / `share:preview`, hangat) | story ±0,4 dtk, og ±0,15 dtk; scale 2 story ±2–3 dtk (cuma anggota) |
 | `pnpm audit --prod` | 0 kerentanan |
 | Scan secret di repo | bersih |
 | Audit penuh 2 agen (security + reviewer), seluruh kode A | 0 temuan ≥ 7/10. Temuan menengah dibenerin (tabel di bawah) |
@@ -79,7 +82,7 @@ Belum: `attack` + `flow` ke Supabase staging beneran (token Supabase belum valid
 
 ## Cek manual di dashboard (nggak bisa dites dari kode)
 
-Ada di docs/launch.md bagian H-2: captcha Supabase Auth nyala, Redirect URLs tanpa wildcard, batas email Auth, SMTP, `CRON_SECRET`/`OPS_SECRET` ≥ 16 karakter acak, Turnstile secret asli (bukan secret uji).
+Ada di docs/launch.md bagian H-3/H-2: captcha Supabase Auth nyala, Redirect URLs pola sempit (`/auth/confirm**`, bukan `/**`), batas email Auth, SMTP, `CRON_SECRET`/`OPS_SECRET` ≥ 16 karakter acak, Turnstile secret asli (bukan secret uji).
 
 ## Cara ngulang
 
@@ -90,4 +93,5 @@ DATABASE_URL=postgres://postgres:postgres@localhost:5432/movieblend_test pnpm te
 pnpm attack http://localhost:3100 --no-turnstile   # staging dengan secret uji: tanpa --no-turnstile
 pnpm flow http://localhost:3100 --out ./tmp-cards
 pnpm load http://localhost:3100 --path /en --path /api/health
+pnpm smoke http://localhost:3100                    # produksi juga boleh (cuma baca)
 ```

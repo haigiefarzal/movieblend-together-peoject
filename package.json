@@ -26,6 +26,7 @@
     "bench": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/bench.ts",
     "load": "tsx scripts/load.ts",
     "attack": "tsx scripts/attack.ts",
+    "smoke": "tsx scripts/smoke.ts",
     "flow": "tsx scripts/flow.ts",
     "share:preview": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/share-preview.tsx"
   },

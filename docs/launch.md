@@ -1,0 +1,143 @@
+# Launch — runbook hari 14 (Sen 14 Des 2026)
+
+Pegangan buat H-3 sampai hari H. Urut dari atas. Tiap langkah ada **siapa**: Owner (akun & dashboard), A (backend, database, env),
+B (halaman). Perubahan ke produksi cuma setelah B review PR + izin owner. Token/secret **nggak pernah** ditempel di chat:
+isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
+
+## Ringkasan gerbang
+
+| Gerbang | Status sekarang | Bukti |
+| --- | --- | --- |
+| Lolos checklist keamanan | ✅ di stack lokal | docs/security.md (attack 46/46, flow 21/21, smoke 22/22, audit 0) |
+| Alur penuh jalan | ✅ di stack lokal | `pnpm flow` (verifikasi → import → undangan → setuju → hasil → kartu → ekspor → hapus akun) |
+| Login buat semua orang | ⬜ butuh domain + Resend + Google (owner) | bagian H-3 |
+| Halaman B (reveal, hasil, Ruang Ganti, privasi) | ⬜ B3–B6 | docs/PROGRESS.md |
+
+## H-3 (Jum 11 Des) — akun & dashboard (Owner)
+
+1. **Domain**: beli/arahkan domain ke Vercel (project `movieblend` → Settings → Domains). Sampai ada, pakai `movieblend.vercel.app`.
+2. **Resend** (email login ke semua orang, bukan cuma tim Supabase): verifikasi domain (DNS SPF/DKIM), bikin API key.
+   Isi di Supabase → Authentication → **SMTP Settings**: host `smtp.resend.com`, port 465, user `resend`, password = API key,
+   sender `login@<domain>`. Naikin **Rate Limits → emails per hour** (default kecil) ke ±100.
+3. **Cloudflare Turnstile** (gratis): bikin 1 widget, hostname `<domain>` + `movieblend.vercel.app`. Dapet site key + secret.
+   - Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile, isi secret. (Ini yang ngejaga `/auth/v1/otp` langsung.)
+   - Secret yang sama + site key masuk env Vercel (tabel di bawah).
+4. **Google OAuth**: Google Cloud Console → APIs & Services → OAuth consent screen (External, nama "MovieBlend", logo dari
+   `public/icons/icon-512.png`, scope `email`, `profile`, `openid`) → Credentials → OAuth client ID (Web application):
+   - Authorized JavaScript origins: `https://<domain>`, `https://movieblend.vercel.app`
+   - Authorized redirect URI: `https://kcxkdueulaoiydpcchny.supabase.co/auth/v1/callback`
+   - Client ID + secret diisi di Supabase → Authentication → Providers → Google. Habis itu env `AUTH_GOOGLE_ENABLED=true`.
+5. **Supabase → Authentication → URL Configuration**:
+   - Site URL: `https://<domain>`
+   - Redirect URLs, pola sempit cuma ke route konfirmasi: `https://<domain>/auth/confirm**`, `https://movieblend.vercel.app/auth/confirm**`,
+     `http://localhost:3000/auth/confirm**`. `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
+     Tujuan akhir tetap dijaga `safeNextPath` (cuma path di situs sendiri). Cek di H-1: habis klik link, mendarat di `/en` atau `/id`,
+     bukan di Site URL (tanda pola nggak cocok).
+6. **Template email** (Authentication → Email Templates → Magic Link), biar link jalan di browser mana pun:
+   `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke MovieBlend</a>`.
+   `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Risiko login CSRF + mitigasinya: docs/security.md.
+7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
+8. **Token Supabase (PAT) buat A**: lewat form aman (bukan chat), cuma kalau A yang jalanin migration. Cabut lagi setelah launch.
+
+## H-2 (Sab 12 Des) — merge, migration, env (A, setelah B review + izin owner)
+
+### Merge
+
+Urutan: PR #1 (`a/hari-1-3`) → #2 (`b/b1-b2`) → #3 (`a/hari-4-11`) → #4 (`a/hari-12-14`) → PR B3–B6. Tiap merge: CI hijau
+(lint, typecheck, tier-check, test, test:db, build).
+
+### Database produksi
+
+```bash
+pnpm dlx supabase link --project-ref kcxkdueulaoiydpcchny
+pnpm dlx supabase db dump -f backup-pre-launch.sql      # cadangan dulu, simpan di luar repo
+pnpm dlx supabase db push --dry-run                       # cek daftar di bawah, nggak ada yang aneh
+pnpm dlx supabase db push
+pnpm films:enrich                                          # lengkapi data film lama (sutradara, negara, keyword)
+pnpm dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > /tmp/types.ts && diff /tmp/types.ts lib/supabase/database.types.ts
+```
+
+Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000000_film_details` … `20261213000001_hardening`
+(10 file). Semuanya **nambah** (tabel/kolom/fungsi baru), kecuali:
+- `20261212000001_letterboxd_verify`: username yang belum terverifikasi **dikosongin** (sesuai keputusan verifikasi wajib).
+- `20261213000001_hardening`: setting share lama dinormalisasi ke bentuk per anggota (publik = mati sampai dua-duanya setuju lagi).
+
+### Env Vercel (Production)
+
+| Env | Isi | Sensitive |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | `https://<domain>` (dipakai link login + domain di kartu share) | – |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | udah ada | – |
+| `SUPABASE_SECRET_KEY`, `TMDB_READ_TOKEN` | udah ada | ✅ |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key Turnstile | – |
+| `TURNSTILE_SECRET_KEY` | secret Turnstile **asli** (bukan secret uji `1x000…AA`). Kosong di produksi = bikin undangan ditolak (fail-closed) | ✅ |
+| `AUTH_GOOGLE_ENABLED` | `true` setelah langkah H-3 nomor 4 | – |
+| `OPS_SECRET` | acak ≥ 32 karakter (`openssl rand -base64 32`) | ✅ |
+| `CRON_SECRET` | acak ≥ 32 karakter. Kosong = pembersihan data harian (docs/privacy.md) nggak jalan, dicatat ke `ops_events` | ✅ |
+| `BILLING_ENABLED` | `false` (Polar nanti, setelah izin komersial TMDB) | – |
+| `DUO_SET_ENABLED` | `false` | – |
+| `PAUSE_SIGNUPS`, `PAUSE_INVITES` | `false` (kill switch, lihat bawah) | – |
+
+### GitHub
+
+- Vercel → project `movieblend` → Settings → Git → connect repo, production branch `main` (push ke main = deploy).
+- Repo → Settings → Secrets → Actions: `OPS_URL` = `https://<domain>`, `OPS_SECRET` = sama dengan env Vercel.
+  Workflow `monitor` jalan tiap 15 menit; gagal = GitHub ngirim email ke owner.
+
+## H-1 (Min 13 Des) — cek di produksi
+
+```bash
+pnpm smoke https://<domain>                 # cuma baca, aman: 22 cek (health, halaman en/id, header, 401/404, open redirect, aset)
+```
+
+- `pnpm attack` ke produksi **cuma dengan izin owner** (`--i-know-this-is-prod`): bikin 2 user tes `@example.test` lalu dihapus.
+  Butuh `TURNSTILE_SECRET_KEY` uji di target, jadi biasanya cukup di staging/lokal. `pnpm flow` **nggak boleh** ke produksi.
+- Tes manual pakai 2 akun beneran (owner + teman): login email **dan** Google di HP, verifikasi `MB-XXXX`, import ZIP,
+  bikin undangan, setuju dari HP lain, buka hasil, dua-duanya nyalain publik, buka link kartu di WhatsApp (preview `og` muncul),
+  hapus satu blend.
+- Dashboard Supabase: Auth → Users (2 akun baru ada), Database → tabel `ops_events` kosong dari error.
+
+## Hari H (Sen 14 Des)
+
+| Jam (WIB) | Siapa | Apa |
+| --- | --- | --- |
+| 09.00 | A | `pnpm smoke https://<domain>`; cek `/api/ops/summary` (bawah) |
+| 10.00 | Owner | Umumkan |
+| tiap 30 menit sampai 22.00 | A | ops summary + log Vercel + dashboard Supabase |
+
+```bash
+curl -s -H "Authorization: Bearer $OPS_SECRET" "https://<domain>/api/ops/summary?minutes=60" | jq
+```
+
+Yang dipantau & batasnya:
+
+| Lihat | Normal | Bertindak kalau |
+| --- | --- | --- |
+| `errors` per route (15 mnt) | < 10 | > 10 di satu route → buka log Vercel route itu |
+| 5xx | 0–sedikit | naik terus → cek `/api/health` (`db`, `dbMs`) |
+| 429 | ada (rate limit kerja) | lonjakan dari banyak akun → cek ada bot / batas kekecilan (`lib/security/limits.ts`) |
+| Supabase: Database CPU, koneksi | < 60% | > 80% → kill switch undangan dulu |
+| Supabase: Auth emails / jam | di bawah limit SMTP | mepet → naikin limit di Supabase/Resend |
+| TMDB 429 di log | 0 | ada → rak dihitung ulang belakangan (otomatis), pantau |
+| Funnel (`ops_daily`) | undangan → setuju → share | setuju rendah → cek halaman undangan B |
+
+## Kalau ada masalah
+
+| Kejadian | Langkah |
+| --- | --- |
+| Bug di deploy baru | Vercel → Deployments → deploy sebelumnya → **Instant Rollback** (detik). Migration semuanya nambah, jadi app versi lama tetap jalan di skema baru |
+| Banjir pendaftaran / bot | `PAUSE_SIGNUPS=true` (email magic link). Google: Supabase → Authentication → Sign In / Providers → matiin "Allow new users to sign up" |
+| Undangan disalahgunakan / database keberatan | `PAUSE_INVITES=true` (bikin & terima undangan balik 503 + pesan) |
+| Kill switch env | Ganti di Vercel → **Redeploy** deploy terakhir (env cuma kebaca deploy baru, ±1 menit). Balikin `false` + redeploy |
+| Supabase down | Nggak ada yang bisa dilakuin dari app; `/api/health` 503, monitor ngirim email. Pantau status.supabase.com |
+| TMDB down | Blend tetap jadi, rak `shelvesPending` dan dihitung ulang pas dibuka |
+| Data rusak | Restore dari `backup-pre-launch.sql` / backup harian Supabase. Terakhir, karena data user ikut mundur |
+| Secret bocor | Rotate di dashboard asal (Supabase secret key, TMDB, Turnstile, OPS/CRON) → update env Vercel → redeploy |
+| Hotfix | Branch dari `main` → PR → CI hijau → B/A approve → merge (deploy otomatis) → `pnpm smoke` |
+
+## Setelah launch (minggu itu)
+
+- Cabut token Supabase/Vercel yang dipakai setup (Account → Access Tokens), termasuk PAT buat migration.
+- Kalibrasi skor pakai 20 pasangan asli (`pnpm engine:calibrate`), docs/PROGRESS.md › Open items.
+- Konfirmasi umur (`is_adult`) wajib ada sebelum Lobi beta (A7, 15–21 Des).
+- Polar: baru setelah izin komersial TMDB.
