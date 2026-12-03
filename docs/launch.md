@@ -10,7 +10,7 @@ isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
 | --- | --- | --- |
 | Lolos checklist keamanan | ✅ di stack lokal | docs/security.md (attack 46/46, flow 21/21, smoke 22/22, audit 0) |
 | Alur penuh jalan | ✅ di stack lokal | `pnpm flow` (verifikasi → import → undangan → setuju → hasil → kartu → ekspor → hapus akun) |
-| Login buat semua orang | 🟡 H-3 mode $0 selesai 4 Des (Gmail SMTP, Google, Turnstile); tes login email + Google beneran nunggu H-2/H-1 | bagian H-3 |
+| Login buat semua orang | 🟡 H-3 mode $0 selesai 4 Des; login email udah dites owner. Login Google nunggu env H-2 | bagian H-3 |
 | Halaman B (reveal, hasil, Ruang Ganti, privasi) | ⬜ B3–B6 | docs/PROGRESS.md |
 
 ## H-3 (Jum 11 Des) — akun & dashboard (Owner)
@@ -22,8 +22,17 @@ Magic Link (`type=email`) + Confirm signup (`type=signup`; `/auth/confirm` nerim
 Turnstile: widget Managed, hostname `movieblend.vercel.app`, key masih di Cloudflare (diisi ke Vercel + Supabase pas H-2).
 Google: proyek Cloud "MovieBlend" In production, tanpa logo, scope `email`/`profile`/`openid`, satu secret aktif; provider Google di Supabase nyala.
 Sementara: link kebijakan privasi di consent screen = permalink GitHub `docs/privacy.md`, jadi `github.com` ikut di authorized domains.
-Ganti ke halaman Privasi B begitu ada, lalu hapus `github.com`. Sisa: tes login email ke alamat di luar tim, ganti App Password
-(sempat kelihatan di log sesi), email kontak consent screen pindah ke Gmail proyek.
+Ganti ke halaman Privasi B begitu ada, lalu hapus `github.com`.
+
+Akun Google proyek (dirapihin 4 Des): **`movieblendproject@gmail.com`** = pengirim SMTP, sekaligus **User support email + Developer contact**
+di Google Auth Platform → Branding (Gmail pribadi owner udah nggak dipakai di situ). Nama, foto (`public/icons/icon-maskable-512.png`),
+nama pengirim, dan signature Gmail = "MovieBlend". Proyek Google Cloud `movieblend-516620` punya 2 Owner: akun pribadi owner + akun proyek.
+Login email udah dites owner 4 Des (email nyampe, bisa masuk).
+
+**Ganti App Password (wajib sebelum launch, mulai ±11 Des):** App Password lama ("Supabase MovieBlend") sempat kelihatan di log sesi lokal
+dan masih aktif di Supabase SMTP. Google ngunci "tindakan sensitif" 7 hari buat akun + Authenticator baru, jadi baru bisa sekitar 11 Des.
+Urutan: bikin App Password baru → tempel di Supabase → Authentication → SMTP → tes login → baru hapus yang lama. Kerjain dari
+perangkat/browser yang dipakai bikin akun, jangan dicoba berulang (bisa makin lama dikunci). Opsional: tambah nomor HP pemulihan.
 
 Owner mau launch tanpa biaya dulu; domain `.com` nyusul. Selama itu `<domain>` di bawah = **`movieblend.vercel.app`** (gratis, udah live,
 `NEXT_PUBLIC_SITE_URL` udah ke situ). Yang beda dari langkah biasa:
@@ -123,6 +132,8 @@ Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kek
 ```bash
 pnpm smoke https://<domain>                 # cuma baca, aman: 22 cek (health, halaman en/id, header, 401/404, open redirect, aset)
 ```
+
+- Pastiin App Password Gmail udah diganti (bagian Mode $0) dan login email masih jalan setelahnya.
 
 - `pnpm attack` ke produksi **cuma dengan izin owner** (`--i-know-this-is-prod`): bikin 2 user tes `@example.test` lalu dihapus.
   Butuh `TURNSTILE_SECRET_KEY` uji di target, jadi biasanya cukup di staging/lokal. `pnpm flow` **nggak boleh** ke produksi.

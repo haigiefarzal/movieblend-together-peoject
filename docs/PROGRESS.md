@@ -224,10 +224,14 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 - [x] **Email login:** SMTP Gmail akun khusus + template `token_hash` (Magic Link `type=email`, Confirm signup `type=signup`) dipasang owner 4 Des.
   Resend nyusul pas ada domain `.com`.
-- [ ] **Tes login email beneran** ke alamat di luar tim Supabase (sekarang lewat Gmail SMTP). Login Google dites setelah env H-2.
-- [ ] **Ganti App Password Gmail**: sempat kelihatan di log sesi Claude lokal waktu H-3.
-- [ ] **Consent screen Google**: email kontak pindah ke Gmail proyek; link kebijakan privasi (sementara permalink GitHub `docs/privacy.md`)
-  diganti ke halaman Privasi B, lalu hapus `github.com` dari authorized domains.
+- [x] **Tes login email beneran** (owner, 4 Des): email nyampe, bisa masuk. Login Google dites setelah env H-2.
+- [ ] **Ganti App Password Gmail mulai ±11 Des, sebelum launch.** Yang lama sempat kelihatan di log sesi lokal dan masih aktif di Supabase SMTP.
+  Google ngunci tindakan sensitif 7 hari buat akun baru. Urutan: bikin baru → tempel di Supabase SMTP → tes login → hapus yang lama
+  (dari perangkat yang dipakai bikin akun, jangan dicoba berulang). Detail: `docs/launch.md` › Mode $0.
+- [x] **Consent screen Google** (4 Des): User support email + Developer contact = `movieblendproject@gmail.com` (akun proyek, juga pengirim SMTP).
+  Akun itu ikut jadi Owner proyek Google Cloud `movieblend-516620`.
+- [ ] Link kebijakan privasi di consent screen (sementara permalink GitHub `docs/privacy.md`) diganti ke halaman Privasi B, lalu hapus
+  `github.com` dari authorized domains. Opsional: nomor HP pemulihan di akun proyek.
 - [ ] **Sambungin Vercel ke GitHub** biar push ke `main` otomatis deploy: Vercel → Account Settings → Login Connections → GitHub,
   lalu project `movieblend` → Settings → Git → connect repo ini (production branch `main`).
 - [ ] **Akses buat Orang B:** undang ke tim Vercel `movieblend-project` dan org Supabase (sekalian bikin email B bisa nerima magic link).
@@ -318,6 +322,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## TODO berikutnya
 
+- Owner: ganti App Password Gmail ±11 Des (lihat Open items).
 - Orang A: H-3 beres (4 Des). Lanjut **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
   lalu CAPTCHA Supabase; setelah B review & izin owner), H-1 `pnpm smoke` + tes login email/Google, hari H pantau.
   Staging Supabase asli begitu token ada. Ganti font display kartu kalau font owner lolos lisensi. Setelah launch: A7 Lobi server
