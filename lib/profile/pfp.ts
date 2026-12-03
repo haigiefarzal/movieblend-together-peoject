@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
+import { HttpError } from '@/lib/api/errors';
 
 /**
  * Olah foto profil (A5): cek beneran gambar (magic bytes, bukan cuma Content-Type), putar sesuai EXIF,
@@ -8,9 +9,10 @@ import sharp from 'sharp';
 export const PFP_MAX_BYTES = 5 * 1024 * 1024;
 export const PFP_SIZE = 512;
 
-export class PfpError extends Error {
-  constructor(public readonly code: 'too_large' | 'not_image' | 'too_many_pixels') {
-    super(code);
+export class PfpError extends HttpError {
+  declare readonly code: 'too_large' | 'not_image' | 'too_many_pixels';
+  constructor(code: 'too_large' | 'not_image' | 'too_many_pixels') {
+    super(code, code === 'too_large' ? 413 : 400);
     this.name = 'PfpError';
   }
 }

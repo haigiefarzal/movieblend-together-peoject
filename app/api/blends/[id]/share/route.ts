@@ -1,22 +1,19 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { fail, readJson, requireUser } from '@/lib/api/http';
-import { blendErrorResponse, rlsCanSeeBlend } from '@/lib/blend/http.server';
+import { NextResponse } from 'next/server';
+import { HttpError } from '@/lib/api/errors';
+import { route } from '@/lib/api/route';
+import { rlsCanSeeBlend } from '@/lib/blend/http.server';
 import { supabaseBlendRepo } from '@/lib/blend/repo.server';
-import { blendId, shareBody } from '@/lib/blend/schemas';
+import { blendParams, shareBody } from '@/lib/blend/schemas';
 import { updateShare } from '@/lib/blend/service';
+import { track } from '@/lib/ops/track.server';
 
 /** POST { public, hideRatings, hideUsernames } -> versi publik yang disetujui anggota (kartu share + preview link). */
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  const id = blendId.safeParse((await params).id);
-  if (!id.success || !(await rlsCanSeeBlend(id.data))) return fail('not_found', 404);
-  const body = await readJson(request, shareBody, 512);
-  if (!body.ok) return body.response;
-  try {
-    await updateShare(supabaseBlendRepo(), id.data, auth.user.id, body.data);
-    return NextResponse.json({ share: body.data });
-  } catch (error) {
-    return blendErrorResponse(error);
-  }
-}
+export const POST = route(
+  { name: 'blends.share', auth: 'user', limit: 'userWrite', params: blendParams, body: shareBody, maxBytes: 512 },
+  async ({ user, params, body }) => {
+    if (!(await rlsCanSeeBlend(params.id))) throw new HttpError('not_found', 404);
+    await updateShare(supabaseBlendRepo(), params.id, user.id, body);
+    track('share_settings', user.id, { public: body.public, hideUsernames: body.hideUsernames });
+    return NextResponse.json({ share: body });
+  },
+);

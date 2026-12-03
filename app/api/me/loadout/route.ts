@@ -1,6 +1,8 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { fail, readJson, requireUser } from '@/lib/api/http';
+import { HttpError } from '@/lib/api/errors';
+import { route } from '@/lib/api/route';
+import { track } from '@/lib/ops/track.server';
 import { pfpPrefix } from '@/lib/profile/public.server';
 import { sanitizeLoadout } from '@/lib/profile/public';
 import { createClient } from '@/lib/supabase/server';
@@ -23,19 +25,17 @@ const ERRORS: Record<string, [string, number]> = {
  * POST { slot, itemId | null } atau { skinTone } -> pasang/lepas item.
  * Lewat fungsi database equip_item / set_skin_tone (sesi user): server yang ngecek kepemilikan, bukan client.
  */
-export async function POST(request: NextRequest) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  const parsed = await readJson(request, body, 512);
-  if (!parsed.ok) return parsed.response;
+export const POST = route({ name: 'me.loadout', auth: 'user', limit: 'userWrite', body, maxBytes: 512 }, async ({ user, body: input }) => {
   const supabase = await createClient();
   const { data, error } =
-    'skinTone' in parsed.data
-      ? await supabase.rpc('set_skin_tone', { p_tone: parsed.data.skinTone })
-      : await supabase.rpc('equip_item', { p_slot: parsed.data.slot, p_item_id: parsed.data.itemId });
+    'skinTone' in input
+      ? await supabase.rpc('set_skin_tone', { p_tone: input.skinTone })
+      : await supabase.rpc('equip_item', { p_slot: input.slot, p_item_id: input.itemId });
   if (error) {
     const known = Object.entries(ERRORS).find(([k]) => error.message.includes(k));
-    return known ? fail(known[1][0], known[1][1]) : fail('unavailable', 503);
+    if (known) throw new HttpError(known[1][0], known[1][1]);
+    throw error;
   }
+  if ('slot' in input) track('item_equipped', user.id, { slot: input.slot, cleared: input.itemId === null });
   return NextResponse.json({ loadout: sanitizeLoadout(data, pfpPrefix()) });
-}
+});

@@ -35,7 +35,7 @@ export async function userWatches(userId: string): Promise<EngineWatch[]> {
   const db = createAdminClient();
   const out: EngineWatch[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('watches').select('tmdb_id, rating, liked, watched_on').eq('user_id', userId).range(from, from + 999);
+    const { data, error } = await db.from('watches').select('tmdb_id, rating, liked, watched_on').eq('user_id', userId).order('tmdb_id').range(from, from + 999);
     if (error) throw error;
     for (const w of data ?? []) out.push({ tmdbId: w.tmdb_id, rating: w.rating === null ? undefined : Number(w.rating), liked: w.liked, watchedOn: w.watched_on ?? undefined });
     if ((data ?? []).length < 1000) break;

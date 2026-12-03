@@ -28,7 +28,9 @@ export interface StoredBlend {
 
 export interface MemberProfile {
   id: string;
+  /** Username Letterboxd yang udah dibuktiin (kode MB-XXXX). null = belum verifikasi. */
   username: string | null;
+  verified: boolean;
   region: string | null;
   locale: string | null;
 }

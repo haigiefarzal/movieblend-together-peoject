@@ -9,3 +9,7 @@ export const blendId = z.uuid();
 export const createInviteBody = z.object({ relationship, locale: z.enum(routing.locales).default('en') }).strict();
 export const acceptBody = z.object({ relationship }).strict();
 export const shareBody = z.object({ public: z.boolean(), hideRatings: z.boolean(), hideUsernames: z.boolean() }).strict();
+
+/** Param route dinamis. */
+export const blendParams = z.object({ id: blendId });
+export const tokenParams = z.object({ token: inviteToken });

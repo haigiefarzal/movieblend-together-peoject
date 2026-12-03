@@ -138,7 +138,7 @@ export function supabaseBlendRepo(): BlendRepo {
       return data ? { shelves: data.shelves as unknown as Shelves, computedAt: data.computed_at } : null;
     },
     async member(userId) {
-      const { data: profile, error } = await db.from('profiles').select('id, username, region, locale, source').eq('id', userId).maybeSingle();
+      const { data: profile, error } = await db.from('profiles').select('id, username, verified, region, locale, source').eq('id', userId).maybeSingle();
       if (error) throw error;
       if (!profile) return null;
       const watches: EngineWatch[] = [];
@@ -147,6 +147,8 @@ export function supabaseBlendRepo(): BlendRepo {
           .from('watches')
           .select('tmdb_id, rating, liked, watched_on, letterboxd_title')
           .eq('user_id', userId)
+          // Urutan wajib stabil: tanpa ORDER BY, halaman PostgREST bisa dobel/kelewat.
+          .order('tmdb_id')
           .range(from, from + 999);
         if (wErr) throw wErr;
         for (const w of data ?? []) {
@@ -163,6 +165,7 @@ export function supabaseBlendRepo(): BlendRepo {
       return {
         id: profile.id,
         username: profile.username,
+        verified: profile.verified,
         region: profile.region,
         locale: profile.locale,
         profile: { watches, source: profile.source ?? undefined },

@@ -17,6 +17,7 @@ export type ProfileRow = {
   username: string | null;
   source: 'rss' | 'zip' | null;
   verified: boolean;
+  verified_at: string | null;
   region: string | null;
   locale: string | null;
   time_zone: string | null;
@@ -154,13 +155,41 @@ export type EntitlementRow = {
   updated_at: string;
 };
 
+export type LetterboxdClaimRow = {
+  user_id: string;
+  username: string;
+  code: string;
+  attempts: number;
+  expires_at: string;
+  created_at: string;
+};
+
+export type OpsEventRow = {
+  id: number;
+  at: string;
+  level: 'error' | 'warn';
+  source: string;
+  status: number | null;
+  code: string | null;
+  message: string | null;
+  digest: string | null;
+};
+
+export type EventRow = {
+  id: number;
+  at: string;
+  name: string;
+  user_id: string | null;
+  props: Json;
+};
+
 export type Database = {
   public: {
     Tables: {
       profiles: Table<
         ProfileRow,
         Partial<ProfileRow> & { id: string },
-        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at' | 'loadout'>> & { loadout?: Json }
+        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'verified_at' | 'username' | 'created_at' | 'loadout'>> & { loadout?: Json }
       >;
       films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
@@ -175,6 +204,9 @@ export type Database = {
       inventory: Table<InventoryRow, Pick<InventoryRow, 'user_id' | 'item_id'> & Partial<InventoryRow>>;
       products: Table<ProductRow, Pick<ProductRow, 'sku' | 'item_id'> & Partial<ProductRow>>;
       entitlements: Table<EntitlementRow, never>;
+      letterboxd_claims: Table<LetterboxdClaimRow, Pick<LetterboxdClaimRow, 'user_id' | 'username' | 'code' | 'expires_at'> & Partial<LetterboxdClaimRow>>;
+      ops_events: Table<OpsEventRow, Pick<OpsEventRow, 'level' | 'source'> & Partial<Omit<OpsEventRow, 'id'>>>;
+      events: Table<EventRow, Pick<EventRow, 'name'> & Partial<Omit<EventRow, 'id'>>>;
     };
     Views: Record<never, never>;
     Functions: {
@@ -182,6 +214,10 @@ export type Database = {
       set_skin_tone: { Args: { p_tone: string }; Returns: Json };
       billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
       billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
+      rate_limit_hit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };
+      claim_letterboxd_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
+      ops_summary: { Args: { p_minutes?: number }; Returns: Json };
+      cleanup_expired: { Args: Record<string, never>; Returns: Json };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

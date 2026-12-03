@@ -19,6 +19,7 @@ import { toBlendView } from './view';
 const member = (id: string, films: number[]): LoadedMember => ({
   id,
   username: id,
+  verified: true,
   region: 'ID',
   locale: 'id-ID',
   profile: { watches: films.map((tmdbId) => ({ tmdbId, rating: 4 })) },
@@ -51,7 +52,7 @@ describe('undangan', () => {
     const { repo } = setup();
     const { token } = await createInvite(repo, A, 'bestie', NOW);
     const info = await inviteInfo(repo, token, NOW);
-    expect(info).toEqual({ state: 'pending', expiresAt: '2026-12-10T10:00:00.000Z', inviter: { id: A, username: A } });
+    expect(info).toEqual({ state: 'pending', expiresAt: '2026-12-10T10:00:00.000Z', inviter: { id: A, username: A, verified: true } });
     expect(JSON.stringify(info)).not.toMatch(/watches|rating|tmdb/);
     expect((await inviteInfo(repo, token, new Date('2026-12-10T10:00:01Z')))?.state).toBe('expired');
     expect(await inviteInfo(repo, 'x'.repeat(43), NOW)).toBeNull();

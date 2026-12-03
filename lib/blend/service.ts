@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { HttpError } from '@/lib/api/errors';
 import { agreeRelationship } from '@/lib/engine/blend';
 import type { Relationship, Shelves } from '@/lib/types';
 import type { BlendScore } from '@/lib/engine/blend';
@@ -21,20 +22,21 @@ export const newToken = () => randomBytes(32).toString('base64url');
 
 export type InviteState = 'pending' | 'expired' | 'accepted' | 'declined';
 
-export class BlendError extends Error {
-  constructor(
-    public readonly code:
-      | 'not_found'
-      | 'expired'
-      | 'already_used'
-      | 'own_invite'
-      | 'needs_letterboxd'
-      | 'inviter_needs_letterboxd'
-      | 'too_many_invites'
-      | 'not_member',
-    public readonly status: number,
-  ) {
-    super(code);
+export type BlendErrorCode =
+  | 'not_found'
+  | 'expired'
+  | 'already_used'
+  | 'own_invite'
+  | 'needs_letterboxd'
+  | 'inviter_needs_letterboxd'
+  | 'too_many_invites'
+  | 'not_member';
+
+/** Error terencana alur blend; `route()` ngubah jadi JSON { error: code } + status. */
+export class BlendError extends HttpError {
+  declare readonly code: BlendErrorCode;
+  constructor(code: BlendErrorCode, status: number) {
+    super(code, status);
     this.name = 'BlendError';
   }
 }
@@ -57,7 +59,20 @@ export async function inviteInfo(repo: BlendRepo, token: string, now = new Date(
   const blend = await repo.findByTokenHash(hashToken(token));
   if (!blend) return null;
   const inviter = await repo.member(blend.inviterId);
-  return { state: stateOf(blend, now), expiresAt: blend.expiresAt, inviter: { id: blend.inviterId, username: inviter?.username ?? null } };
+  return {
+    state: stateOf(blend, now),
+    expiresAt: blend.expiresAt,
+    inviter: { id: blend.inviterId, username: inviter?.username ?? null, verified: inviter?.verified ?? false },
+  };
+}
+
+export interface AcceptOptions {
+  now?: Date;
+  /**
+   * Jadwal hitung 4 rak. Default: ditunggu langsung. Route ngoper `after()` biar skor langsung balik
+   * (reveal) dan rak dihitung setelah respons terkirim.
+   */
+  schedule?: (task: () => Promise<void>) => void;
 }
 
 export async function acceptInvite(
@@ -66,8 +81,9 @@ export async function acceptInvite(
   token: string,
   userId: string,
   relationship: Relationship,
-  now = new Date(),
-): Promise<{ blendId: string }> {
+  options: AcceptOptions | Date = {},
+): Promise<{ blendId: string; score: number; relationship: Relationship }> {
+  const { now = new Date(), schedule } = options instanceof Date ? { now: options } : options;
   const blend = await repo.findByTokenHash(hashToken(token));
   if (!blend) throw new BlendError('not_found', 404);
   const state = stateOf(blend, now);
@@ -85,13 +101,17 @@ export async function acceptInvite(
   const ok = await repo.markAccepted(blend.id, { inviteeId: userId, inviteeRelationship: relationship, relationship: agreed, result });
   if (!ok) throw new BlendError('already_used', 409);
 
-  // Rak boleh gagal (TMDB lagi down): dihitung ulang waktu dibuka.
-  try {
-    await repo.saveShelves(blend.id, await computer.shelves(a, b, result));
-  } catch {
-    /* dicoba lagi di getShelves */
-  }
-  return { blendId: blend.id };
+  // Rak boleh gagal (TMDB lagi down): dihitung ulang waktu dibuka (shelvesFor).
+  const computeShelves = async () => {
+    try {
+      await repo.saveShelves(blend.id, await computer.shelves(a, b, result));
+    } catch {
+      /* dicoba lagi di shelvesFor */
+    }
+  };
+  if (schedule) schedule(computeShelves);
+  else await computeShelves();
+  return { blendId: blend.id, score: result.score, relationship: agreed };
 }
 
 export async function declineInvite(repo: BlendRepo, token: string, userId: string, now = new Date()) {
