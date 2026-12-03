@@ -4,9 +4,26 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 
 ## Status sekarang
 
-- Tanggal: Rab 2 Des 2026. Launch v1: Sen 14 Des 2026. Lobi beta: 15–21 Des 2026.
-- Orang A: kode hari 1–3 selesai di branch `a/hari-1-3` (PR #1 ke `main`, nunggu review Orang B).
+- Tanggal: Kam 3 Des 2026. Launch v1: Sen 14 Des 2026. Lobi beta: 15–21 Des 2026.
+- Orang A: hari 1–3 di `a/hari-1-3` (PR #1). **Hari 4–11 (A2–A6) selesai** di `a/hari-4-11` (PR #3, ditumpuk di atas `b/b1-b2`).
+  Urutan merge: #1 → #2 → #3. Migration baru (A2–A6) **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
+  Berikutnya: hari 12–13 (security review + serang diri, privasi, tes beban).
 - Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
+
+### Tahap Orang A
+
+| Tahap | Jadwal | Status |
+| --- | --- | --- |
+| Fondasi (repo, Supabase, RLS, auth, CI) | hari 1 | ✅ Selesai, live |
+| A1 — Import RSS + ZIP, cocokin TMDB | hari 2–3 | ✅ Selesai (102/102 film) |
+| A2 — Mesin skor + tier | hari 4–5 | ✅ Kode selesai (kalibrasi asli nunggu 20 pasangan) |
+| A3 — 4 rak rekomendasi | hari 6–7 | ✅ Selesai |
+| A4 — Undangan, persetujuan, kartu share | hari 8–11 | ✅ Selesai |
+| A5 — Inventori, unlock, profil publik, PFP | hari 8–11 | ✅ Selesai |
+| A6 — Pembayaran Polar + keamanan | hari 10–11 | ✅ Selesai (di belakang `BILLING_ENABLED=false`) |
+| Security review + serang diri, privasi, tes beban | hari 12–13 | ▶️ Berikutnya |
+| Launch: pantau error, siaga hotfix | hari 14 | ⬜ Belum |
+| A7 — Lobi server | hari 15–21 | ⬜ Belum |
 
 ### Tahap Orang B
 
@@ -56,6 +73,33 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - Smoke test produksi: halaman en/id 200, API tanpa login 401, open-redirect ditolak, dari luar `watches`/`profiles`/`film_matches` ditolak (42501).
   - End-to-end produksi pakai user tes sementara: import ZIP asli → 102 tersimpan, user cuma baca miliknya, nyoba set `verified` sendiri ditolak 403,
     user tes dihapus (tontonan ikut kehapus).
+- [x] **A · Hari 4–5 — A2 mesin skor** (spesifikasi: `docs/engine.md`)
+  - `lib/engine/`: `score.ts` (R Pearson+shrinkage, O Jaccard idf, D cosine DNA selera, bobot adaptif, sigmoid), `features.ts`, `reasons.ts`
+    (3 alasan = key i18n), `persona.ts`, `blend.ts` (`computeBlend`), `config.ts` (k=8, c=0.51 sementara), `calibrate.ts`
+  - `lib/types.ts`: `BlendResult.reasons`/`personas` jadi key i18n (`I18nRef`, `PersonaKey`, `DuoPersonaKey`)
+  - Data film lengkap dari TMDB (sutradara, negara, keyword, studio): migration `20261204…_film_details`, `lib/tmdb/details*`, `enrich.ts`
+  - Skrip: `pnpm engine:calibrate <pairs.csv>`, `pnpm films:enrich`
+  - Cek export asli: diri sendiri 98, separuh+noise 89, rating dibalik 62. Sintetis: A vs A ≥ 97, acak median ~45, teman ~73
+- [x] **A · Hari 6–7 — A3 rak rekomendasi** (spesifikasi: `docs/recs.md`)
+  - `lib/recs/build.ts` (kandidat `/recommendations` + `/discover`, 2 tahap, upcoming + `release_dates` per region, platform JustWatch),
+    `shelves.ts` (4 rak, aturan docs/recs.md), `predict.ts`, `regions.ts`, `hydrate.ts` + `texts.server.ts` (sinopsis per bahasa, tabel `film_texts`)
+  - Cek ke TMDB asli (region ID + US): 3,1 detik, 190 request
+- [x] **A · Hari 8–11 — A4 undangan + kartu share** (spesifikasi share: `docs/share.md`)
+  - Tabel `blends` + `blend_shelves` (RLS: pengundang lihat undangannya, yang diundang baru lihat setelah setuju, `token_hash` nggak kebaca client)
+  - `lib/blend/` (service, repo, compute, view): undangan 7 hari (token cuma disimpan hash), blend dihitung setelah setuju, beda pilihan → bestie,
+    hapus = cascade, cache rak 24 jam
+  - Kartu share `next/og`: story/post/x/og + `?scale=2`; publik cuma kalau `share.public`; nggak pernah bawa rating detail
+- [x] **A · Hari 8–11 — A5 inventori + profil publik**
+  - `Item.mesh3d` → `rig2d` (disetujui A & B). Katalog v1 30 item original (migration data `20261209000001_items_seed.sql`; slug = enum di `character.riv`)
+  - `inventory` (server yang nulis), `profiles.loadout` (cuma lewat `equip_item` / `set_skin_tone`), bucket `pfp`
+  - Unlock item selera otomatis tiap import (`lib/items/unlock.ts`), Set Duo di belakang `DUO_SET_ENABLED=false`
+  - Profil publik (cuma data publik), upload PFP (`sharp`: crop 512, WebP, EXIF dibuang)
+- [x] **A · Hari 10–11 — A6 pembayaran Polar** (mati: `BILLING_ENABLED=false`)
+  - `products`, `entitlements`, `webhook_events`, bucket `premium` privat; `billing_grant` / `billing_revoke` (satu transaksi, idempotent per event)
+  - Webhook: tanda tangan Standard Webhooks dicek sebelum JSON dibaca; refund penuh nyabut item + lepas dari loadout
+  - `/security-review`: nggak ada temuan ≥ 8/10. Yang tetap dibenerin: peracunan cache `film_matches`, username `_` jadi wildcard,
+    event "paid" telat setelah refund
+- [x] Total test A+B: 210 unit + 47 tes database (RLS/IDOR/billing)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -95,7 +139,14 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   ditampilkan terpisah di hasil import. Persen kecocokan dihitung dari film saja. Kalau nanti mau dihitung di Blend, butuh `media_type` di katalog.
 - Region: Supabase Singapore (`ap-southeast-1`) + fungsi Vercel `sin1`, biar dekat dengan database.
 - Export Letterboxd asli **nggak pernah di-commit** (repo public; isinya review, bio, link). Test pakai data buatan. `.gitignore` juga nolak `letterboxd-*.zip`.
-- Tabel blend/undangan nunggu A4 (hari 8). Verifikasi `MB-XXXX` baru fungsi murni; endpoint + tabel kode nyusul.
+- Verifikasi `MB-XXXX` baru fungsi murni; endpoint + tabel kode nyusul (wajib sebelum launch, lihat Open items).
+- (A2) `k`, `c` sementara dari profil sintetis. Persona & alasan = key i18n + parameter; copy-nya sementara (tugas bareng).
+- (A3) Rak dihitung sekali per blend (cache 24 jam); sinopsis diisi saat dibaca sesuai bahasa yang minta. Region kosong → dari locale → `US`.
+- (A4) Hasil blend disimpan tanpa label tier. Undangan: maks 20 pending per orang. Kalau rak gagal (TMDB down), blend tetap jadi dan rak dihitung ulang saat dibuka.
+- (A4) Versi publik kartu share bisa dinyalain **salah satu** anggota (`POST /api/blends/[id]/share`). Perlu diputusin: wajib dua-duanya setuju?
+- (A5) Item starter gratis buat semua (nggak perlu masuk inventori). `default-outfit` = slug outfit default (slug unik lintas jenis).
+- (A6) Pembayaran: **Polar**. Harga & produk selalu dari tabel `products` + Polar; client cuma kirim `productId`. Status bayar dibaca dari `entitlements`, bukan URL.
+- (A6) Cache judul `film_matches` cuma nyimpen hasil pasti (film/TV), insert-only; "perlu dicek" selalu dicari ulang.
 - (B) Dua arah visual = dua set nilai token, komponen sama. **2 Des: pakai A Premiere**; Box Office disimpan dulu (blok token tetap ada, cuma buat pembanding di `/styleguide`). Halaman baru cukup dicek di Premiere.
 - (B) `prefers-reduced-motion` / Save-Data → karakter **pose diam** (`still = true`, render loop di-pause), bukan video (docs/moments.md menang atas prompt B2).
 - (B, arsip 3D) GLB pakai meshopt, bukan Draco: decoder ikut bundle, nggak ambil dari CDN.
@@ -146,7 +197,19 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   Password database dibikin acak dan nggak disimpan di mana pun; reset di Supabase → Database Settings kalau butuh.
 - [ ] Tes list `MB-XXXX` beneran (bikin list dengan kode itu di Letterboxd, cek kebaca di RSS). Parser list udah dicek ke 2 list asli.
 - [ ] Turnstile + rate limit di login dan `/api/import/rss` (checklist keamanan, hari 12–13).
-- [ ] Endpoint verifikasi `MB-XXXX` (simpan kode per user, cek RSS `fresh`, set `verified` lewat server).
+- [ ] **Wajib sebelum launch: verifikasi username.** Sekarang `profiles.username` bisa diisi client bebas dan `/api/import/rss` bisa ngimpor
+  RSS username siapa aja (temuan security review, dinilai 3/10 karena memang open item). Bikin endpoint `MB-XXXX` (simpan kode per user,
+  cek RSS `fresh`, set `verified` + `username` lewat server), cabut `username` dari grant update client, batasi import RSS ke username
+  sendiri yang udah terverifikasi, tampilkan status `verified` di undangan & profil.
+- [ ] **Migration A2–A6 ke Supabase produksi** waktu PR #3 di-merge: `supabase db push` (butuh akses Supabase lewat form aman), lalu `pnpm films:enrich`.
+  Env baru di Vercel: `BILLING_ENABLED=false`, `DUO_SET_ENABLED=false` (Polar nanti).
+- [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
+  Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).
+- [ ] **Polar**: bikin akun + produk di sandbox, isi tabel `products` (sku, polar_product_id, item_id), webhook ke `/api/billing/webhook`
+  (event `order.paid`, `order.refunded`), env `POLAR_*`. Baru nyala setelah izin komersial TMDB beres.
+- [ ] Kartu share publik: putusin apakah butuh persetujuan dua anggota; kalau dimatiin lagi, CDN masih nyimpen sampai 1 jam (`s-maxage=3600`).
+- [ ] Rate limit + Turnstile juga di `/api/invites/*`, `/api/u/*`, `/api/me/pfp`, `/api/import/match` (hari 12–13).
+- [ ] Aset item: bingkai 2D `/items/frames/<slug>.webp` (+ `-still`) dan aset premium di bucket `premium/<slug>/frame*.webp` (B5/B6).
 
 ## Buat Orang B (baca ini dulu)
 
@@ -156,9 +219,27 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - Import ZIP dari UI: `import { importZip } from '@/lib/import/client'` → `await importZip(file, { onProgress: (stage, done, total) => ... })` → `{ films, matched, saved, tv, needsReview, matchRate }`. `needsReview` = daftar "perlu dicek"; `tv` = serial TV (tampilkan terpisah, mis. "8 serial TV belum dihitung"). Teks UI-nya belum ada di `messages/`.
 - ~~Logo & turunan favicon/ikon~~: udah dikerjain di B1 (`pnpm brand:assets`).
 - Tiap edit file kode, hook Claude Code otomatis jalanin lint + typecheck + test terkait. Kalau gagal, Claude langsung dapet error-nya.
+- **API buat halaman B (hari 4–11)**, semua JSON, login via cookie sesi Supabase:
+
+  | Buat | Endpoint | Isi |
+  | --- | --- | --- |
+  | Bikin undangan | `POST /api/blends` `{ relationship, locale }` | `{ id, url, token, expiresAt }` (url = `/<locale>/invite/<token>`, halaman punya B) |
+  | Halaman undangan (tanpa login) | `GET /api/invites/<token>` | `{ state: pending/expired/accepted/declined, inviter: { username, loadout } }`, tanpa data film |
+  | Setuju / tolak | `POST /api/invites/<token>/accept` `{ relationship }` / `.../decline` | `{ blendId }`; error `needs_letterboxd` → arahkan ke import dulu |
+  | Halaman hasil (B4) | `GET /api/blends/<id>?locale=id` | `{ you: 'a'/'b', members, result: BlendResult, share }`; hapus: `DELETE` |
+  | Kartu share (B4) | `GET /api/share/<id>/<story/post/x/og>?locale&scale=2` | PNG; template ganti di `lib/share/templates/` (kontrak di `docs/share.md`) |
+  | Versi publik | `POST /api/blends/<id>/share` `{ public, hideRatings, hideUsernames }` | |
+  | Ruang Ganti (B5) | `GET /api/me/items` · `POST /api/me/loadout` `{ slot, itemId \| null }` / `{ skinTone }` | katalog + `owned` + `progress` ("tinggal N lagi") + loadout |
+  | PFP (B5) | `POST /api/me/pfp` multipart `file` + `kind=upload/headshot` | `{ pfp: { kind, url } }` |
+  | Profil publik (B5) | `GET /api/u/<username>` | `{ username, verified, loadout, top4, persona, badges }` |
+  | Item premium (B6) | `POST /api/billing/checkout` `{ productId }` · `GET /api/billing/status` · `GET /api/items/<slug>/asset` | 404 `billing_disabled` selama mati |
+
+  Teks: alasan `reason.*`, persona `persona.*`/`duoPersona.*` (`same` pakai param `persona` = `t('persona.<a>')`), genre `genre.<slug>`,
+  item `item.*`. Tanggal di `recWhy.releaseIn` dikirim ISO, diformat di UI. Import sekarang balikin `unlocked` (slug item yang kebuka).
 
 ## Buat Orang A (dari B)
 
+- ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
 - **Usul** (belum diubah): `lib/types.ts` → `Item.mesh3d` jadi `rig2d?: { socket: Socket; value: string }` (value = nilai enum di .riv). Kepake pas A5 (katalog item).
 - **Biaya**: export Rive paket Free ada splash screen. Tanpa splash minimal Cadet ($9/seat/bulan, cek 2 Des 2026). Putusin bareng sebelum launch.
@@ -167,12 +248,13 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## TODO berikutnya
 
-- Orang A: **A2 — mesin skor + tier (hari 4–5)**: `lib/engine/score.ts` (R, O, D; V nyusul), bobot adaptif, kalibrasi sigmoid, set kalibrasi 20 pasangan. Plus open items: SMTP, sambungin GitHub, cabut token.
+- Orang A: **hari 12–13**: security review + "serang aplikasi sendiri", verifikasi username `MB-XXXX` (wajib), rate limit + Turnstile,
+  privasi (hapus akun + data), tes beban. Plus open items: migration ke produksi, kalibrasi 20 pasangan, SMTP, sambungin GitHub, cabut token.
 - Orang B:
   - [ ] **Review PR #1** (`a/hari-1-3`) → merge ke `main`. Habis itu bikin PR `b/b1-b2` → `main`.
   - [x] Pilih arah visual: **A Premiere** (2 Des). Box Office disimpan; hapus bloknya kalau resmi nggak dipakai.
   - [ ] **Bikin `public/rive/character.riv`** di editor Rive, ikutin `docs/rive-panduan.md` (mulai dari versi minimum), cek di `/en/styleguide/character`.
-  - [ ] Minta Orang A setuju perubahan 2D (lihat "Buat Orang A") + update doc konsep online.
+  - [x] Minta Orang A setuju perubahan 2D → **disetujui 3 Des**. Update doc konsep online masih tugas B.
   - [ ] **B3 — Reveal (hari 4–7)**: artboard `Duo` (7 momen + trigger `play`/`ended`), urutan 12 detik (`mb-letterbox`, hitung mundur, `ScoreDial`), `safeMoment()`, tombol lewati, snapshot PNG pose akhir buat kartu share.
   - [ ] Hari 8–11: **B4** halaman hasil + 6 template share, **B5** Ruang Ganti + profil publik (karakter 2D, PFP + dekorasi).
   - [ ] Hari 10–11: **B6** tampilan item premium (di belakang `BILLING_ENABLED`). Hari 12–13: tes di HP beneran + checklist a11y.
