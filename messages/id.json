@@ -87,7 +87,15 @@
     "checkEmail": "Cek email kamu. Link buat masuk udah dikirim.",
     "invalidEmail": "Masukin alamat email yang valid.",
     "error": "Ada yang salah. Coba lagi sebentar lagi.",
-    "signOut": "Keluar"
+    "signOut": "Keluar",
+    "google": "Lanjut pakai Google",
+    "or": "atau",
+    "verifying": "Ngecek kamu manusia…",
+    "captcha": "Verifikasi anti-bot gagal. Coba lagi.",
+    "limited": "Kebanyakan percobaan. Coba lagi {minutes} menit lagi.",
+    "paused": "Pendaftaran baru lagi ditutup sebentar. Kalau udah punya akun, cek email kamu buat link masuknya.",
+    "linkError": "Link masuknya udah kedaluwarsa atau udah dipakai. Kirim yang baru.",
+    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email."
   },
   "common": {
     "close": "Tutup"

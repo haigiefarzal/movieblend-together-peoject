@@ -5,7 +5,8 @@
  * Jendela tetap (fixed window) di Postgres: lib/security/rate-limit.server.ts.
  */
 export const LIMITS = {
-  login: { by: 'ip', max: 5, windowSec: 10 * 60 },
+  // Per IP sengaja longgar: operator seluler (CGNAT) bikin ribuan orang berbagi satu IP. Pengaman utamanya per email + Turnstile.
+  login: { by: 'ip', max: 20, windowSec: 10 * 60 },
   loginEmail: { by: 'key', max: 3, windowSec: 15 * 60 },
   inviteCreate: { by: 'user', max: 20, windowSec: 24 * 60 * 60 },
   inviteView: { by: 'ip', max: 60, windowSec: 10 * 60 },

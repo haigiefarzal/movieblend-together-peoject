@@ -6,8 +6,8 @@ import { z } from 'zod';
  * file ini buat aksi lain (bikin undangan, nanti chat & lapor di Lobi).
  */
 export const TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
-export const TURNSTILE_HEADER = 'x-turnstile-token';
-export type TurnstileAction = 'invite' | 'login' | 'chat' | 'report';
+export { TURNSTILE_HEADER, type TurnstileAction } from './turnstile-names';
+import type { TurnstileAction } from './turnstile-names';
 
 const siteverify = z.object({
   success: z.boolean(),

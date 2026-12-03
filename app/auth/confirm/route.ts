@@ -25,6 +25,8 @@ export async function GET(request: NextRequest) {
     ok = !(await supabase.auth.exchangeCodeForSession(code)).error;
   }
 
-  const target = ok ? next : `${next === '/' ? '' : next}/login?error=link`;
+  // Google balik dengan ?error=... (mis. user batal) -> pesan "Google gagal"; selain itu link email kedaluwarsa/dipakai.
+  const reason = searchParams.has('error') && !code && !tokenHash ? 'oauth' : 'link';
+  const target = ok ? next : `${next === '/' ? '' : next}/login?error=${reason}`;
   return NextResponse.redirect(new URL(target, origin));
 }
