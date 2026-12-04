@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { DashboardView } from '@/components/blend/DashboardView';
 import { listBlends } from '@/lib/blend/list.server';
 import { getOwnProfile, requireUser } from '../../_lib/session';
+import { viewerTimeZone } from '../../_lib/timezone.server';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale, namespace: 'dashboard' });
@@ -14,5 +15,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const user = await requireUser(locale, `/${locale}/home`);
   const [me, blends] = await Promise.all([getOwnProfile(user.id), listBlends(user.id)]);
-  return <DashboardView me={me} blends={blends} />;
+  // Server component format tanggal pakai zona server kalau nggak dikasih; kirim zona pengguna eksplisit.
+  return <DashboardView me={me} blends={blends} timeZone={await viewerTimeZone(me?.timeZone)} />;
 }

@@ -608,6 +608,7 @@
     "keepBlends": "Blend: skor, mode, alasan, dan setelan share, cuma keliatan buat dua orang di blend itu. Undangan yang nggak dijawab dihapus setelah 30 hari.",
     "keepPhoto": "Foto profil: publik lewat link, diganti kalau kamu upload yang baru.",
     "keepLogs": "Log error (30 hari, email dan token dibuang) dan event produk anonim (400 hari).",
+    "keepDevice": "Di perangkatmu: cookie login, cookie berisi zona waktu perangkat (biar tanggal tampil di jam kamu sampai kamu isi di Pengaturan), dan penanda kecil kayak \"reveal udah ditonton\" di local storage.",
     "whereTitle": "Disimpan di mana",
     "where": "Database, file, dan server aplikasi ada di Singapura. Halaman dan gambar statis dikirim lewat CDN global.",
     "partnersTitle": "Layanan yang dipakai",

@@ -608,6 +608,7 @@
     "keepBlends": "Blends: score, mode, reasons and share settings, visible only to the two people in the blend. Unanswered invites are removed after 30 days.",
     "keepPhoto": "Profile picture: public by link, replaced when you upload a new one.",
     "keepLogs": "Error logs (30 days, with emails and tokens stripped) and anonymous product events (400 days).",
+    "keepDevice": "On your device: the sign-in cookie, a cookie with your device's time zone (so dates show in your time until you set one in Settings), and small flags like \"reveal already watched\" in local storage.",
     "whereTitle": "Where it lives",
     "where": "The database, files and app servers run in Singapore. Static pages and images are served by a global CDN.",
     "partnersTitle": "Services we use",

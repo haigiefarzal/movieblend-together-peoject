@@ -291,3 +291,17 @@ describe('reveal: sprite efek & pita film', () => {
     expect(digitStrip(0, 1)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0]);
   });
 });
+
+describe('reveal: penjaga partner dari pilihan per anggota (review B-1)', () => {
+  it('partner cuma kalau dua pilihan partner; data nggak konsisten jatuh ke bestie', async () => {
+    const { verifiedRelationship } = await import('@/components/reveal/moments');
+    expect(verifiedRelationship('partner', 'partner', 'partner')).toBe('partner');
+    expect(verifiedRelationship('partner', 'partner', 'bestie')).toBe('bestie');
+    expect(verifiedRelationship('partner', 'rival', 'partner')).toBe('bestie');
+    expect(verifiedRelationship('partner', 'partner', null)).toBe('bestie');
+    expect(verifiedRelationship('rival', 'rival', 'rival')).toBe('rival');
+    expect(verifiedRelationship('bestie', 'partner', 'family')).toBe('bestie');
+    // Hasilnya nggak pernah kasih cium pipi kalau salah satu nggak milih partner.
+    expect(momentFor(95, verifiedRelationship('partner', 'partner', 'family')).moment).not.toBe('cheek-kiss');
+  });
+});

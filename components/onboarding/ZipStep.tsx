@@ -6,6 +6,7 @@ import { errorKey } from '@/app/[locale]/_lib/api';
 import { Chip } from '@/components/ui/Chip';
 import { FormStatus } from '@/components/ui/Field';
 import { cx } from '@/components/ui/cx';
+import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { useRouter } from '@/i18n/navigation';
 import { ImportRequestError, importZip, type ImportStage, type ImportSummary } from '@/lib/import/client';
 import { itemKey } from '@/components/identity/item-key';
@@ -37,6 +38,10 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [over, setOver] = useState(false);
 
+  // Hasil import ngeganti kotak pilih file (dan sebaliknya): fokus ikut pindah.
+  const [resultRef, focusResult] = useFocusTarget<HTMLParagraphElement>();
+  const [pickRef, focusPick] = useFocusTarget<HTMLInputElement>();
+
   async function run(file: File | undefined) {
     if (!file) return;
     if (!isZip(file)) return setState({ kind: 'error', message: t('start.zipWrongType') });
@@ -48,6 +53,7 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
           setState({ kind: 'busy', stage, ratio: from + (to - from) * (total ? done / total : 1) });
         },
       });
+      focusResult();
       setState({ kind: 'done', summary });
       router.refresh();
       onImported?.();
@@ -72,7 +78,15 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
       </p>
 
       {state.kind === 'done' ? (
-        <ZipResult summary={state.summary} percent={format.number(state.summary.matchRate, { style: 'percent' })} onAgain={() => setState({ kind: 'idle' })} />
+        <ZipResult
+          headingRef={resultRef}
+          summary={state.summary}
+          percent={format.number(state.summary.matchRate, { style: 'percent' })}
+          onAgain={() => {
+            focusPick();
+            setState({ kind: 'idle' });
+          }}
+        />
       ) : (
         <label
           onDragOver={(e) => {
@@ -93,7 +107,10 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
           )}
         >
           <input
-            ref={input}
+            ref={(el) => {
+              input.current = el;
+              pickRef(el);
+            }}
             type="file"
             accept=".zip,application/zip,application/x-zip-compressed"
             disabled={busy}
@@ -133,11 +150,21 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
   );
 }
 
-function ZipResult({ summary, percent, onAgain }: { summary: ImportSummary; percent: string; onAgain: () => void }) {
+function ZipResult({
+  summary,
+  percent,
+  onAgain,
+  headingRef,
+}: {
+  summary: ImportSummary;
+  percent: string;
+  onAgain: () => void;
+  headingRef: (el: HTMLParagraphElement | null) => void;
+}) {
   const t = useTranslations();
   return (
     <div className="flex flex-col gap-4 rounded-glass border border-line-strong bg-surface-2 p-5" role="status">
-      <p className="font-moment text-4xl leading-none tracking-tight">{t('start.zipSaved', { count: summary.saved })}</p>
+      <p ref={headingRef} tabIndex={-1} className="font-moment text-4xl leading-none tracking-tight">{t('start.zipSaved', { count: summary.saved })}</p>
       <p className="text-sm text-muted">{t('start.zipRate', { percent })}</p>
       {summary.unlocked.length > 0 && (
         <div className="flex flex-col gap-2">

@@ -4,7 +4,7 @@ import { SiteFooter } from '@/components/nav/SiteFooter';
 import { Logo } from '@/components/ui/Logo';
 import { MotifSprite } from '@/components/ui/MotifSprite';
 import { Link } from '@/i18n/navigation';
-import { appNextPath } from '../_lib/next-path';
+import { appNextPath } from '@/lib/next-path';
 import { LoginForm, type LoginNotice } from './login-form';
 
 const NOTICES = new Set<LoginNotice>(['link', 'limited', 'oauth']);

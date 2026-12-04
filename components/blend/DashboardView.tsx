@@ -16,7 +16,7 @@ export interface DashboardMe {
 }
 
 /** Isi beranda setelah login (halaman asli + fixture /styleguide/views). */
-export async function DashboardView({ me, blends }: { me: DashboardMe | null; blends: BlendListItem[] }) {
+export async function DashboardView({ me, blends, timeZone }: { me: DashboardMe | null; blends: BlendListItem[]; timeZone?: string }) {
   const t = await getTranslations();
   const done = blends.filter((b) => b.status === 'accepted');
   const sent = blends.filter((b) => b.status !== 'accepted');
@@ -62,7 +62,7 @@ export async function DashboardView({ me, blends }: { me: DashboardMe | null; bl
           {done.length ? (
             <ul className="flex flex-col gap-2.5">
               {done.map((b) => (
-                <BlendRow key={b.id} item={b} mySignature={me?.signatureColor ?? null} />
+                <BlendRow key={b.id} item={b} mySignature={me?.signatureColor ?? null} timeZone={timeZone} />
               ))}
             </ul>
           ) : (
@@ -80,7 +80,7 @@ export async function DashboardView({ me, blends }: { me: DashboardMe | null; bl
             </h2>
             <ul className="flex flex-col gap-2.5">
               {sent.map((b) => (
-                <BlendRow key={b.id} item={b} mySignature={me?.signatureColor ?? null} />
+                <BlendRow key={b.id} item={b} mySignature={me?.signatureColor ?? null} timeZone={timeZone} />
               ))}
             </ul>
           </section>

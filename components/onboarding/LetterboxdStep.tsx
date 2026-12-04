@@ -4,6 +4,7 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useId, useState, useTransition } from 'react';
 import { api, errorKey } from '@/app/[locale]/_lib/api';
 import { Button } from '@/components/ui/Button';
+import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { Field, FormStatus, inputClass } from '@/components/ui/Field';
 import { cx } from '@/components/ui/cx';
 import { useRouter } from '@/i18n/navigation';
@@ -51,6 +52,10 @@ export function LetterboxdStep({
   const [note, setNote] = useState<Note>(null);
   const [pending, start] = useTransition();
 
+  // Tiap fase ngeganti seluruh isi langkah (tombol yang difokus hilang): fokus pindah ke isi baru.
+  const [codeRef, focusCode] = useFocusTarget<HTMLDivElement>();
+  const [doneRef, focusDone] = useFocusTarget<HTMLParagraphElement>();
+  const [nameRef, focusName] = useFocusTarget<HTMLInputElement>();
   const fail = (code: string) => setNote({ tone: 'error', text: t(errorKey(code)) });
 
   function claim() {
@@ -59,6 +64,7 @@ export function LetterboxdStep({
     start(async () => {
       const res = await api<ClaimResponse>('/api/me/letterboxd/claim', { body: { username: name } });
       if (!res.ok) return fail(res.code);
+      focusCode();
       setPhase({ kind: 'code', ...res.data });
     });
   }
@@ -69,6 +75,7 @@ export function LetterboxdStep({
       const res = await api<VerifyResponse>('/api/me/letterboxd/verify', { method: 'POST' });
       if (res.ok) {
         setNote(null);
+        focusDone();
         setPhase({ kind: 'verified', username: res.data.username, code: current.code, imported: res.data.imported?.saved ?? null });
         router.refresh();
         onVerified?.();
@@ -79,6 +86,7 @@ export function LetterboxdStep({
         return setNote({ tone: 'error', text: t('start.lbNotFound', { code: current.code, count: left }) });
       }
       if (res.code === 'claim_expired' || res.code === 'no_claim' || res.code === 'too_many_attempts') {
+        focusName();
         setPhase({ kind: 'username' });
       }
       fail(res.code);
@@ -98,7 +106,7 @@ export function LetterboxdStep({
   if (phase.kind === 'verified') {
     return (
       <div className="flex flex-col gap-4">
-        <p className="text-base">
+        <p ref={doneRef} tabIndex={-1} className="text-base">
           {t.rich('start.lbConnected', { username: phase.username, b: (c) => <strong className="font-medium">{c}</strong> })}
         </p>
         {phase.imported != null && <p className="text-sm text-muted">{t('start.lbImported', { count: phase.imported })}</p>}
@@ -119,7 +127,7 @@ export function LetterboxdStep({
       <div className="flex flex-col gap-5">
         <div className="mb-grain-local relative flex flex-wrap items-center justify-between gap-4 overflow-hidden rounded-glass border border-line-strong bg-surface-2 px-5 py-4">
           <div aria-hidden className="mb-blend-bg absolute inset-y-0 left-0 w-1" />
-          <div>
+          <div ref={codeRef} tabIndex={-1}>
             <p className="text-xs text-muted">{t('start.lbCodeTitle')}</p>
             <p className="mt-1 font-mono text-3xl tracking-[0.08em] sm:text-4xl" aria-live="polite">
               {phase.code}
@@ -158,6 +166,7 @@ export function LetterboxdStep({
             type="button"
             onClick={() => {
               setNote(null);
+              focusName();
               setPhase({ kind: 'username' });
             }}
             className="min-h-11 text-sm text-muted underline-offset-4 hover:text-text hover:underline"
@@ -185,6 +194,7 @@ export function LetterboxdStep({
             letterboxd.com/
           </span>
           <input
+            ref={nameRef}
             id={`${id}-u`}
             name="username"
             required

@@ -12,6 +12,7 @@ import { inviterCard } from '@/lib/profile/public.server';
 import { clientIp } from '@/lib/security/ip';
 import { hitLimit } from '@/lib/security/rate-limit.server';
 import { getOwnProfile, getSessionUser } from '../../_lib/session';
+import { viewerTimeZone } from '../../_lib/timezone.server';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const t = await getTranslations({ locale: (await params).locale, namespace: 'invite' });
@@ -55,7 +56,7 @@ export default async function InvitePage({ params }: { params: Promise<{ locale:
       expiresAt={info.expiresAt}
       inviter={{ name: info.inviter.username, verified: info.inviter.verified, loadout: card?.loadout ?? DEFAULT_LOADOUT }}
       viewer={viewer}
-      timeZone={me?.timeZone}
+      timeZone={await viewerTimeZone(me?.timeZone)}
     />
   );
 }

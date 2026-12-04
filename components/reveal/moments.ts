@@ -54,10 +54,21 @@ export interface MomentPick {
   caption: `moment.${string}.${Relationship}`;
 }
 
+/**
+ * Relationship yang boleh dipakai halaman (adegan, tier, chip): `partner` cuma kalau pilihan DUA anggota
+ * (`inviter_relationship` + `invitee_relationship`) sama-sama partner. Server udah nyepakatin (beda pilihan -> bestie);
+ * ini penjaga kedua dari data per anggota, dipanggil loader halaman hasil. Data nggak konsisten -> bestie.
+ */
+export function verifiedRelationship(agreed: Relationship, inviter: Relationship | null, invitee: Relationship | null): Relationship {
+  if (agreed !== 'partner') return agreed;
+  return inviter === 'partner' && invitee === 'partner' ? 'partner' : 'bestie';
+}
+
 export function momentFor(score: number, relationship: Relationship): MomentPick {
   const tier = tierFor(score);
   const cell: MomentCell = `${tier}.${relationship}`;
-  // Penjaga kedua: relationship `partner` artinya DUA pihak milih partner (beda pilihan -> bestie di server).
+  // `relationship` di sini udah lewat `verifiedRelationship` (loader), jadi `partner` = dua pilihan partner. `safeMoment`
+  // tetap dipasang biar sel lain nggak pernah bisa dapet `cheek-kiss` kalau tabelnya keubah.
   const moment = safeMoment(MOMENT_TABLE[cell], relationship === 'partner');
   return { tier, cell, moment, caption: `moment.${TIER_KEY[tier]}.${relationship}` };
 }
