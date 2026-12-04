@@ -24,7 +24,17 @@ export type EventName =
   | 'purchase'
   | 'refund'
   | 'data_exported'
-  | 'account_deleted';
+  | 'account_deleted'
+  | 'age_confirmed'
+  | 'lobby_joined'
+  | 'lobby_invite'
+  | 'follow'
+  | 'blocked'
+  | 'reported'
+  | 'auto_muted'
+  | 'chat_requested'
+  | 'chat_accepted'
+  | 'chat_message';
 
 export type EventProps = Record<string, string | number | boolean | null>;
 

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Confirm your email to start blending</title>
+<style>
+:root { color-scheme: light only; supported-color-schemes: light only; }
+@media (max-width: 520px) {
+.mb-pad { padding-left: 24px !important; padding-right: 24px !important; }
+.mb-hello { font-size: 30px !important; line-height: 36px !important; }
+}
+</style>
+</head>
+<body style="margin:0;padding:0;background-color:#161B21;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">One tap and you're in. Then see how your movie taste matches up with your friends'.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#161B21;">
+<tr>
+<td align="center" style="padding:40px 16px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#212830;border:1px solid #363C43;border-radius:20px;overflow:hidden;">
+<tr>
+<td style="padding:0;font-size:0;line-height:0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr>
+<td height="4" style="background-color:#ED7524;font-size:0;line-height:0;">&nbsp;</td>
+<td height="4" style="background-color:#E9462E;font-size:0;line-height:0;">&nbsp;</td>
+<td height="4" style="background-color:#A12A7B;font-size:0;line-height:0;">&nbsp;</td>
+<td height="4" style="background-color:#663698;font-size:0;line-height:0;">&nbsp;</td>
+<td height="4" style="background-color:#2C5C8B;font-size:0;line-height:0;">&nbsp;</td>
+<td height="4" style="background-color:#198294;font-size:0;line-height:0;">&nbsp;</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td class="mb-pad" style="padding:28px 36px 0;">
+<img src="https://raw.githubusercontent.com/haigiefarzal/movieblend-together-peoject/ec7c76f60bbf6a3d0ccd932739842893158ed761/public/brand/derived/logo-email.png" width="128" height="98" alt="MovieBlend" style="display:block;width:128px;height:98px;border:0;outline:none;text-decoration:none;">
+</td>
+</tr>
+<tr>
+<td class="mb-pad" style="padding:32px 36px 0;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<p class="mb-hello" style="margin:0 0 14px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-size:34px;line-height:40px;font-weight:400;color:#F0EFED;">Hi there,</p>
+<p style="margin:0 0 28px;font-size:16px;line-height:26px;color:#B7BBC2;">Welcome to MovieBlend. Confirm your email and you're in. Then bring your Letterboxd along and see how your movie taste matches up with your friends'.</p>
+</td>
+</tr>
+<tr>
+<td class="mb-pad" style="padding:0 36px 28px;">
+<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup" style="display:inline-block;background-color:#F0EFED;color:#212830;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;font-weight:600;line-height:20px;text-decoration:none;padding:15px 30px;border-radius:999px;">Confirm my email</a>
+</td>
+</tr>
+<tr>
+<td class="mb-pad" style="padding:0 36px 28px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#29313B;border-radius:12px;">
+<tr>
+<td style="padding:14px 16px;font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:11px;line-height:16px;letter-spacing:0.14em;text-transform:uppercase;color:#F0EFED;white-space:nowrap;">Admit one</td>
+<td align="right" style="padding:14px 16px;border-left:1px dashed #4A535E;font-family:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;font-size:11px;line-height:16px;letter-spacing:0.08em;text-transform:uppercase;color:#B7BBC2;white-space:nowrap;">Valid 1 hour</td>
+</tr>
+</table>
+</td>
+</tr>
+<tr>
+<td class="mb-pad" style="padding:0 36px 34px;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+<p style="margin:0 0 26px;font-size:14px;line-height:22px;color:#8A9099;">Didn't sign up for MovieBlend? Just ignore this email and nothing will happen.</p>
+<p style="margin:0;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-size:21px;line-height:26px;color:#F0EFED;">Happy watching,</p>
+<p style="margin:4px 0 0;font-size:14px;line-height:20px;color:#B7BBC2;">The MovieBlend team</p>
+</td>
+</tr>
+</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+<tr>
+<td class="mb-pad" style="padding:24px 36px 0;font-family:Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8A9099;">
+<p style="margin:0 0 8px;">Button not working? Copy this link into your browser:</p>
+<p style="margin:0 0 16px;word-break:break-all;"><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup" style="color:#B7BBC2;text-decoration:underline;">{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=signup</a></p>
+<p style="margin:0;">This email was sent to {{ .Email }} because it was used to sign up for MovieBlend.</p>
+</td>
+</tr>
+</table>
+</td>
+</tr>
+</table>
+</body>
+</html>

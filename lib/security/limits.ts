@@ -30,6 +30,21 @@ export const LIMITS = {
   /** Ubah data sendiri yang ringan (loadout, setting share, hapus blend). */
   userWrite: { by: 'user', max: 120, windowSec: 10 * 60 },
   health: { by: 'ip', max: 60, windowSec: 60 },
+  /** Konfirmasi umur: cuma bisa sekali, ini rem buat nebak-nebak. */
+  ageConfirm: { by: 'user', max: 5, windowSec: 24 * 60 * 60 },
+  // Lobi (A7). Checklist: chat & lapor wajib rate limit + Turnstile (Turnstile di minta chat, lapor, Ajak Blend).
+  /** Baca status Lobi, roster, kartu, daftar chat, pesan (B7 polling pelan). */
+  lobbyRead: { by: 'user', max: 600, windowSec: 10 * 60 },
+  lobbyJoin: { by: 'user', max: 30, windowSec: 10 * 60 },
+  /** Heartbeat tiap ~45 detik. */
+  lobbyHeartbeat: { by: 'user', max: 60, windowSec: 10 * 60 },
+  lobbyEmote: { by: 'user', max: 20, windowSec: 60 },
+  follow: { by: 'user', max: 60, windowSec: 60 * 60 },
+  block: { by: 'user', max: 30, windowSec: 60 * 60 },
+  chatRequest: { by: 'user', max: 20, windowSec: 24 * 60 * 60 },
+  chatSend: { by: 'user', max: 30, windowSec: 60 },
+  chatSendDaily: { by: 'user', max: 1000, windowSec: 24 * 60 * 60 },
+  report: { by: 'user', max: 20, windowSec: 24 * 60 * 60 },
 } as const satisfies Record<string, { by: 'user' | 'ip' | 'key'; max: number; windowSec: number }>;
 
 export type LimitName = keyof typeof LIMITS;
