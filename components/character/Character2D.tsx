@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { cx } from '@/components/ui/cx';
 import type { RiveCharacterProps } from './RiveCharacter';
 import { useReducedMotion } from './useReducedMotion';
@@ -13,6 +13,8 @@ const RiveCharacter = dynamic(() => import('./RiveCharacter'), { ssr: false, loa
 export interface Character2DProps extends Omit<RiveCharacterProps, 'still' | 'className'> {
   /** Gambar cadangan (PNG/WebP pose) kalau file .riv gagal dimuat. */
   fallbackImage?: string;
+  /** Cadangan berupa elemen (mis. avatar pixel) kalau file .riv gagal dimuat. Menang atas `fallbackImage`. */
+  fallback?: ReactNode;
   /** Paksa diam/gerak (lab, snapshot). Default: ikut prefers-reduced-motion. */
   still?: boolean;
   className?: string;
@@ -23,14 +25,16 @@ export interface Character2DProps extends Omit<RiveCharacterProps, 'still' | 'cl
  * - prefers-reduced-motion / Save-Data → pose diam (docs/moments.md).
  * - file .riv gagal → `fallbackImage`, kalau nggak ada → kosong (halaman tetap jalan).
  */
-export function Character2D({ fallbackImage, still, className, onLoadError, ...props }: Character2DProps) {
+export function Character2D({ fallbackImage, fallback, still, className, onLoadError, ...props }: Character2DProps) {
   const t = useTranslations('character');
   const reduced = useReducedMotion();
   const [failed, setFailed] = useState(false);
 
   let content = null;
   if (failed) {
-    content = fallbackImage ? (
+    content = fallback ? (
+      fallback
+    ) : fallbackImage ? (
       // eslint-disable-next-line @next/next/no-img-element -- render pose dari Storage, ukurannya udah pas
       <img src={fallbackImage} alt={t('stillAlt')} className="size-full object-contain object-bottom" />
     ) : null;

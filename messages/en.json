@@ -73,12 +73,36 @@
   },
   "meta": {
     "title": "MovieBlend",
-    "description": "Blend two Letterboxd profiles into one match score, a 3D moment, and films to watch together.",
+    "description": "Blend two Letterboxd profiles into one match score, a little moment between your characters, and films to watch together.",
     "ogAlt": "MovieBlend logo"
   },
   "home": {
-    "tagline": "Spotify Blend for movies. Coming soon.",
-    "signIn": "Sign in"
+    "tagline": "Two Letterboxd diaries. One movie night.",
+    "signIn": "Sign in",
+    "lede": "MovieBlend reads both of your diaries, scores how well your tastes match, and finds films you'll both enjoy.",
+    "start": "Start a Blend",
+    "sceneAlt": "Pixel-art cinema at night: a striped neon marquee and two people at the door",
+    "closingAlt": "Two people on a rooftop bench watching a glowing screen",
+    "howTitle": "How it works",
+    "step1Title": "Connect Letterboxd",
+    "step1Body": "Use your public RSS, or upload your export ZIP. The ZIP is read in your browser; only film, rating and date are sent.",
+    "step2Title": "Send one link",
+    "step2Body": "Pick what you are to each other: bestie, partner, rival or family. Nothing is shown until they say yes.",
+    "step3Title": "Get your Blend",
+    "step3Body": "A match score, a little moment between your characters, and four shelves of films to watch together.",
+    "shelvesTitle": "Four shelves, whatever your score",
+    "shelvesBody": "Low score? Even better: the shelves become a bridge between your tastes.",
+    "watchTogetherBody": "Films neither of you has seen, ranked so nobody suffers.",
+    "oneHasSeenBody": "One of you loved it. Time to show the other.",
+    "comingSoonBody": "Upcoming releases in both your regions, theaters first.",
+    "seenTogetherBody": "Films you've both seen: where you agreed, and where you fought.",
+    "tiersTitle": "Where will you land?",
+    "privacyTitle": "Your diary stays yours",
+    "privacyBody": "We only read your public RSS or the export you choose to upload. Your partner sees the Blend, never your full history.",
+    "closingTitle": "Find your next movie night",
+    "about": "About",
+    "privacy": "Privacy",
+    "language": "Language"
   },
   "auth": {
     "title": "Sign in to MovieBlend",
@@ -99,7 +123,21 @@
     "oauthError": "Google sign-in didn't go through. Try again, or use your email."
   },
   "common": {
-    "close": "Close"
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "continue": "Continue",
+    "skip": "Skip",
+    "delete": "Delete",
+    "share": "Share",
+    "done": "Done",
+    "edit": "Edit"
   },
   "scoreDial": {
     "aria": "{score}% match, {tier}"
@@ -322,5 +360,50 @@
     "already_owned": "You already own this.",
     "invalid_signature": "Invalid signature.",
     "too_many_watches": "You've reached the limit of 20,000 films per account."
+  },
+  "nav": {
+    "main": "Main",
+    "home": "Home",
+    "profile": "Profile",
+    "settings": "Settings",
+    "signedInAs": "Signed in as {email}",
+    "menu": "Account",
+    "skip": "Skip to content",
+    "lobby": "Lobby"
+  },
+  "notFound": {
+    "title": "This reel is missing",
+    "body": "The page you're looking for doesn't exist, or it isn't public.",
+    "back": "Back to home"
+  },
+  "dashboard": {
+    "title": "Your Blends",
+    "hello": "Hi, {name}",
+    "helloNoName": "Hi there",
+    "setupTitle": "Finish setting up",
+    "setupBody": "Connect your Letterboxd so we have films to blend.",
+    "setupCta": "Connect Letterboxd",
+    "films": "{count, plural, one {# film} other {# films}} in your diary",
+    "inviteTitle": "Blend with someone",
+    "inviteBody": "Send a link to a friend, partner, rival or family member.",
+    "empty": "No Blends yet. Your first one is one link away.",
+    "someone": "someone",
+    "with": "with {name}",
+    "pending": "Waiting for them to accept",
+    "expiresOn": "Link works until {date}",
+    "expired": "Invite expired",
+    "declined": "Declined",
+    "open": "Open",
+    "cancel": "Cancel invite",
+    "cancelConfirm": "Cancel this invite? The link stops working.",
+    "cancelled": "Invite cancelled",
+    "newLink": "Send a new link",
+    "pendingSection": "Sent invites",
+    "blendsSection": "Blends",
+    "yourCharacter": "Your character",
+    "editCharacter": "Edit in Wardrobe",
+    "match": "{score}% match",
+    "youInvited": "You invited",
+    "invitedYou": "Invited you"
   }
 }

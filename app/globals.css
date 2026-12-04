@@ -1,9 +1,11 @@
 @import 'tailwindcss';
 
 /*
- * Design system "Midnight Premiere" — spesifikasi di docs/design.md.
+ * Design system MovieBlend — spesifikasi di docs/design.md. Arah utama: "Midnight Pixel" (4 Des 2026, owner).
+ * Arah lain (Premiere, Box Office) disimpan buat pembanding di /styleguide: token sama, nilai beda.
  * Warna dari palet logo (docs/brand.md). Komponen cuma boleh pakai token --mb-*, bukan hex.
- * Font (--font-geist, --font-geist-mono, --font-instrument-serif) dipasang next/font di layout.
+ * Font dipasang next/font di styles/fonts.ts (--font-geist, --font-geist-mono, --font-instrument-serif,
+ * --font-pixelify, --font-unbounded, --font-jersey).
  */
 
 /* ---------- Token dasar (sama di dua arah) ---------- */
@@ -43,6 +45,10 @@
   --mb-dur-2: 480ms;
   --mb-dur-3: 1200ms;
 
+  /* Kaca (cuma di atas ilustrasi/gambar, jangan di atas kanvas polos) */
+  --mb-glass: linear-gradient(to right, rgb(22 27 33 / 0.45), rgb(22 27 33 / 0.3));
+  --mb-glass-line: rgb(240 239 237 / 0.14);
+
   color-scheme: dark;
 }
 
@@ -61,6 +67,11 @@
   --mb-label-transform: none;
   --mb-label-tracking: 0.01em;
   --mb-label-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --mb-radius-glass: var(--mb-radius-card);
+  --mb-radius-frame: 20px;
+  --mb-radius-nav: var(--mb-radius-control);
+  --mb-grain-opacity: 0.05;
 }
 
 /* ---------- Arah B · Box Office ---------- */
@@ -77,6 +88,31 @@
   --mb-label-transform: uppercase;
   --mb-label-tracking: 0.14em;
   --mb-label-font: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* ---------- Arah C · Midnight Pixel (dipakai, 4 Des 2026) ----------
+ * Kota bioskop malam digambar pixel (docs/design.md). Kanvas arang POLOS: warna penuh cuma di ilustrasi & momen blend.
+ * Radius: 8 kontrol · 12 navigasi/chip/caption · 16 kaca/poster/media · 24 bingkai luar & adegan. */
+[data-direction='pixel'] {
+  --mb-surface: #272f38;
+  --mb-surface-2: #2f3842;
+  --mb-radius-card: 16px;
+  --mb-radius-chip: 12px;
+  --mb-radius-control: 8px;
+  --mb-radius-glass: 16px;
+  --mb-radius-frame: 24px;
+  --mb-radius-nav: 12px;
+  --mb-ticket-bg: var(--mb-surface);
+  --mb-ticket-fg: var(--mb-text);
+  --mb-ticket-muted: var(--mb-muted);
+  --mb-ticket-rule-size: 1px;
+  --mb-label-transform: none;
+  --mb-label-tracking: 0;
+  --mb-label-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-font-display: var(--font-pixelify), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-display-weight: 500;
+  --mb-display-tracking: -0.01em;
+  --mb-grain-opacity: 0;
 }
 
 /* ---------- Peta ke Tailwind ---------- */
@@ -102,12 +138,19 @@
   --color-wordmark: var(--mb-wordmark);
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-display: var(--mb-font-display);
   --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
+  /* Momen blend (skor raksasa, slide cerita) — sama dengan kartu share */
+  --font-moment: var(--font-unbounded), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* Nomor pixel (urutan poster, kursi) */
+  --font-pixel: var(--font-jersey), var(--font-geist-mono), ui-monospace, monospace;
 
   --radius-card: var(--mb-radius-card);
   --radius-chip: var(--mb-radius-chip);
   --radius-control: var(--mb-radius-control);
+  --radius-glass: var(--mb-radius-glass);
+  --radius-frame: var(--mb-radius-frame);
+  --radius-nav: var(--mb-radius-nav);
 
   --ease-dolly: var(--mb-ease-dolly);
   --ease-out-soft: var(--mb-ease-out);
@@ -120,6 +163,11 @@
   --text-display-lg--line-height: 0.95;
   --text-display-md: clamp(2.25rem, 8vw, 3.25rem);
   --text-display-md--line-height: 1.05;
+  --text-display-sm: clamp(1.75rem, 6vw, 2.25rem);
+  --text-display-sm--line-height: 1.1;
+  /* Angka momen (Unbounded): skor reveal & slide cerita */
+  --text-moment: clamp(6rem, 34vw, 13rem);
+  --text-moment--line-height: 0.82;
 }
 
 /* ---------- Dasar ---------- */
@@ -173,7 +221,7 @@ body {
     inset: 0;
     z-index: 60;
     pointer-events: none;
-    opacity: 0.05;
+    opacity: var(--mb-grain-opacity, 0.05);
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 160px 160px;
@@ -200,6 +248,63 @@ body {
   &::after {
     bottom: 0;
   }
+}
+
+/* Grain lokal (ilustrasi & momen blend). Di arah Pixel kanvas polos, grain cuma nempel di sini. */
+@utility mb-grain-local {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+}
+
+/* Gambar pixel art diperbesar tanpa blur. */
+@utility mb-pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Panel kaca (docs/design.md › Permukaan). Blur CUMA di atas ilustrasi/gambar. */
+@utility mb-glass {
+  background: var(--mb-glass);
+  border: 1px solid var(--mb-glass-line);
+  border-radius: var(--mb-radius-glass);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+/* Garis horizon: 6 garis warna logo, 6 px, celah arang 2 px. Penutup tiap halaman & momen. */
+@utility mb-stripes {
+  height: 46px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--mb-orange) 0 6px,
+    transparent 6px 8px,
+    var(--mb-red) 8px 14px,
+    transparent 14px 16px,
+    var(--mb-magenta) 16px 22px,
+    transparent 22px 24px,
+    var(--mb-purple) 24px 30px,
+    transparent 30px 32px,
+    var(--mb-blue) 32px 38px,
+    transparent 38px 40px,
+    var(--mb-teal) 40px 46px
+  );
+}
+
+/* Kilau tipis tombol keycap. */
+@utility mb-keycap {
+  background-image: linear-gradient(90deg, transparent, rgb(240 239 237 / 0.1));
 }
 
 /* Kedip proyektor tipis buat reveal (B3). */
@@ -251,6 +356,47 @@ body {
   }
 }
 
+/* Cahaya momen "bernapas" pelan (cuma transform/opacity). */
+@keyframes mb-breathe {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.08) translate3d(0, -2%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes mb-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* Bintang kelap-kelip di adegan pixel. */
+@keyframes mb-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Progress segmen cerita (StoryShell). */
+@keyframes mb-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -259,5 +405,36 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Frame klip avatar pixel (components/character/pixel/PixelAvatar.tsx): satu frame kelihatan per 1/N putaran. */
+@keyframes mb-frame-2 {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mb-frame-4 {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.mb-pixel-avatar {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-pixel-avatar .mb-frame + .mb-frame {
+    display: none;
   }
 }

@@ -11,6 +11,7 @@ import { clientIp } from '@/lib/security/ip';
 import { hitLimit, peekLimit, retryAfterSeconds } from '@/lib/security/rate-limit.server';
 import { TURNSTILE_FIELD } from '@/lib/security/turnstile-names';
 import { createClient } from '@/lib/supabase/server';
+import { appNextPath } from '../_lib/next-path';
 
 export type MagicLinkState = {
   status: 'idle' | 'sent' | 'invalid' | 'error' | 'captcha' | 'limited' | 'paused';
@@ -26,10 +27,13 @@ const schema = z.object({
   captchaToken: z.string().min(1).max(4096).optional(),
 });
 
-/** URL balik setelah login (email atau Google): /auth/confirm -> /<locale>. */
-function confirmUrl(lang: string) {
+/**
+ * URL balik setelah login (email atau Google): /auth/confirm -> halaman asal (`next`, divalidasi) atau /<locale>/home.
+ * (B tiruan/haigie, 4 Des: dulu selalu /<locale>, jadi habis login balik ke landing.)
+ */
+function confirmUrl(lang: string, next: unknown) {
   const url = new URL('/auth/confirm', publicEnv().NEXT_PUBLIC_SITE_URL);
-  url.searchParams.set('next', `/${lang}`);
+  url.searchParams.set('next', appNextPath(next, lang));
   return url.toString();
 }
 
@@ -66,7 +70,7 @@ export async function sendMagicLink(_prev: MagicLinkState, formData: FormData): 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: confirmUrl(lang), shouldCreateUser: !paused, captchaToken },
+    options: { emailRedirectTo: confirmUrl(lang, formData.get('next')), shouldCreateUser: !paused, captchaToken },
   });
   if (error?.code === 'captcha_failed') return { status: 'captcha' };
   await hitLimit('loginEmail', emailKey);
@@ -92,7 +96,7 @@ export async function signInWithGoogle(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: confirmUrl(lang), skipBrowserRedirect: true },
+    options: { redirectTo: confirmUrl(lang, formData.get('next')), skipBrowserRedirect: true },
   });
   if (error || !data.url) {
     logWarn('auth.google', error ?? new Error('no_url'), { status: error?.status, code: error?.code });

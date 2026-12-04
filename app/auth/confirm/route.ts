@@ -1,5 +1,6 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
+import { localeOfPath } from '@/app/[locale]/_lib/next-path';
 import { safeNextPath } from '@/lib/safe-redirect';
 import { createClient } from '@/lib/supabase/server';
 
@@ -27,6 +28,11 @@ export async function GET(request: NextRequest) {
 
   // Google balik dengan ?error=... (mis. user batal) -> pesan "Google gagal"; selain itu link email kedaluwarsa/dipakai.
   const reason = searchParams.has('error') && !code && !tokenHash ? 'oauth' : 'link';
-  const target = ok ? next : `${next === '/' ? '' : next}/login?error=${reason}`;
-  return NextResponse.redirect(new URL(target, origin));
+  if (ok) return NextResponse.redirect(new URL(next, origin));
+  // Gagal: ke halaman login locale yang sama, bawa `next` biar habis login ulang tetap balik ke tujuan.
+  // (Dulu `${next}/login`, jadi 404 kalau next = /en/blend/x. Fix B tiruan/haigie, 4 Des.)
+  const target = new URL(`/${localeOfPath(next)}/login`, origin);
+  target.searchParams.set('error', reason);
+  if (next !== '/') target.searchParams.set('next', next);
+  return NextResponse.redirect(target);
 }

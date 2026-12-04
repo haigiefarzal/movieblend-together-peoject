@@ -48,11 +48,22 @@ describe('sendMagicLink', () => {
     expect(auth.signInWithOtp).toHaveBeenCalledWith({
       email: 'a@example.com',
       options: {
-        emailRedirectTo: 'https://movieblend.example/auth/confirm?next=%2Fid',
+        emailRedirectTo: 'https://movieblend.example/auth/confirm?next=%2Fid%2Fhome',
         shouldCreateUser: true,
         captchaToken: 'tok',
       },
     });
+  });
+
+  it('balik ke halaman asal (`next`) kalau aman, selain itu /<locale>/home', async () => {
+    await sendMagicLink(idle, form({ email: 'a@example.com', locale: 'en', next: '/en/invite/tok123' }));
+    expect(auth.signInWithOtp).toHaveBeenLastCalledWith(
+      expect.objectContaining({ options: expect.objectContaining({ emailRedirectTo: 'https://movieblend.example/auth/confirm?next=%2Fen%2Finvite%2Ftok123' }) }),
+    );
+    await sendMagicLink(idle, form({ email: 'a@example.com', locale: 'en', next: 'https://evil.example/x' }));
+    expect(auth.signInWithOtp).toHaveBeenLastCalledWith(
+      expect.objectContaining({ options: expect.objectContaining({ emailRedirectTo: 'https://movieblend.example/auth/confirm?next=%2Fen%2Fhome' }) }),
+    );
   });
 
   it('email/locale nggak valid ditolak tanpa manggil Supabase', async () => {
@@ -104,7 +115,7 @@ describe('signInWithGoogle', () => {
     await expect(signInWithGoogle(form({ locale: 'id' }))).rejects.toThrow('REDIRECT https://example.supabase.co/auth/v1/authorize?provider=google');
     expect(auth.signInWithOAuth).toHaveBeenCalledWith({
       provider: 'google',
-      options: { redirectTo: 'https://movieblend.example/auth/confirm?next=%2Fid', skipBrowserRedirect: true },
+      options: { redirectTo: 'https://movieblend.example/auth/confirm?next=%2Fid%2Fhome', skipBrowserRedirect: true },
     });
   });
 

@@ -73,12 +73,36 @@
   },
   "meta": {
     "title": "MovieBlend",
-    "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen 3D, dan film buat ditonton bareng.",
+    "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen kecil antara karakter kalian, dan film buat ditonton bareng.",
     "ogAlt": "Logo MovieBlend"
   },
   "home": {
-    "tagline": "Spotify Blend versi film. Segera hadir.",
-    "signIn": "Masuk"
+    "tagline": "Dua diary Letterboxd. Satu malam nonton.",
+    "signIn": "Masuk",
+    "lede": "MovieBlend baca diary kalian berdua, ngitung seberapa cocok selera kalian, dan nyariin film yang bakal disukai dua-duanya.",
+    "start": "Mulai Blend",
+    "sceneAlt": "Bioskop pixel di malam hari: marquee neon bergaris dan dua orang di depan pintu",
+    "closingAlt": "Dua orang di bangku atap gedung, nonton layar yang menyala",
+    "howTitle": "Cara kerjanya",
+    "step1Title": "Sambungin Letterboxd",
+    "step1Body": "Pakai RSS publik, atau upload ZIP export. ZIP dibaca di browser kamu; yang dikirim cuma film, rating, dan tanggal.",
+    "step2Title": "Kirim satu link",
+    "step2Body": "Pilih kalian itu apa: bestie, pasangan, rival, atau keluarga. Nggak ada yang ditampilin sebelum dia setuju.",
+    "step3Title": "Dapet Blend kalian",
+    "step3Body": "Skor kecocokan, momen kecil antara karakter kalian, dan empat rak film buat ditonton bareng.",
+    "shelvesTitle": "Empat rak, berapa pun skornya",
+    "shelvesBody": "Skor rendah? Justru bagus: raknya jadi jembatan selera kalian.",
+    "watchTogetherBody": "Film yang belum ditonton dua-duanya, diurut biar nggak ada yang tersiksa.",
+    "oneHasSeenBody": "Satu udah suka banget. Saatnya nunjukin ke yang satu lagi.",
+    "comingSoonBody": "Film yang bakal rilis di region kalian berdua, bioskop dulu.",
+    "seenTogetherBody": "Film yang udah ditonton berdua: yang paling kompak, dan yang paling berantem.",
+    "tiersTitle": "Kalian bakal masuk mana?",
+    "privacyTitle": "Diary kamu tetap punya kamu",
+    "privacyBody": "Kami cuma baca RSS publik atau export yang kamu upload sendiri. Partner kamu cuma lihat hasil Blend, bukan riwayat lengkap kamu.",
+    "closingTitle": "Cari malam nonton berikutnya",
+    "about": "Tentang",
+    "privacy": "Privasi",
+    "language": "Bahasa"
   },
   "auth": {
     "title": "Masuk ke MovieBlend",
@@ -99,7 +123,21 @@
     "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email."
   },
   "common": {
-    "close": "Tutup"
+    "close": "Tutup",
+    "back": "Kembali",
+    "loading": "Memuat…",
+    "retry": "Coba lagi",
+    "copy": "Salin link",
+    "copied": "Tersalin",
+    "save": "Simpan",
+    "saved": "Tersimpan",
+    "cancel": "Batal",
+    "continue": "Lanjut",
+    "skip": "Lewati",
+    "delete": "Hapus",
+    "share": "Bagikan",
+    "done": "Selesai",
+    "edit": "Ubah"
   },
   "scoreDial": {
     "aria": "Cocok {score}%, {tier}"
@@ -322,5 +360,50 @@
     "already_owned": "Kamu udah punya ini.",
     "invalid_signature": "Tanda tangan nggak valid.",
     "too_many_watches": "Udah mentok batas 20.000 film per akun."
+  },
+  "nav": {
+    "main": "Utama",
+    "home": "Beranda",
+    "profile": "Profil",
+    "settings": "Pengaturan",
+    "signedInAs": "Masuk sebagai {email}",
+    "menu": "Akun",
+    "skip": "Langsung ke isi",
+    "lobby": "Lobi"
+  },
+  "notFound": {
+    "title": "Gulungan film ini hilang",
+    "body": "Halaman yang kamu cari nggak ada, atau nggak publik.",
+    "back": "Balik ke beranda"
+  },
+  "dashboard": {
+    "title": "Blend kamu",
+    "hello": "Hai, {name}",
+    "helloNoName": "Hai",
+    "setupTitle": "Beresin persiapan dulu",
+    "setupBody": "Sambungin Letterboxd biar ada film yang bisa di-blend.",
+    "setupCta": "Sambungin Letterboxd",
+    "films": "{count, plural, other {# film}} di diary kamu",
+    "inviteTitle": "Blend sama seseorang",
+    "inviteBody": "Kirim link ke teman, pasangan, rival, atau keluarga.",
+    "empty": "Belum ada Blend. Yang pertama tinggal satu link lagi.",
+    "someone": "seseorang",
+    "with": "bareng {name}",
+    "pending": "Nunggu dia setuju",
+    "expiresOn": "Link berlaku sampai {date}",
+    "expired": "Undangan kedaluwarsa",
+    "declined": "Ditolak",
+    "open": "Buka",
+    "cancel": "Batalin undangan",
+    "cancelConfirm": "Batalin undangan ini? Link-nya jadi nggak bisa dipakai.",
+    "cancelled": "Undangan dibatalin",
+    "newLink": "Kirim link baru",
+    "pendingSection": "Undangan terkirim",
+    "blendsSection": "Blend",
+    "yourCharacter": "Karakter kamu",
+    "editCharacter": "Ubah di Ruang Ganti",
+    "match": "cocok {score}%",
+    "youInvited": "Kamu yang ngundang",
+    "invitedYou": "Ngundang kamu"
   }
 }
