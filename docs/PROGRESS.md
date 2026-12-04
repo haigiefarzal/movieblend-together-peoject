@@ -10,7 +10,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
   **A7 Lobi server + konfirmasi umur: kode selesai 4 Des** di `a/hari-15-21` (PR #5, ditumpuk di atas #4), semua di belakang
-  `LOBBY_ENABLED=false`. Template email login baru (en, ada sapaan) di `supabase/templates/`, tinggal ditempel ke dashboard.
+  `LOBBY_ENABLED=false`. Template email login baru (en, ada sapaan) udah dipasang di Supabase (4 Des).
   Berikutnya: staging Supabase asli (Bagian 2), H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke,
   hari H pantau, lalu Lobi beta (migration A7 + Realtime private-only + `LOBBY_ENABLED=true` pas B7 siap).
 - Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
@@ -301,8 +301,9 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
 - [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
-- [ ] **Template email baru** ditempel ke Supabase (Magic Link + Confirm signup, isi dari `supabase/templates/`): butuh owner login Supabase
-  di browser pane, lalu dicoba login email sekali.
+- [x] **Template email baru** ditempel ke Supabase (4 Des): Magic Link (subject "Your MovieBlend sign-in link") + Confirm signup
+  ("Confirm your email to start blending"), isi persis `supabase/templates/` (dicek ulang setelah reload).
+- [ ] **Owner: coba login email sekali** buat ngecek tampilan template baru di Gmail (HP + laptop).
 - [ ] **Lobi beta**: migration A7 ke produksi (backup + dry-run), Realtime → matiin "Allow public access", `LOBBY_ENABLED=true` pas B7 siap
   (docs/launch.md › Lobi beta). Moderasi laporan lewat SQL Editor (docs/launch.md › Moderasi).
 - [ ] **Owner/hukum: akun di bawah 13.** Sekarang Lobi tertutup & tahun lahir nggak disimpan, tapi tontonan tetap disimpan dan Blend jalan.
