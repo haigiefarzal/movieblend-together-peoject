@@ -153,7 +153,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     terverifikasi, filter (zero-width, Kiril, fullwidth, titik disamarin), auto-mute cuma pelapor yang pernah kontak. Sisanya dicatat
     di docs/security.md › risiko (Realtime nggak langsung dicabut, yang diblokir bisa curiga)
 - [x] **A · Template email login baru** (permintaan owner 4 Des): `supabase/templates/magic_link.html` + `confirm_signup.html`, bahasa Inggris
-  natural ("Hi there," → tombol → masa berlaku → abaikan kalau bukan kamu), garis 6 warna logo, link cadangan. Tempel di dashboard: docs/launch.md H-3 langkah 6
+  natural ("Hi there," → tombol → masa berlaku → abaikan kalau bukan kamu), garis 6 warna logo, link cadangan. Tempel di dashboard: docs/launch.md H-3 langkah 6.
+  **Versi gelap (owner 4 Des, "jangan putih, pakai warna UI, ada logo")**: kartu arang, logo + wordmark kiri atas
+  (`public/brand/derived/logo-email.png`, crop logo asli lewat `pnpm brand:assets`), sapaan serif, tombol gading, potongan tiket
+  "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2
 - [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
@@ -303,7 +306,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
 - [x] **Template email baru** ditempel ke Supabase (4 Des): Magic Link (subject "Your MovieBlend sign-in link") + Confirm signup
   ("Confirm your email to start blending"), isi persis `supabase/templates/` (dicek ulang setelah reload).
-- [ ] **Owner: coba login email sekali** buat ngecek tampilan template baru di Gmail (HP + laptop).
+- [ ] **Owner: coba login email sekali** buat ngecek tampilan template baru (versi gelap + logo) di Gmail (HP + laptop).
+- [ ] **H-2: logo email pindah ke Vercel** (`/brand/derived/logo-email.png`) setelah deploy, tempel ulang dua template (docs/launch.md).
 - [ ] **Lobi beta**: migration A7 ke produksi (backup + dry-run), Realtime → matiin "Allow public access", `LOBBY_ENABLED=true` pas B7 siap
   (docs/launch.md › Lobi beta). Moderasi laporan lewat SQL Editor (docs/launch.md › Moderasi).
 - [ ] **Owner/hukum: akun di bawah 13.** Sekarang Lobi tertutup & tahun lahir nggak disimpan, tapi tontonan tetap disimpan dan Blend jalan.

@@ -75,6 +75,11 @@ Akun Gmail-nya boleh dihapus setelah itu.
    `/auth/confirm` nerima dua-duanya). Teks "1 hour" di template = Email OTP Expiration 3600 detik (bawaan); kalau diubah, ubah juga teksnya.
    `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Kalau Redirect URLs nggak cocok, `RedirectTo` jatuh ke Site URL
    (tanpa `?`) dan link-nya rusak: ganti template bareng langkah 5, terus langsung tes login. Risiko login CSRF + mitigasinya: docs/security.md.
+   Tampilan (4 Des): kartu arang `#212830` di latar `#161B21`, logo + wordmark kiri atas, garis 6 warna, tombol gading, potongan tiket
+   "Admit one · Valid 1 hour" (mono = elemen tiket). Logo = `public/brand/derived/logo-email.png` (`pnpm brand:assets`, crop logo asli).
+   Email butuh URL gambar absolut, dan produksi masih versi hari 1–3 (file itu belum ada di sana), jadi **sementara** `src` gambar
+   nunjuk ke raw GitHub per commit (`raw.githubusercontent.com/.../3326314e…/public/brand/derived/logo-email.png`, nggak bisa berubah
+   diam-diam). Ganti ke URL Vercel di H-2 (bagian "Supabase Auth setelah deploy").
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
 8. **Token Supabase (PAT) buat A**: lewat form aman (bukan chat), cuma kalau A yang jalanin migration. Cabut lagi setelah launch.
 
@@ -123,6 +128,9 @@ Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000
 Begitu deploy PR #4 live dan env Turnstile udah keisi: Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile,
 isi secret yang sama dengan `TURNSTILE_SECRET_KEY`. Ini yang ngejaga `/auth/v1/otp` kalau dipanggil langsung.
 Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kekirim).
+
+Logo email: cek `https://<domain>/brand/derived/logo-email.png` kebuka (200, PNG), lalu di **dua** template repo ganti `src` gambar
+dari URL raw GitHub ke URL itu, commit, tempel ulang ke Supabase → Email Templates, kirim satu email tes (gambar muncul di Gmail).
 
 ### GitHub
 
