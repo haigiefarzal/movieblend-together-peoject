@@ -222,7 +222,8 @@
       "title": "Motion & texture",
       "body": "Slow and heavy, like a dolly shot. No bounce. Film grain is static. Reduced motion switches every animation off."
     },
-    "characterLink": "Character preview"
+    "characterLink": "Character preview",
+    "revealLink": "Reveal lab (20 moments)"
   },
   "characterLab": {
     "metaTitle": "Character lab",
@@ -608,5 +609,66 @@
     "contactTitle": "Questions",
     "contact": "Email <a>{email}</a> about anything privacy-related.",
     "updated": "Last updated {date}"
+  },
+  "reveal": {
+    "dialogLabel": "Your Blend reveal",
+    "presents": "A MovieBlend screening",
+    "duo": "{a} × {b}",
+    "you": "You",
+    "mate": "Your Blend mate",
+    "skip": "Skip",
+    "close": "Close",
+    "replay": "Watch again",
+    "seeBlend": "See your Blend",
+    "matchLabel": "Taste match",
+    "srResult": "{score}% taste match. {tier}. {a} and {b}: {scene}.",
+    "replayReveal": "Replay the reveal"
+  },
+  "moment": {
+    "cinephile": {
+      "bestie": "A hug, then a jump for joy",
+      "partner": "A hug, a kiss on the cheek, and a rain of torn tickets",
+      "rival": "A salute, then a hug",
+      "family": "A hug and a pat on the back"
+    },
+    "popcornBuddies": {
+      "bestie": "High five, then share the popcorn",
+      "partner": "Hand in hand into the theater",
+      "rival": "Fist bump",
+      "family": "An arm around the shoulder"
+    },
+    "moviePals": {
+      "bestie": "Fist bump, then a little cheer",
+      "partner": "Leaning on each other's shoulder in the dark",
+      "rival": "A firm handshake",
+      "family": "A handshake"
+    },
+    "wrongTheater": {
+      "bestie": "An awkward handshake, then laughing it off",
+      "partner": "Sharing one pair of earbuds",
+      "rival": "Arm wrestling",
+      "family": "A polite handshake"
+    },
+    "walkout": {
+      "bestie": "Popcorn fight!",
+      "partner": "Fighting over the remote, then a hug",
+      "rival": "A western-style staredown",
+      "family": "Fighting over the remote"
+    }
+  },
+  "blendResult": {
+    "metaTitle": "Your Blend",
+    "srTitle": "{score}% taste match",
+    "stageAlt": "{a} and {b}: {scene}"
+  },
+  "revealLab": {
+    "metaTitle": "Reveal lab",
+    "title": "Reveal lab",
+    "lede": "Play the 12-second reveal for any of the 20 moments (5 score bands × 4 modes). Below: the final pose of every moment, the same still used for reduced motion and the results page.",
+    "score": "Score",
+    "mode": "Mode",
+    "play": "Play reveal",
+    "grid": "All 20 final poses",
+    "cell": "{score}% · {mode}"
   }
 }

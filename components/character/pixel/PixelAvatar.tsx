@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { cx } from '@/components/ui/cx';
 import { GRID_H, GRID_W } from './art';
+import type { ArmPose } from './art';
 import { CLIP_TIMING, composeAvatar, headshotGrid, HEADSHOT, runs, type AvatarLook, type Clip } from './compose';
 import { avatarPalette } from './palette';
 
@@ -14,6 +15,10 @@ export interface PixelAvatarProps extends AvatarLook {
   headshot?: boolean;
   /** Cermin horizontal (karakter kanan di momen berdua). */
   flip?: boolean;
+  /** Lengan momen berdua (B3). Lengan "dekat" = yang ngadep partner. */
+  arms?: ArmPose;
+  /** Kepala miring ke arah partner, 0..2 sel. */
+  lean?: number;
   className?: string;
   style?: CSSProperties;
   /** Teks alternatif; kosong = dekoratif (aria-hidden). */
@@ -31,6 +36,8 @@ export function PixelAvatar({
   still = false,
   headshot = false,
   flip = false,
+  arms,
+  lean,
   className,
   style,
   label,
@@ -38,7 +45,9 @@ export function PixelAvatar({
 }: PixelAvatarProps) {
   const pal = avatarPalette({ skinTone, signatureColor });
   const timing = CLIP_TIMING[clip];
-  const count = still ? 1 : timing.frames;
+  const posed = (arms && arms !== 'down') || (lean ?? 0) > 0;
+  // Pose momen nggak napas (lihat compose), jadi frame idle/duduk kedua sama persis: cukup satu.
+  const count = still || (posed && (clip === 'idle' || clip === 'sit')) ? 1 : timing.frames;
   const w = headshot ? HEADSHOT.size : GRID_W;
   const h = headshot ? HEADSHOT.size : GRID_H;
 
@@ -53,12 +62,16 @@ export function PixelAvatar({
       aria-hidden={label ? undefined : true}
     >
       {Array.from({ length: count }, (_, f) => {
-        const grid = composeAvatar(look, clip, f);
+        const grid = composeAvatar(look, clip, f, { arms, lean });
         const cells = runs(headshot ? headshotGrid(grid) : grid);
         const anim: CSSProperties | undefined =
           count > 1
             ? {
-                animation: `mb-frame-${count} ${timing.ms}ms step-end infinite`,
+                // Longhand semua (bukan shorthand `animation`), biar React nggak bentrok pas klip ganti di tengah jalan.
+                animationName: `mb-frame-${count}`,
+                animationDuration: `${timing.ms}ms`,
+                animationTimingFunction: 'step-end',
+                animationIterationCount: 'infinite',
                 animationDelay: `${-(((count - f) % count) * timing.ms) / count}ms`,
               }
             : undefined;

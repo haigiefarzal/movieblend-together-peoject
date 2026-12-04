@@ -1,9 +1,9 @@
-import { ACCESSORIES, BODY, GRID_H, GRID_W, HAIR, HANDS, OUTFITS, POSES, WAVE, type CellOp, type Layer } from './art';
+import { ACCESSORIES, ARMS, BODY, GRID_H, GRID_W, HAIR, HANDS, OUTFITS, POSES, WAVE, type ArmPose, type CellOp, type Layer } from './art';
 
 /**
  * Nyusun avatar pixel dari loadout → grid kunci palet. Fungsi murni (dipakai SVG, canvas, headshot, dan tes).
- * Urutan: aura belakang → badan → outfit → pose → klip (tangan) → rambut / tudung → wajah → tangan → aura depan
- * → klip (geser badan) → garis luar.
+ * Urutan: aura belakang → badan → outfit → pose → klip (tangan) → rambut / tudung → kepala miring → lengan momen
+ * → wajah → tangan → aura depan → klip (geser badan) → garis luar.
  */
 
 export type Grid = (string | null)[][];
@@ -65,8 +65,25 @@ export function resolveLook(look: AvatarLook) {
   return { hair, outfit, pose, accessories };
 }
 
-export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0): Grid {
+/** Tambahan buat momen berdua (B3): lengan + kepala miring ke arah partner (sel, 0..2). */
+export interface MomentLook {
+  arms?: ArmPose;
+  lean?: number;
+}
+
+/** Geser baris kepala (sampai dagu, baris 12) ke kanan grid = ke arah partner. Leher tetap, jadi kebaca miring. */
+function leanHead(grid: Grid, by: number) {
+  for (let y = 0; y <= 12; y++) {
+    const row = grid[y]!;
+    grid[y] = [...Array<string | null>(by).fill(null), ...row.slice(0, GRID_W - by)];
+  }
+}
+
+export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0, moment: MomentLook = {}): Grid {
   const { hair, outfit: outfitSlug, pose, accessories } = resolveLook(look);
+  const arms = moment.arms && ARMS[moment.arms] ? moment.arms : 'down';
+  const lean = Math.max(0, Math.min(2, Math.round(moment.lean ?? 0)));
+  const posed = arms !== 'down' || lean > 0;
   const outfit = OUTFITS[outfitSlug]!;
   const f = frame % CLIP_TIMING[clip].frames;
   const grid = empty();
@@ -83,6 +100,10 @@ export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0):
 
   if (outfit.hood) paint(grid, outfit.hood);
   else paint(grid, HAIR[hair]!);
+
+  if (lean) leanHead(grid, lean);
+  // Lengan momen sebelum aksesori: tangan yang pindah bikin aksesori tangan otomatis disembunyikan (cek kulit di bawah).
+  if (arms !== 'down') apply(grid, ARMS[arms], outfit.sleeve, outfit.sleeveShade);
 
   for (const slug of accessories) {
     const a = ACCESSORIES[slug]!;
@@ -114,7 +135,8 @@ export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0):
     grid[26] = shoes;
   }
 
-  if (f === 1 && (clip === 'idle' || clip === 'sit')) {
+  // Napas dimatiin pas lagi pose momen: geser kepala bakal motong lengan yang naik ke atas bahu.
+  if (f === 1 && !posed && (clip === 'idle' || clip === 'sit')) {
     // Napas: kepala (sampai dagu) turun 1 sel, leher ketutup dagu.
     shiftDown(grid, 0, clip === 'sit' ? 14 : 12, 1);
   }

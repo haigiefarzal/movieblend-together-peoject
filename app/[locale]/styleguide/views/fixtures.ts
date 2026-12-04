@@ -1,3 +1,4 @@
+import type { BlendPageData } from '@/app/[locale]/_lib/blend.server';
 import type { BlendListItem } from '@/lib/blend/list.server';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
 
@@ -61,3 +62,27 @@ export const blends: BlendListItem[] = [
 ];
 
 export const TOKEN = 'Fx7kQ2mZpL9vR4tW8yB3nC6dH1jK5sA0eG2uI7oP9qX';
+
+/** Halaman hasil: kamu = B (yang diundang, baru setuju), skor 82 (tier 75–89). */
+export const blendPage: BlendPageData = {
+  id: '6f1c2b9e-4d3a-4c8e-9b1f-2a7d5e0c3b41',
+  you: 'b',
+  score: 82,
+  relationship: 'bestie',
+  result: {
+    score: 82.4,
+    confidence: 'high',
+    sub: { R: 0.78, O: 0.41, D: 0.86 },
+    relationship: 'bestie',
+    reasons: {
+      match: { key: 'reason.match.bothLoved', params: { title: 'Past Lives' } },
+      differ: { key: 'reason.differ.biggestFight', params: { title: 'Saltburn', ratingA: 4.5, ratingB: 1.5 } },
+      fun: { key: 'reason.fun.sharedCount', params: { count: 37 } },
+    },
+    personas: { a: 'a24Devotee', b: 'ghibliGuardian', duo: 'festivalDuo' },
+  },
+  members: {
+    a: { name: 'reelrosa', verified: true, signatureColor: '#198294', loadout: loadoutB },
+    b: { name: 'popcornpilot', verified: true, signatureColor: '#ED7524', loadout: loadoutA },
+  },
+};

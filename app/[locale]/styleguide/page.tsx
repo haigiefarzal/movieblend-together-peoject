@@ -282,9 +282,14 @@ export default function StyleguidePage({ params }: { params: Promise<{ locale: s
         </Section>
 
         <Section title={s('motion.title')} intro={s('motion.body')}>
-          <Link href="/styleguide/character" className="text-sm underline underline-offset-4">
-            {s('characterLink')}
-          </Link>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <Link href="/styleguide/character" className="text-sm underline underline-offset-4">
+              {s('characterLink')}
+            </Link>
+            <Link href="/styleguide/reveal" className="text-sm underline underline-offset-4">
+              {s('revealLink')}
+            </Link>
+          </div>
         </Section>
       </main>
     </DirectionScope>

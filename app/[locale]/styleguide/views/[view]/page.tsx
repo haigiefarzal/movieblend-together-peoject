@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { BlendResultView } from '@/components/blend/BlendResultView';
 import { DashboardView } from '@/components/blend/DashboardView';
 import { InviteCreator } from '@/components/blend/InviteCreator';
 import { InviteView } from '@/components/blend/InviteView';
@@ -10,7 +11,7 @@ import { Onboarding } from '@/components/onboarding/Onboarding';
 import { SettingsView } from '@/components/settings/SettingsView';
 import { Stripes } from '@/components/ui/Stripes';
 import { regionOptions, timeZoneOptions } from '../../../_lib/regions';
-import { TOKEN, blends, iso, loadoutB, meNew, meVerified } from '../fixtures';
+import { TOKEN, blendPage, blends, iso, loadoutB, meNew, meVerified } from '../fixtures';
 
 export const metadata: Metadata = { title: 'Views', robots: { index: false } };
 
@@ -43,6 +44,9 @@ const VIEWS: Record<string, View> = {
   'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" />,
   'invite-films': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: null, verified: false, loadout: loadoutB }} viewer="needsFilms" />,
   'invite-expired': (l) => <InviteView locale={l} token={TOKEN} state="expired" expiresAt={iso(-1)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
+  blend: () => <App><BlendResultView data={blendPage} forcedReveal={false} /></App>,
+  'blend-reveal': () => <App><BlendResultView data={blendPage} forcedReveal /></App>,
+  'blend-low': () => <App><BlendResultView data={{ ...blendPage, score: 23, relationship: 'partner', result: { ...blendPage.result, score: 23, confidence: 'low', relationship: 'partner' } }} forcedReveal={false} /></App>,
   settings: (l) => <App><SettingsView locale={l} me={meVerified} email="popcorn.pilot@example.com" /></App>,
 };
 

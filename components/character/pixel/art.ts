@@ -307,6 +307,56 @@ export const WAVE: CellOp[][] = [
 // Aksesori per soket (item `accessory` / `aura`). `at` = posisi tetap; `hand` = nempel ke tangan (disembunyikan
 // kalau pose/klip lagi make tangan itu).
 
+// ---------------------------------------------------------------------------------------------------------------
+// Lengan buat momen berdua (B3, docs/moments.md). "Dekat" = lengan di kanan layar (x 16), yang ngadep partner;
+// karakter kanan digambar dicermin, jadi lengan dekatnya otomatis ngadep ke kiri. "Jauh" = lengan kiri layar (x 5).
+// Tangan dekat yang ketemu tangan partner selalu di kolom 19–20 (salaman, tos) atau 17–18 (gandengan, panco):
+// koreografi di components/reveal/choreography.ts ngatur jarak dua karakter biar tangannya nempel pas.
+
+const NEAR_CLEAR: CellOp[] = [
+  [16, 16, 'x'],
+  [16, 17, 'x'],
+  [16, 18, 'x'],
+  [16, 19, 'x'],
+];
+const FAR_CLEAR: CellOp[] = [
+  [5, 16, 'x'],
+  [5, 17, 'x'],
+  [5, 18, 'x'],
+  [5, 19, 'x'],
+];
+
+export const ARM_POSES = ['down', 'reach', 'shake', 'fist', 'high', 'hug', 'pat', 'salute', 'throw', 'toss', 'hold', 'wrestle', 'cheer'] as const;
+export type ArmPose = (typeof ARM_POSES)[number];
+
+export const ARMS: Record<ArmPose, CellOp[]> = {
+  down: [],
+  // Salaman: lengan lurus setinggi dada, jempol di atas.
+  reach: [...NEAR_CLEAR, [16, 16, 'v'], [17, 16, 'v'], [18, 16, 't'], [19, 16, 's'], [20, 16, 's'], [19, 15, 's']],
+  // Frame kedua salaman: tangan turun satu sel (digoyang bareng partner).
+  shake: [...NEAR_CLEAR, [16, 16, 'v'], [17, 16, 'v'], [18, 17, 't'], [19, 17, 's'], [20, 17, 's'], [19, 16, 's']],
+  // Kepalan 2 × 2 (tos kepalan, rebutan remote).
+  fist: [...NEAR_CLEAR, [16, 16, 'v'], [17, 16, 'v'], [18, 16, 't'], [19, 15, 's'], [20, 15, 's'], [19, 16, 's'], [20, 16, 'S']],
+  // Tos tinggi: lengan serong ke atas, telapak 2 × 2.
+  high: [...NEAR_CLEAR, [17, 14, 'v'], [18, 13, 'v'], [19, 12, 't'], [19, 11, 's'], [20, 11, 's'], [19, 10, 's'], [20, 10, 's']],
+  // Peluk samping: lengan dekat nyebrang ke bahu partner.
+  hug: [...NEAR_CLEAR, [16, 16, 'v'], [17, 15, 'v'], [18, 15, 'v'], [19, 15, 't'], [20, 15, 's'], [20, 14, 's']],
+  // Tepuk punggung: tangan peluk diangkat satu sel (gantian sama `hug`).
+  pat: [...NEAR_CLEAR, [16, 16, 'v'], [17, 15, 'v'], [18, 14, 'v'], [19, 14, 't'], [20, 13, 's'], [20, 14, 's']],
+  // Hormat pakai tangan jauh: siku keluar, telapak di alis.
+  salute: [...FAR_CLEAR, [4, 15, 'v'], [4, 14, 'v'], [4, 13, 'v'], [4, 12, 't'], [5, 11, 't'], [5, 10, 's'], [6, 9, 's'], [7, 9, 's']],
+  // Ancang-ancang lempar popcorn: lengan dekat tegak, sebutir popcorn di tangan.
+  throw: [...NEAR_CLEAR, [17, 14, 'v'], [17, 13, 'v'], [17, 12, 't'], [17, 11, 's'], [18, 11, 's'], [17, 10, 'w'], [18, 10, 'y']],
+  // Habis ngelempar: lengan lurus ke depan, telapak terbuka.
+  toss: [...NEAR_CLEAR, [16, 16, 'v'], [17, 15, 'v'], [18, 15, 't'], [19, 14, 's'], [20, 14, 's'], [20, 13, 's']],
+  // Gandengan: lengan dekat turun serong, tangan di celah antara dua karakter.
+  hold: [...NEAR_CLEAR, [16, 16, 'v'], [16, 17, 'v'], [17, 18, 't'], [17, 19, 's'], [18, 19, 's']],
+  // Adu panco: lengan bawah tegak, tangan ketemu partner di tengah.
+  wrestle: [...NEAR_CLEAR, [16, 16, 'v'], [17, 16, 'v'], [18, 15, 't'], [18, 14, 's'], [18, 13, 's']],
+  // Dua tangan ke atas (seneng, ketawa).
+  cheer: [...NEAR_CLEAR, ...FAR_CLEAR, [17, 14, 'v'], [17, 13, 't'], [17, 12, 's'], [17, 11, 's'], [4, 14, 'v'], [4, 13, 't'], [4, 12, 's'], [4, 11, 's']],
+};
+
 export interface Accessory {
   layer: Layer;
   /** Geser x layer (layer ditulis mulai kolom 0). */

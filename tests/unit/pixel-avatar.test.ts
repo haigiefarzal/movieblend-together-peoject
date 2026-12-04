@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACCESSORIES, BODY, GRID_H, GRID_W, HAIR, OUTFITS, POSES, WAVE, type Layer } from '@/components/character/pixel/art';
+import { ACCESSORIES, ARMS, BODY, GRID_H, GRID_W, HAIR, OUTFITS, POSES, WAVE, type Layer } from '@/components/character/pixel/art';
 import { CLIPS, CLIP_TIMING, composeAvatar, headshotGrid, HEADSHOT, resolveLook, runs } from '@/components/character/pixel/compose';
 import { avatarPalette, DEFAULT_SIGNATURE } from '@/components/character/pixel/palette';
 
@@ -47,7 +47,7 @@ describe('avatar pixel: gambar', () => {
     const pal = avatarPalette();
     const keys = new Set<string>();
     for (const [, l] of layers()) for (const row of l.rows) for (const ch of row) if (ch !== '.') keys.add(ch);
-    for (const ops of [...Object.values(POSES), ...WAVE]) for (const [, , k] of ops) if (!['x', 'v', 't'].includes(k)) keys.add(k);
+    for (const ops of [...Object.values(POSES), ...WAVE, ...Object.values(ARMS)]) for (const [, , k] of ops) if (!['x', 'v', 't'].includes(k)) keys.add(k);
     for (const k of keys) expect(pal[k], k).toMatch(/^#[0-9a-f]{6}$/i);
   });
 

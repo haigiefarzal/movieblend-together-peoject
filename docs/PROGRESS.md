@@ -11,8 +11,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
   Berikutnya: H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke, hari H pantau, lalu A7 Lobi.
 - **Orang B tiruan (haigie)** (sesi cloud, keputusan owner 4 Des) ngerjain sisa B hari 4–21 di `b/hari-4-7` (dari `a/hari-12-14`):
-  Bagian 1 fondasi Midnight Pixel + avatar pixel ✅, Bagian 2 alur inti setelah login ✅, latar landing "Malam Nonton" ✅.
-  Berikutnya: B3 Reveal. **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
+  Bagian 1 fondasi Midnight Pixel + avatar pixel ✅, Bagian 2 alur inti setelah login ✅, latar landing "Malam Nonton" ✅,
+  **B3 Reveal ✅** (20 momen berkoreografi + halaman `/blend/[id]` versi awal). Berikutnya: B4 halaman hasil + cerita + share. **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
@@ -39,8 +39,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B2 — Pipeline karakter (2D Rive) | hari 1–3 | ✅ Kode selesai, nunggu `character.riv` |
 | B1v2 — Midnight Pixel + avatar pixel (B tiruan) | hari 4 | ✅ Selesai (`b/hari-4-7`) |
 | Alur inti: onboarding, home, undangan, settings, about/privacy (B tiruan) | hari 4–5 | ✅ Selesai (dicek pakai fixture; Supabase asli belum) |
-| B3 — Reveal & momen ketemu | hari 4–7 | ▶️ Berikutnya (B tiruan) |
-| B4 — Halaman hasil & template share | hari 8–11 | ⬜ Belum |
+| B3 — Reveal & momen ketemu | hari 4–7 | ✅ Selesai (B tiruan, avatar pixel; Rive `Duo` nyusul pas .riv ada) |
+| B4 — Halaman hasil & template share (B tiruan) | hari 8–11 | ▶️ Berikutnya |
 | B5 — Ruang Ganti & profil publik | hari 8–11 | ⬜ Belum |
 | B6 — Item premium & halaman beli | hari 10–11 | ⬜ Belum |
 | B7 — Lobi tampilan | hari 15–21 | ⬜ Belum |
@@ -167,6 +167,28 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   pixel art original dari kode (`scripts/art/theater.ts`, 384 × 216, 8 frame). WebP animasi 52 KB + frame diam 21 KB buat reduced motion
   (`PixelArt stillSrc`). HP di-crop ke pasangan + layar; desktop panel kaca di kursi kosong sebelah kiri
 
+- [x] **B tiruan (haigie) · B3 Reveal 12 detik** (`components/reveal/`, lab `/[locale]/styleguide/reveal`)
+  - Urutan (fungsi murni `timeline.ts`): letterbox + kedip proyektor → pita pembuka film 3-2-1 (cincin + sapuan jarum 12 langkah,
+    sprocket, goresan; monokrom) → kilat potong → dua avatar jalan masuk, lampu panggung dua warna selera naik (dither Bayer,
+    `lightGrid` dari kartu share) → skor muter ala penghitung tiket (Unbounded 900, gradasi A → B) → cap tier (`tierLabelKey`)
+    + panggung getar → momen berdua + subtitle adegan → tombol
+  - **20 sel docs/moments.md punya koreografi sendiri** (`choreography.ts`): 13 pose lengan baru di avatar pixel (`ARMS`:
+    salaman, tos tinggi, tos kepalan, peluk, tepuk punggung, hormat, lempar, gandengan, panco, sorak, …) + kepala miring,
+    gerak per sel (`steps`), loncat via Web Animations. Efek sprite original (`sprites.ts`): percikan, kilau, popcorn
+    (meletup/dilempar/berserakan), hati, not balok, keringat, debu, zap tatapan, tumbleweed, remote (dipegang/jatuh), earphone,
+    deret kursi bioskop, hujan sobekan tiket (cuma 90+ partner). `cheek-kiss` tetap lewat `safeMoment()`
+  - Lewati / Escape (Escape lagi = tutup) / `prefers-reduced-motion` / Save-Data → langsung pose akhir diam (`finalBeat`: beat
+    terakhir + efek persist). Dialog native `showModal`, deskripsi sr-only berisi skor + tier + adegan, fokus balik ke judul hasil
+  - `/blend/[id]` (versi awal, B4 nambah isi): loader server `app/[locale]/_lib/blend.server.ts` (cek sama persis dengan API:
+    uuid → RLS → anggota → accepted, gagal = 404; profil dua anggota lewat admin cuma buat dua id itu, data publik aja),
+    skor + tier + chip mode/keyakinan + pose akhir momen sebagai "poster" + tombol putar ulang. Reveal main otomatis sekali per
+    blend per perangkat (flag localStorage, ditulis pas reveal beneran kebuka); `?reveal=1` dari "Setuju" = wajib main,
+    halaman ditutup dari server biar nggak kedip (penutup hilang sendiri 2,5 detik kalau JS gagal), lalu `?reveal` dibuang
+  - Ligatur "fi"/"fl" Pixelify Sans dimatiin global (`final` kebaca mirip kata lain di judul)
+  - 67 tes baru (`tests/unit/reveal.test.ts`): 20 sel + penjaga partner + caption en/id, fase & hitung mundur, koreografi
+    (posisi bulat, beat urut di dalam durasi, key efek unik, pose akhir sesuai cerita), lengan di dalam grid, pita pembuka,
+    odometer. `pnpm moments:preview <folder>` = lembar kontak semua beat tanpa browser
+
 ## Keputusan
 
 - Tier dihitung dari score + relationship saat dibaca; label tidak disimpan di database.
@@ -213,6 +235,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `/blend/new` dikunci selama film = 0, biar yang diundang nggak kena `inviter_needs_letterboxd`.
 - (B tiruan) Settings lewat server action di folder B (`app/[locale]/_lib/profile-actions.ts`), bukan route API baru. Schema zod sama dengan
   constraint DB. Privasi selalu dikirim objek penuh dan dikunci di UI selama `is_adult = false` (trigger DB nimpa nilainya).
+- (B tiruan) **Reveal pakai avatar pixel + koreografi per sel** sampai `character.riv` ada. Begitu artboard `Duo` jadi, panggung
+  `DuoStage` bisa diganti Rive (nilai `moment` dari `momentFor()` = enum di .riv); 20 caption & urutan 12 detik tetap.
+- (B tiruan) Reveal nggak nunggu rak (cuma butuh skor dari `accept`). Pengundang juga dapet reveal sekali pas pertama buka hasil.
 - (B tiruan) Hero landing = adegan original. Konsep dari referensi owner (dua orang nonton dari belakang), tapi tanpa kursi taman, tirai jendela,
   atau tokoh dari adegan aslinya (aturan "jangan niru").
 
@@ -361,7 +386,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - [ ] **Bikin `public/rive/character.riv`** di editor Rive, ikutin `docs/rive-panduan.md` (mulai dari versi minimum), cek di `/en/styleguide/character`.
   - [x] Minta Orang A setuju perubahan 2D → **disetujui 3 Des**. Update doc konsep online masih tugas B.
   - [x] (B tiruan) Bagian 1 fondasi Midnight Pixel + Bagian 2 alur inti + latar landing "Malam Nonton".
-  - [ ] **B3 — Reveal (hari 4–7)** (B tiruan): artboard `Duo` (7 momen + trigger `play`/`ended`), urutan 12 detik (`mb-letterbox`, hitung mundur, `ScoreDial`), `safeMoment()`, tombol lewati, snapshot PNG pose akhir buat kartu share.
+  - [x] **B3 — Reveal (hari 4–7)** (B tiruan): urutan 12 detik + 20 momen avatar pixel + `/blend/[id]` versi awal. Sisa buat Rive:
+    artboard `Duo` (Fadli) + avatar berdua di kartu share (B4).
   - [ ] Hari 8–11: **B4** halaman hasil + 6 template share, **B5** Ruang Ganti + profil publik (karakter 2D, PFP + dekorasi).
   - [ ] Hari 10–11: **B6** tampilan item premium (di belakang `BILLING_ENABLED`). Hari 12–13: tes di HP beneran + checklist a11y.
   - [ ] Hari 15–21: **B7** Lobi (isometrik 2D).

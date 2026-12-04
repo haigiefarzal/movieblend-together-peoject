@@ -222,7 +222,8 @@
       "title": "Gerak & tekstur",
       "body": "Pelan dan berat, kayak kamera dolly. Nggak mantul. Grain film statis. Mode hemat gerak matiin semua animasi."
     },
-    "characterLink": "Preview karakter"
+    "characterLink": "Preview karakter",
+    "revealLink": "Lab reveal (20 momen)"
   },
   "characterLab": {
     "metaTitle": "Lab karakter",
@@ -608,5 +609,66 @@
     "contactTitle": "Pertanyaan",
     "contact": "Email <a>{email}</a> buat apa pun soal privasi.",
     "updated": "Terakhir diperbarui {date}"
+  },
+  "reveal": {
+    "dialogLabel": "Reveal Blend kalian",
+    "presents": "Pemutaran MovieBlend",
+    "duo": "{a} × {b}",
+    "you": "Kamu",
+    "mate": "Teman Blend-mu",
+    "skip": "Lewati",
+    "close": "Tutup",
+    "replay": "Tonton lagi",
+    "seeBlend": "Lihat Blend kalian",
+    "matchLabel": "Kecocokan selera",
+    "srResult": "Kecocokan selera {score}%. {tier}. {a} dan {b}: {scene}.",
+    "replayReveal": "Putar ulang reveal"
+  },
+  "moment": {
+    "cinephile": {
+      "bestie": "Pelukan sambil loncat",
+      "partner": "Pelukan, cium pipi, dan hujan sobekan tiket",
+      "rival": "Hormat dulu, lalu pelukan",
+      "family": "Pelukan sambil tepuk punggung"
+    },
+    "popcornBuddies": {
+      "bestie": "Tos tinggi, terus bagi popcorn",
+      "partner": "Gandengan masuk studio",
+      "rival": "Tos kepalan",
+      "family": "Rangkulan"
+    },
+    "moviePals": {
+      "bestie": "Tos kepalan, terus sorak kecil",
+      "partner": "Senderan bahu di kursi bioskop",
+      "rival": "Salaman erat",
+      "family": "Salaman"
+    },
+    "wrongTheater": {
+      "bestie": "Salaman canggung, terus ketawa",
+      "partner": "Bagi satu headphone",
+      "rival": "Adu panco",
+      "family": "Salaman sopan"
+    },
+    "walkout": {
+      "bestie": "Perang popcorn!",
+      "partner": "Rebutan remote, terus pelukan",
+      "rival": "Duel tatapan ala western",
+      "family": "Rebutan remote"
+    }
+  },
+  "blendResult": {
+    "metaTitle": "Blend kalian",
+    "srTitle": "Kecocokan selera {score}%",
+    "stageAlt": "{a} dan {b}: {scene}"
+  },
+  "revealLab": {
+    "metaTitle": "Lab reveal",
+    "title": "Lab reveal",
+    "lede": "Putar reveal 12 detik buat 20 momen mana pun (5 rentang skor × 4 mode). Di bawah: pose akhir tiap momen, sama dengan pose diam buat reduced motion dan halaman hasil.",
+    "score": "Skor",
+    "mode": "Mode",
+    "play": "Putar reveal",
+    "grid": "Semua 20 pose akhir",
+    "cell": "{score}% · {mode}"
   }
 }

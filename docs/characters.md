@@ -64,6 +64,10 @@ Pintu masuknya tetap satu: `components/character/Avatar.tsx`.
 - Klip = frame CSS `steps` (`idle` 2, `walk` 4, `sit` 2, `wave` 2). `prefers-reduced-motion` → frame pertama aja (CSS).
 - Aset dunia (`public/art/*`, `public/items/frames/*`) dibikin `pnpm art:build` (`scripts/art/`), lembar kontak avatar `pnpm avatar:preview <folder>`.
 - Saran buat Fadli pas bikin .riv: tepi tegas + palet terbatas biar nyambung sama dunia pixel; pakai avatar pixel sebagai acuan proporsi.
+- **Momen berdua (B3) versi pixel**: `components/reveal/DuoStage.tsx` + `choreography.ts`. Panggung 72 × 48 sel, 20 sel
+  docs/moments.md punya koreografi sendiri (pose lengan `ARMS` di `art.ts`, kepala miring `lean`, efek sprite). Buat Fadli:
+  lab `/en/styleguide/reveal` (lembar kontak 20 pose akhir) bisa jadi acuan gerak artboard `Duo`. Nilai `moment` yang dikirim
+  ke Rive = `momentFor(score, relationship).moment` (7 klip v1, sel tanpa klip sendiri pakai klip terdekat).
 
 ## Mode diam & fallback
 
