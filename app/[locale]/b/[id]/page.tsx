@@ -1,13 +1,10 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { PublicBlendView } from '@/components/blend/PublicBlendView';
 import { redirect } from '@/i18n/navigation';
 import { tierLabelKey } from '@/lib/engine/tier';
-import { clientIp } from '@/lib/security/ip';
-import { hitLimit } from '@/lib/security/rate-limit.server';
-import { loadPublicBlend } from '../../_lib/blend.server';
+import { guardedPublicBlend, usable } from '../../_lib/public-guard.server';
 import { getSessionUser } from '../../_lib/session';
 
 type Params = Promise<{ locale: string; id: string }>;
@@ -18,9 +15,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { locale, id } = await params;
   const t = await getTranslations({ locale });
   const user = await getSessionUser();
-  const data = await loadPublicBlend(id, user?.id ?? null);
-  // Nggak publik = sama dengan nggak ada: metadata umum, tanpa gambar kartu.
-  if (!data) return { title: t('notFound.metaTitle'), robots: { index: false } };
+  const data = await guardedPublicBlend(id, user?.id ?? null);
+  // Nggak publik / kena batas = sama dengan nggak ada: metadata umum, tanpa gambar kartu.
+  if (!usable(data)) return { title: t('notFound.metaTitle'), robots: { index: false } };
   const tier = t(tierLabelKey(data.score, data.relationship));
   const title =
     data.names?.a && data.names.b
@@ -45,12 +42,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function PublicBlendPage({ params }: { params: Params }) {
   const { locale, id } = await params;
   setRequestLocale(locale);
-  const verdict = await hitLimit('inviteView', clientIp(await headers()));
-  if (!verdict.allowed) notFound();
-
   const user = await getSessionUser();
-  const data = await loadPublicBlend(id, user?.id ?? null);
-  if (!data) notFound();
+  // Batas per IP dicek di dalam `guardedPublicBlend` sebelum loader (metadata pakai yang sama, jadi nggak bisa dilewati).
+  const data = await guardedPublicBlend(id, user?.id ?? null);
+  if (!usable(data)) notFound();
   if (data.viewerIsMember) redirect({ href: `/blend/${id}`, locale });
 
   return (

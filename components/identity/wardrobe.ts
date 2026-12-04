@@ -201,6 +201,31 @@ export function pfpFileProblem(file: { size: number; type: string }): 'too_large
   return null;
 }
 
+/**
+ * Mata uang yang satuan terkecilnya bukan 1/100 (ISO 4217, sama dengan cara prosesor pembayaran ngitung `amount`).
+ * Sengaja nggak pakai `Intl...resolvedOptions().maximumFractionDigits`: itu jumlah desimal TAMPILAN versi CLDR, yang
+ * beda dari ISO buat sebagian mata uang (mis. IDR: CLDR 0, ISO/prosesor 2), jadi harga bisa jadi 100× kegedean.
+ */
+const MINOR_DIGITS: Record<string, number> = {
+  BIF: 0, CLP: 0, DJF: 0, GNF: 0, JPY: 0, KMF: 0, KRW: 0, MGA: 0, PYG: 0, RWF: 0, UGX: 0, VND: 0, VUV: 0, XAF: 0, XOF: 0, XPF: 0,
+  BHD: 3, IQD: 3, JOD: 3, KWD: 3, LYD: 3, OMR: 3, TND: 3,
+};
+
+/**
+ * Harga produk dalam satuan utama mata uang (buat `format.number(..., { style: 'currency' })`). `priceCents` di tabel
+ * `products` = satuan terkecil mata uangnya (USD sen, JPY yen, KWD fils), jadi pembaginya ikut ISO 4217, bukan /100
+ * tetap. Kode mata uang yang nggak dikenal Intl = null (harga nggak ditampilin).
+ */
+export function priceAmount(minorUnits: number | null, currency: string | null): number | null {
+  if (minorUnits === null || !Number.isFinite(minorUnits) || !currency || !/^[A-Z]{3}$/.test(currency)) return null;
+  try {
+    new Intl.NumberFormat('en', { style: 'currency', currency });
+  } catch {
+    return null;
+  }
+  return minorUnits / 10 ** (MINOR_DIGITS[currency] ?? 2);
+}
+
 /** Jeda cek status setelah balik dari checkout (ms, B6). Webhook Polar biasanya < 10 detik. */
 export const CHECKOUT_POLL_MS = [0, 2000, 3000, 5000, 8000, 12000] as const;
 /** Entitlement dianggap "baru" kalau dikasih dalam 30 menit terakhir. */
@@ -209,7 +234,69 @@ const FRESH_MS = 30 * 60 * 1000;
 /** Baris GET /api/billing/status. */
 export type Entitlement = { sku: string; status: string; granted_at: string };
 
-/** Ada entitlement aktif yang baru dikasih? Status bayar selalu dari server, bukan dari URL balik checkout. */
-export function hasFreshEntitlement(list: readonly Entitlement[], now = Date.now()): boolean {
+/**
+ * Pembelian yang ditunggu udah masuk? Status bayar selalu dari server, bukan dari URL balik checkout.
+ * - `sku` diketahui (disimpan sebelum pindah ke Polar): harus ada entitlement AKTIF buat SKU itu. Nggak pakai jam client
+ *   (bisa melenceng), dan checkout nolak SKU yang udah dimiliki, jadi entitlement aktif = pembelian ini.
+ * - `sku` nggak diketahui (tab baru / storage diblokir): cadangan lama, entitlement aktif apa pun yang < 30 menit.
+ */
+export function hasFreshEntitlement(list: readonly Entitlement[], now = Date.now(), sku: string | null = null): boolean {
+  if (sku) return list.some((e) => e.status === 'active' && e.sku === sku);
   return list.some((e) => e.status === 'active' && now - Date.parse(e.granted_at) < FRESH_MS);
+}
+
+/** Kunci sessionStorage buat SKU yang lagi dibeli (per tab, hilang pas tab ditutup). */
+export const CHECKOUT_SKU_KEY = 'mb:checkout-sku';
+/** Sama dengan constraint `products.sku` + zod checkout. */
+const SKU_SHAPE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Simpan SKU sebelum pindah ke checkout. Storage diblokir (mode privat, dsb.) = diam aja, pakai cadangan. */
+export function rememberCheckoutSku(sku: string, storage: Pick<Storage, 'setItem'> | null = safeSession()): void {
+  try {
+    storage?.setItem(CHECKOUT_SKU_KEY, sku);
+  } catch {
+    /* storage nggak bisa ditulis */
+  }
+}
+
+/** Baca SKU yang lagi ditunggu (cuma bentuk yang wajar; isinya tetap dicocokin ke data server). */
+export function pendingCheckoutSku(storage: Pick<Storage, 'getItem'> | null = safeSession()): string | null {
+  try {
+    const v = storage?.getItem(CHECKOUT_SKU_KEY) ?? null;
+    return v && v.length <= 60 && SKU_SHAPE.test(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Hapus SKU yang ditunggu (pembelian udah masuk). */
+export function clearCheckoutSku(storage: Pick<Storage, 'removeItem'> | null = safeSession()): void {
+  try {
+    storage?.removeItem(CHECKOUT_SKU_KEY);
+  } catch {
+    /* abaikan */
+  }
+}
+
+function safeSession(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ambil isi satu slot dari `source` ke `target` (slot lain di `target` nggak disentuh). Buat optimistic update Ruang
+ * Ganti: balikin / nerima cuma slot yang diubah, biar perubahan lain yang jalan barengan (PFP, warna kulit, slot lain)
+ * nggak ketimpa snapshot lama.
+ */
+export function withSlotFrom(target: PublicLoadout, source: PublicLoadout, slot: Slot): PublicLoadout {
+  const slug = wornSlug(source, slot);
+  if (isMainSlot(slot)) return { ...target, [slot]: slug ?? DEFAULT_LOADOUT[slot] };
+  if (slot === 'decoration') return { ...target, decoration: slug };
+  const equipped = { ...target.equipped };
+  if (slug) equipped[slot as Socket] = slug;
+  else delete equipped[slot as Socket];
+  return { ...target, equipped };
 }

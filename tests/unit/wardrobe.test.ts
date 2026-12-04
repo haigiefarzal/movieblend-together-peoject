@@ -6,14 +6,20 @@ import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AvatarWithDecoration } from '@/components/identity/AvatarWithDecoration';
 import { ItemInfo } from '@/components/identity/ItemInfo';
+import { ItemTile } from '@/components/identity/ItemTile';
 import { itemKey } from '@/components/identity/item-key';
 import {
   ACCESSORY_SOCKETS,
+  CHECKOUT_SKU_KEY,
   PFP_UPLOAD,
   SKIN_TONES,
   TABS,
+  clearCheckoutSku,
   decorationFrame,
   hasFreshEntitlement,
+  pendingCheckoutSku,
+  priceAmount,
+  rememberCheckoutSku,
   isMainSlot,
   isWorn,
   itemsInTab,
@@ -25,6 +31,7 @@ import {
   toWardrobeItems,
   unlockSpec,
   wear,
+  withSlotFrom,
   wornSlug,
   type RawWardrobeItem,
   type WardrobeItem,
@@ -222,6 +229,47 @@ describe('Ruang Ganti: slot, pasang, lepas', () => {
   });
 });
 
+describe('Ruang Ganti: optimistic per slot', () => {
+  const pfp = { kind: 'upload' as const, url: 'https://x.supabase.co/storage/v1/object/public/pfp/u/new.webp' };
+
+  it('cuma slot yang diubah yang diambil; PFP, kulit, dan slot lain nggak ketimpa snapshot lama', () => {
+    const stale = loadout({ hair: 'bob', equipped: { head: 'director-cap' }, decoration: null });
+    // Sementara itu PFP baru disimpan + warna kulit + kacamata dipasang.
+    const now0 = loadout({ hair: 'curly', pfp, skinTone: '#8A5233', equipped: { head: 'director-cap', face: 'round-glasses' } });
+    const rolled = withSlotFrom(now0, stale, 'hair');
+    expect(rolled).toMatchObject({ hair: 'bob', pfp, skinTone: '#8A5233', equipped: { head: 'director-cap', face: 'round-glasses' } });
+  });
+
+  it('soket: ambil / hapus cuma soket itu; dekorasi null ikut', () => {
+    const base = loadout({ equipped: { head: 'director-cap', face: 'round-glasses' }, decoration: 'film-strip' });
+    expect(withSlotFrom(base, loadout({ equipped: {} }), 'face').equipped).toEqual({ head: 'director-cap' });
+    expect(withSlotFrom(base, loadout({ equipped: { face: 'star-shades' } }), 'face').equipped).toEqual({ head: 'director-cap', face: 'star-shades' });
+    expect(withSlotFrom(base, loadout({ decoration: null }), 'decoration').decoration).toBeNull();
+    expect(withSlotFrom(base, loadout({}), 'outfit').outfit).toBe(DEFAULT_LOADOUT.outfit);
+  });
+
+  it('pasang/lepas di WardrobeView lewat update fungsional per slot (bukan setLoadout(before) / loadout server utuh)', () => {
+    const src = readFileSync(join(root, 'components', 'identity', 'WardrobeView.tsx'), 'utf8');
+    expect(src).not.toMatch(/setLoadout\(before\)/);
+    expect(src).not.toMatch(/setLoadout\(\{\s*\.\.\.res\.data\.loadout/);
+    expect(src).toMatch(/setLoadout\(\(l\) => withSlotFrom\(l, before, slot\)\)/);
+    expect(src).toMatch(/setLoadout\(\(l\) => withSlotFrom\(l, res\.data\.loadout, slot\)\)/);
+  });
+});
+
+describe('B6: harga per mata uang', () => {
+  it('pembagi dari jumlah desimal resmi mata uang, bukan /100 tetap', () => {
+    expect(priceAmount(299, 'USD')).toBe(2.99);
+    expect(priceAmount(500, 'JPY')).toBe(500);
+    expect(priceAmount(1500, 'KWD')).toBe(1.5);
+    expect(priceAmount(15000, 'IDR')).toBe(150);
+    expect(priceAmount(null, 'USD')).toBeNull();
+    expect(priceAmount(299, null)).toBeNull();
+    expect(priceAmount(299, 'NOPE!')).toBeNull();
+    expect(priceAmount(Number.NaN, 'USD')).toBeNull();
+  });
+});
+
 describe('Ruang Ganti: syarat & urutan', () => {
   it('syarat dari rule A5', () => {
     expect(unlockSpec({ source: 'taste', unlock: { rule: 'genre:27:watched', target: 50 } })).toEqual({ key: 'genre', count: 50, genre: 'horror' });
@@ -288,6 +336,60 @@ describe('B6: balik dari checkout', () => {
     expect(hasFreshEntitlement([{ sku: 'v', status: 'active', granted_at: 'bukan tanggal' }], now)).toBe(false);
   });
 
+  it('SKU yang dibeli diketahui: cuma entitlement aktif buat SKU ITU (pembelian lain yang baru nggak dihitung, tanpa jam client)', () => {
+    const list = [
+      { sku: 'other-frame', status: 'active', granted_at: '2026-12-10T09:59:00Z' },
+      { sku: 'velvet', status: 'refunded', granted_at: '2026-12-10T09:59:00Z' },
+    ];
+    expect(hasFreshEntitlement(list, now, 'velvet')).toBe(false);
+    expect(hasFreshEntitlement([...list, { sku: 'velvet', status: 'active', granted_at: '2026-12-10T09:59:00Z' }], now, 'velvet')).toBe(true);
+    // Jam client melenceng jauh tetap aman: yang dicek SKU + status dari server.
+    expect(hasFreshEntitlement([{ sku: 'velvet', status: 'active', granted_at: '2026-12-09T01:00:00Z' }], now, 'velvet')).toBe(true);
+    // SKU nggak diketahui → cadangan lama (entitlement aktif apa pun < 30 menit).
+    expect(hasFreshEntitlement(list, now, null)).toBe(true);
+  });
+
+  it('SKU disimpan per tab sebelum ke Polar; storage diblokir / isi aneh = cadangan, nggak error', () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    rememberCheckoutSku('velvet-curtain', storage);
+    expect(mem.get(CHECKOUT_SKU_KEY)).toBe('velvet-curtain');
+    expect(pendingCheckoutSku(storage)).toBe('velvet-curtain');
+    clearCheckoutSku(storage);
+    expect(pendingCheckoutSku(storage)).toBeNull();
+    mem.set(CHECKOUT_SKU_KEY, '<img src=x>');
+    expect(pendingCheckoutSku(storage)).toBeNull();
+    mem.set(CHECKOUT_SKU_KEY, 'a'.repeat(61));
+    expect(pendingCheckoutSku(storage)).toBeNull();
+    const broken = {
+      getItem: () => {
+        throw new Error('SecurityError');
+      },
+      setItem: () => {
+        throw new Error('QuotaExceeded');
+      },
+      removeItem: () => {
+        throw new Error('SecurityError');
+      },
+    };
+    expect(() => rememberCheckoutSku('velvet', broken)).not.toThrow();
+    expect(pendingCheckoutSku(broken)).toBeNull();
+    expect(() => clearCheckoutSku(broken)).not.toThrow();
+    expect(pendingCheckoutSku(null)).toBeNull();
+  });
+
+  it('SKU dicatat sebelum pindah ke checkout; lab /styleguide nggak pernah manggil checkout', () => {
+    const src = readFileSync(join(root, 'components', 'identity', 'WardrobeView.tsx'), 'utf8');
+    const onBuy = src.slice(src.indexOf('const onBuy'), src.indexOf('const selectTab'));
+    expect(onBuy.indexOf('rememberCheckoutSku(')).toBeGreaterThan(-1);
+    expect(onBuy.indexOf('rememberCheckoutSku(')).toBeLessThan(onBuy.indexOf('location.assign'));
+    expect(onBuy.indexOf('if (fixture)')).toBeLessThan(onBuy.indexOf("'/api/billing/checkout'"));
+    // Banner balik-dari-checkout disimpan lokal, biar nggak ilang pas ?checkout_id dibuang dari URL.
+    expect(src).toMatch(/useState\(checkoutReturn\)/);
+    // Balik dari Polar lewat bfcache: tombol beli nggak nyangkut.
+    expect(src).toMatch(/e\.persisted\) setBuying\(false\)[\s\S]*addEventListener\('pageshow'/);
+  });
+
   it('status bayar nggak dibaca dari URL (cuma checkout_id sebagai pemicu)', () => {
     const src = readFileSync(join(root, 'components', 'identity', 'CheckoutReturn.tsx'), 'utf8');
     expect(src).not.toMatch(/useSearchParams|location\.search|searchParams/);
@@ -334,6 +436,27 @@ describe('B5/B6: render', () => {
     expect(info(premium, { billingEnabled: true })).toContain('$2.99');
     const noProduct = { ...premium, product: null };
     expect(info(noProduct, { billingEnabled: true })).toContain(en.wardrobe.notOnSale);
+  });
+
+  it('harga JPY (tanpa desimal) nggak dibagi 100', () => {
+    const premium = toWardrobeItems([raw({ premium: true, source: 'shop', unlock: null, progress: null })], [{ sku: 'velvet', itemId: raw().id, priceCents: 500, currency: 'JPY' }])[0]!;
+    const html = info(premium, { billingEnabled: true });
+    expect(html).toMatch(/[¥￥]500/);
+    expect(html).not.toMatch(/[¥￥]5(?!00)/);
+  });
+
+  it('kotak item: aria-pressed cuma buat slot opsional (bisa dilepas); slot wajib = "Dipakai" di nama', () => {
+    const tile = (it0: WardrobeItem, worn: boolean) =>
+      render(createElement(ItemTile, { item: it0, loadout: DEFAULT_LOADOUT, signatureColor: null, worn, selected: false, busy: false, onPick: noop }));
+    const hair = toWardrobeItems([raw({ kind: 'hair', slug: 'bob', rig2d: null, source: 'starter', unlock: null, progress: null, owned: true })])[0]!;
+    const wornHair = tile(hair, true);
+    expect(wornHair).not.toContain('aria-pressed');
+    expect(wornHair).toContain(`aria-label="${en.item.bob}, ${en.wardrobe.wearing}"`);
+    const glasses = item({ owned: true, progress: null });
+    expect(tile(glasses, true)).toContain('aria-pressed="true"');
+    expect(tile(glasses, false)).toContain('aria-pressed="false"');
+    // Kekunci = tombol biasa (klik = coba), bukan toggle.
+    expect(tile(item(), false)).not.toContain('aria-pressed');
   });
 
   it('dipakai di slot wajib = keterangan, di slot opsional = tombol lepas', () => {

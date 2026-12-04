@@ -222,6 +222,10 @@ export function StoryShell({
   );
 }
 
+/**
+ * Zona tap. Di slide pertama/terakhir jadi `aria-disabled` (bukan `disabled`): tombol yang fokus lalu di-disable bikin
+ * fokus keyboard jatuh ke luar (WCAG 2.4.3). Tahan = jeda tetap jalan di zona mana pun.
+ */
 function TapZone({
   className,
   label,
@@ -241,7 +245,7 @@ function TapZone({
     <button
       type="button"
       aria-label={label}
-      disabled={disabled}
+      aria-disabled={disabled || undefined}
       className={cx(
         'h-full cursor-default select-none outline-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]',
         'focus-visible:ring-2 focus-visible:ring-ivory/70 focus-visible:ring-inset',
@@ -252,7 +256,9 @@ function TapZone({
       onPointerLeave={onRelease}
       onPointerCancel={onRelease}
       onContextMenu={(e) => e.preventDefault()}
-      onClick={onTap}
+      onClick={() => {
+        if (!disabled) onTap();
+      }}
     />
   );
 }
@@ -272,14 +278,17 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
   );
 }
 
+/** Panah samping (layar lebar). Sama dengan zona tap: `aria-disabled` biar fokus nggak hilang di ujung cerita. */
 function SideArrow({ dir, label, disabled, onClick }: { dir: 1 | -1; label: string; disabled: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       aria-label={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="pointer-events-auto grid size-12 place-items-center rounded-full border border-ivory/25 bg-ink/60 text-ivory transition-opacity hover:bg-ivory/10 focus-visible:ring-2 focus-visible:ring-ivory disabled:opacity-30"
+      aria-disabled={disabled || undefined}
+      onClick={() => {
+        if (!disabled) onClick();
+      }}
+      className="pointer-events-auto grid size-12 place-items-center rounded-full border border-ivory/25 bg-ink/60 text-ivory transition-opacity hover:bg-ivory/10 focus-visible:ring-2 focus-visible:ring-ivory aria-disabled:cursor-default aria-disabled:opacity-30 aria-disabled:hover:bg-ink/60"
     >
       <svg viewBox="0 0 8 8" className={cx('size-3.5', dir < 0 && 'rotate-180')} shapeRendering="crispEdges" aria-hidden>
         <path d="M2 0h2v1h1v1h1v1h1v2H6v1H5v1H4v1H2V7h1V6h1V5h1V3H4V2H3V1H2z" fill="currentColor" />

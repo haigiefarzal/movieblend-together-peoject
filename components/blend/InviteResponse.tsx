@@ -3,8 +3,9 @@
 import { useTranslations } from 'next-intl';
 import { useState, useTransition } from 'react';
 import { api, errorKey } from '@/app/[locale]/_lib/api';
-import { Button } from '@/components/ui/Button';
+import { Button, buttonClass } from '@/components/ui/Button';
 import { FormStatus } from '@/components/ui/Field';
+import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { Link, useRouter } from '@/i18n/navigation';
 import type { Relationship } from '@/lib/types';
 import { RelationshipPicker } from './InviteCreator';
@@ -18,6 +19,8 @@ export function InviteResponse({ token, inviterName, startHref }: { token: strin
   const [needsFilms, setNeedsFilms] = useState(false);
   const [declined, setDeclined] = useState(false);
   const [pending, start] = useTransition();
+  // Tombol Tolak hilang setelah berhasil: fokus pindah ke pesan konfirmasinya.
+  const [declinedRef, focusDeclined] = useFocusTarget<HTMLDivElement>();
 
   function accept() {
     setError(null);
@@ -38,11 +41,21 @@ export function InviteResponse({ token, inviterName, startHref }: { token: strin
     start(async () => {
       const res = await api(`/api/invites/${token}/decline`, { method: 'POST' });
       if (!res.ok) return setError(t(errorKey(res.code)));
+      focusDeclined();
       setDeclined(true);
     });
   }
 
-  if (declined) return <FormStatus>{t('invite.declinedDone')}</FormStatus>;
+  if (declined)
+    return (
+      <div ref={declinedRef} tabIndex={-1} className="flex flex-col items-start gap-4">
+        <FormStatus>{t('invite.declinedDone')}</FormStatus>
+        {/* Jalan balik ke Blend (CLAUDE.md): nolak satu undangan ≠ berhenti nge-blend. */}
+        <Link href="/blend/new" className={buttonClass('secondary')}>
+          {t('lobby.inviteToBlend')}
+        </Link>
+      </div>
+    );
 
   return (
     <div className="flex flex-col gap-6">

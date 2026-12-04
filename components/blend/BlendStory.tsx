@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import { DuoStage, type StageMember } from '@/components/reveal/DuoStage';
@@ -39,8 +39,15 @@ export function BlendStory(props: BlendStoryProps) {
   const { shelves, requestShare } = useBlendLive();
   const [open, setOpen] = useState(false);
   const [run, setRun] = useState(0);
+  // Rak dibekukan pas cerita dibuka (atau diputar ulang): kalau rak baru jadi di tengah cerita, daftar slide nggak
+  // boleh geser di bawah slide yang lagi dilihat (mis. lagi di ringkasan tiba-tiba lompat ke badge).
+  const [storyShelves, setStoryShelves] = useState(shelves);
   const afterClose = useRef<(() => void) | null>(null);
-  const slides = blendStorySlides({ score: props.score, relationship: props.relationship, shelves });
+  const slides = blendStorySlides({ score: props.score, relationship: props.relationship, shelves: open ? storyShelves : shelves });
+  const start = () => {
+    setStoryShelves(shelves);
+    setRun((r) => r + 1);
+  };
 
   // Aksi setelah dialog ketutup (fokus dibalikin browser dulu, baru kita pindahin): default ke judul halaman.
   const close = (then?: () => void) => {
@@ -58,7 +65,7 @@ export function BlendStory(props: BlendStoryProps) {
         slide={s}
         {...props}
         onShare={() => close(() => requestShare('story'))}
-        onReplay={() => setRun((r) => r + 1)}
+        onReplay={start}
         onDone={() => close()}
       />
     ),
@@ -69,7 +76,7 @@ export function BlendStory(props: BlendStoryProps) {
       <button
         type="button"
         onClick={() => {
-          setRun((r) => r + 1);
+          start();
           setOpen(true);
         }}
         className={buttonClass('blend')}
@@ -147,6 +154,7 @@ function SlideContent({
   onDone,
 }: BlendStoryProps & { slide: StorySlide; onShare: () => void; onReplay: () => void; onDone: () => void }) {
   const t = useTranslations();
+  const format = useFormatter();
   const frame = 'flex flex-1 flex-col justify-center gap-6 px-[7cqw] pb-[10cqw]';
 
   switch (slide.kind) {
@@ -204,7 +212,7 @@ function SlideContent({
                   >
                     <p className="truncate text-xs text-ivory/75">{viewer.names[side]}</p>
                     <p className="font-moment text-[clamp(2rem,12cqw,3.5rem)] leading-none font-black text-ivory">
-                      {fight[side]}
+                      {format.number(fight[side], { maximumFractionDigits: 1 })}
                       <span className="text-[0.5em]">★</span>
                     </p>
                   </div>

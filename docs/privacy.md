@@ -43,6 +43,7 @@ Bahan halaman Privasi (B) dan jawaban kalau ada yang nanya. Sumber kebenaran tet
 | Log error (sumber, status, pesan yang udah disaring: email, query string, token dibuang) | `ops_events` | Server | 30 hari |
 | Event produk (nama event + properti kecil, **tanpa IP, email, judul film, isi chat**) | `events` | Server | 400 hari; `user_id` jadi kosong pas akun dihapus |
 | Log runtime Vercel | Vercel | Tim | Sesuai paket Vercel (singkat) |
+| Di perangkat: cookie sesi Supabase, cookie `mb_tz` (zona waktu perangkat, cadangan selama Profile belum punya zona waktu), flag localStorage kecil (`mb.reveal.<blendId>` = reveal udah ditonton) | Browser pengguna | Pengguna (server cuma baca `mb_tz` buat format tanggal) | `mb_tz` 1 tahun; flag sampai storage dibersihin |
 
 Katalog film (`films`, `film_texts`, `film_matches`) = data publik TMDB, bukan data pribadi.
 

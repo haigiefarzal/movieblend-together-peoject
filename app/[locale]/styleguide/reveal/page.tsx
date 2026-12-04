@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
 import { Link } from '@/i18n/navigation';
 import { RevealLab } from './lab-client';
+import { notFound } from 'next/navigation';
+import { styleguideEnabled } from '../gate';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -12,6 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
 }
 
 export default function RevealLabPage({ params }: { params: Promise<{ locale: string }> }) {
+  if (!styleguideEnabled()) notFound(); // lab mati di produksi (gate.ts)
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations('revealLab');

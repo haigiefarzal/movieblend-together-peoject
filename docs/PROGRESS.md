@@ -17,7 +17,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Bagian 1 fondasi Midnight Pixel + avatar pixel ✅, Bagian 2 alur inti setelah login ✅, latar landing "Malam Nonton" ✅,
   **B3 Reveal ✅** (20 momen berkoreografi). `b/hari-8-13` (dari `b/hari-4-7`): **B4 halaman hasil ✅** (cerita ala Wrapped,
   4 rak, panel share, halaman publik `/b/[id]`), **B5 Ruang Ganti + profil publik `/u/[username]` ✅, B6 item premium ✅** (di belakang
-  `BILLING_ENABLED`). Berikutnya: QA (hari 12–13) + PR B-1/B-2, lalu B7 Lobi. **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
+  `BILLING_ENABLED`). **QA + review hari 12–13 ✅** (reviewer + audit security per PR, semua temuan dibenerin; axe 0, target ≥ 44 px),
+  PR B-1 + B-2 dibuka. Berikutnya: **B7 Lobi** di `b/hari-15-21` (dari `b/hari-8-13` + `a/hari-15-21`). **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
@@ -48,6 +49,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B4 — Halaman hasil & template share (B tiruan) | hari 8–11 | ✅ Selesai (`b/hari-8-13`; dicek pakai fixture, Supabase asli belum) |
 | B5 — Ruang Ganti & profil publik | hari 8–11 | ✅ Selesai (B tiruan, `b/hari-8-13`; dicek pakai fixture, Supabase asli belum) |
 | B6 — Item premium & halaman beli | hari 10–11 | ✅ Selesai (B tiruan; di belakang `BILLING_ENABLED`, katalog v1 belum punya item premium) |
+| QA + review B-1/B-2 (B tiruan) | hari 12–13 | ✅ Selesai (temuan reviewer + security dibenerin; tes HP beneran nunggu owner/Fadli) |
 | B7 — Lobi tampilan | hari 15–21 | ⬜ Belum |
 - Gerbang "Fondasi jalan": **LOLOS**. Live di https://movieblend.vercel.app (Vercel, fungsi di `sin1` Singapore) + Supabase project `movieblend` (ref `kcxkdueulaoiydpcchny`, `ap-southeast-1`). Dideploy dari branch `a/hari-1-3` lewat Vercel CLI.
 - Gerbang "Data masuk (≥ 95% film ketemu)": **LOLOS**. Export asli haigie: 102/102 film = 100% (+ 8 serial TV dipisah). Dites juga end-to-end di produksi.
@@ -290,6 +292,29 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     entitlement baru, render bingkai diam / progres / tombol beli, loader profil: bingkai premium nggak tampil, badge cuma selera/duo)
     + 2 tes regresi sesi di `app-pages.test.ts`
 
+- [x] **B tiruan (haigie) · QA + review hari 12–13** (`b/hari-4-7` commit `ca2672e`, `b/hari-8-13` commit `be3dca8` + merge B-1)
+  - **Sapu QA** (skrip Playwright + axe-core 4.14, fixture `/[locale]/styleguide/views/*` + 5 halaman, 390 × 844 / 1440 × 900, en / id,
+    reduced motion): axe WCAG 2.1 AA, overflow horizontal, console error, animasi tanpa henti pas reduced motion, target sentuh ≥ 44 px,
+    fokus keliatan pas Tab. Yang ketemu & dibenerin: `--mb-subtle` #8A9099 → **#99A0A8** (4.21:1 di kartu), swatch warna onboarding
+    4 kolom di HP (34 → 44 px), link "verifikasi Letterboxd" Ruang Ganti 16 → 44 px, ukuran judul item/persona
+  - **Review per PR** (subagent `reviewer` + audit `security`, nggak ada blocker/high). B-1 dibenerin:
+    - `/styleguide/**` **mati di produksi** (`styleguideEnabled()` → `notFound()` di tiap `page.tsx`, tes struktural; di layout nggak
+      cukup karena Next 16 tetap ngirim isi halaman). Fixture pakai komponen asli (hapus akun, simpan profil, bikin undangan)
+    - `appNextPath` dinormalisasi parser URL dulu (`/en/../auth/…`, `%2e%2e`, backslash ditolak), pindah ke `lib/next-path.ts`;
+      `app/auth/confirm` ikut pakai itu
+    - Reveal: event `close` native = sumber kebenaran (Chrome 120+ bisa nutup dialog tanpa `cancel` yang bisa dibatalin → dulu scroll
+      kekunci + putar ulang mati). Penjaga `cheek-kiss` beneran: `verifiedRelationship()` (partner cuma kalau pilihan dua anggota partner)
+    - Ganti bahasa + redirect error Google bawa `?next=`; nama bahasa dari `Intl.DisplayNames`
+    - Zona waktu cadangan: cookie fungsional `mb_tz` (zona browser) → `viewerTimeZone()` di layout `(app)`, dashboard, undangan
+    - `NavIsland` pola disclosure (Escape balikin fokus), `useFocusTarget()` pas isi diganti (undangan siap, kode verifikasi, hasil ZIP,
+      undangan ditolak + jalan ke Ajak Blend)
+  - B-2 dibenerin: guard rate limit `cache()` sebelum loader `/u` + `/b` (metadata nggak bisa lewatin batas), `/wardrobe` + `userRead`,
+    polling rak nggak bisa ngebalikin "sembunyikan nama" (`versionGate`), checkout cocokin SKU yang dibeli + banner nggak hilang + reset
+    bfcache, pasang optimis per slot, Ajak Blend di profil sendiri, radio asli buat pilihan (`ChipRadio`), cerita `aria-disabled`, live
+    region Ruang Ganti, `aria-pressed` cuma slot opsional, rating format locale, harga satuan terkecil ISO 4217, kartu tanpa poster disaring
+  - Tes baru: `next-path` (11 kasus serangan), `styleguide-gate` (env + tiap page), penjaga partner, `public-guard`, SKU/slot/harga, polling
+    vs share, radio, kartu tanpa poster → 549 unit (+33)
+
 ## Keputusan
 
 - Tier dihitung dari score + relationship saat dibaca; label tidak disimpan di database.
@@ -381,6 +406,14 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (B5) Halaman yang wajib login harus dinamis: `cookies()` dibaca sebelum `try`, error internal Next dilempar balik (`unstable_rethrow`).
 - (B6) Data Ruang Ganti dibaca server component (`app/[locale]/_lib/wardrobe.server.ts` → `wardrobeFor` milik A), produk dari tabel
   `products` pakai sesi user (RLS boleh baca yang aktif) dan cuma kalau billing nyala.
+- (QA) `/styleguide` mati di build produksi (`STYLEGUIDE=1` / `0` buat maksa, dibaca pas build karena lab statis). Vercel preview + dev tetap nyala buat review.
+- (QA) Zona waktu: Profile dulu, lalu cookie `mb_tz` (zona browser, fungsional, 1 tahun), lalu UTC. Server component yang format tanggal
+  wajib dikasih `timeZone` eksplisit (`viewerTimeZone()`), karena `getFormatter` server = zona server.
+- (QA) Mode `partner` di halaman hasil = pilihan dua anggota partner (`verifiedRelationship`), bukan cuma kolom `relationship` hasil sepakat.
+- (QA) Harga premium: satuan terkecil dari tabel ISO 4217 (`priceAmount`), bukan `Intl` (CLDR nampilin IDR tanpa desimal, padahal
+  prosesor nyimpen sen).
+- (QA) Pilihan satu-dari-banyak = radio asli (`ChipRadio`), bukan tombol `aria-pressed`. Isi yang diganti setelah aksi = fokus pindah
+  (`useFocusTarget`), menu akun = disclosure, bukan `role=menu`.
 
 ## Cara jalanin
 
@@ -562,6 +595,13 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - `lib/profile/public.ts` + `public.server.ts`: `PublicProfile.signatureColor` (hex 6 digit atau null, `safeSignature`) biar
     panggung & tombol di profil publik pakai warna selera pemiliknya. Ini data publik (udah tampil di kartu share & undangan).
   - Usul: bingkai dekorasi premium di profil publik (lihat Keputusan B5).
+- **QA hari 12–13 (PR B-1 + B-2), file wilayah A yang disentuh, tolong cek:**
+  - `lib/next-path.ts` (baru, dipindah dari `app/[locale]/_lib/`): `appNextPath` sekarang normalisasi URL dulu (segmen titik ditolak).
+  - `app/auth/confirm/route.ts`: `next` lewat `appNextPath` (dulu `safeNextPath` doang); tanpa `next` → `/<locale>/home`, bukan `/`.
+  - `app/[locale]/login/actions.ts`: `loginWithError()`, redirect error Google `limited` / `oauth` bawa `next`.
+  - `docs/privacy.md` (bareng): baris "di perangkat" (cookie sesi, `mb_tz`, flag localStorage reveal).
+  - Harga premium di UI (`priceAmount`) anggap `price_cents` = satuan terkecil ISO 4217 (JPY 0 desimal, KWD 3). Kalau Polar nyimpen
+    beda, kabarin.
 
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
@@ -590,5 +630,6 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
     tetap "Marquee" bikinan A (satu template, 4 format); avatar berdua di kartu nyusul.
   - [x] **B5** Ruang Ganti + profil publik (B tiruan, `b/hari-8-13`): avatar pixel, PFP + dekorasi, coba item kekunci, `/u/[username]`.
   - [x] **B6** item premium (B tiruan): tombol beli + balik dari checkout, di belakang `BILLING_ENABLED`.
-  - [ ] Hari 12–13 (B tiruan): QA screenshot semua view + audit a11y + reviewer + `/security-review`, PR B-1 / B-2. Tes di HP beneran (owner/Fadli).
+  - [x] Hari 12–13 (B tiruan): QA semua view + audit a11y + reviewer + security, temuan dibenerin, PR B-1 / B-2 dibuka.
+  - [ ] Tes di HP beneran (owner/Fadli) + alur dua akun di Supabase asli (setelah migration H-2).
   - [ ] Hari 15–21: **B7** Lobi (isometrik 2D).

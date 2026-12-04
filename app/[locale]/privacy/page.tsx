@@ -19,7 +19,7 @@ export default async function PrivacyPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   setRequestLocale(locale);
   const [t, format] = await Promise.all([getTranslations('privacyPage'), getFormatter()]);
-  const keep = ['keepAccount', 'keepProfile', 'keepFilms', 'keepBlends', 'keepPhoto', 'keepLogs'] as const;
+  const keep = ['keepAccount', 'keepProfile', 'keepFilms', 'keepBlends', 'keepPhoto', 'keepLogs', 'keepDevice'] as const;
 
   return (
     <ProsePage title={t('title')} lede={t('lede')}>

@@ -1,4 +1,4 @@
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import type { StageMember } from '@/components/reveal/DuoStage';
 import { cx } from '@/components/ui/cx';
@@ -30,6 +30,9 @@ export function fightRatings(ref: BlendResult['reasons']['differ']): { a: number
  */
 export function BlendReasons({ insight, viewer, members }: { insight: Insight; viewer: Viewer; members: Record<Side, StageMember> }) {
   const t = useTranslations();
+  const format = useFormatter();
+  // Rating ikut format angka locale (id: 3,5; en: 3.5).
+  const stars = (r: number) => format.number(r, { maximumFractionDigits: 1 });
   const { reasons, personas } = insight;
   const fight = fightRatings(reasons.differ);
   const sharedGenre = reasons.match.key === 'reason.match.sharedGenre' ? String(reasons.match.params?.genre ?? '') : null;
@@ -62,8 +65,8 @@ export function BlendReasons({ insight, viewer, members }: { insight: Insight; v
                   <div key={side} className={cx('rounded-control border px-3 py-2', side === 'a' ? 'border-accent-a/60' : 'border-accent-b/70')}>
                     <dt className="truncate text-xs text-muted">{viewer.names[side]}</dt>
                     <dd className="font-mono text-xl leading-tight tabular-nums">
-                      <span aria-hidden>{fight[side]}★</span>
-                      <span className="sr-only">{t('seen.rated', { name: viewer.names[side], rating: fight[side] })}</span>
+                      <span aria-hidden>{stars(fight[side])}★</span>
+                      <span className="sr-only">{t('seen.rated', { name: viewer.names[side], rating: stars(fight[side]) })}</span>
                     </dd>
                   </div>
                 ))}

@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react';
 import { api, errorKey } from '@/app/[locale]/_lib/api';
 import { TurnstileField } from '@/components/security/TurnstileField';
 import { Button } from '@/components/ui/Button';
+import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { CopyButton } from '@/components/ui/CopyButton';
 import { FormStatus } from '@/components/ui/Field';
 import { MotifSprite } from '@/components/ui/MotifSprite';
@@ -87,6 +88,9 @@ export function InviteCreator({ turnstileSiteKey }: { turnstileSiteKey: string |
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  // Form diganti panel link (dan sebaliknya): fokus ikut pindah, jangan jatuh ke <body>.
+  const [readyRef, focusReady] = useFocusTarget<HTMLHeadingElement>();
+  const [formRef, focusForm] = useFocusTarget<HTMLFormElement>('input[type="radio"]:checked');
 
   function create() {
     setError(null);
@@ -98,6 +102,7 @@ export function InviteCreator({ turnstileSiteKey }: { turnstileSiteKey: string |
       setResetKey((k) => k + 1); // token Turnstile cuma sekali pakai
       setToken(null);
       if (!res.ok) return setError(t(errorKey(res.code)));
+      focusReady();
       setCreated(res.data);
     });
   }
@@ -108,7 +113,9 @@ export function InviteCreator({ turnstileSiteKey }: { turnstileSiteKey: string |
       <section className="mb-grain-local relative flex flex-col gap-5 overflow-hidden rounded-frame border border-line-strong bg-surface p-5 sm:p-7" aria-live="polite">
         <div aria-hidden className="mb-blend-bg absolute inset-x-0 top-0 h-1" />
         <div>
-          <h2 className="font-display text-display-sm">{t('blendNew.readyTitle')}</h2>
+          <h2 ref={readyRef} tabIndex={-1} className="font-display text-display-sm">
+            {t('blendNew.readyTitle')}
+          </h2>
           <p className="mt-2 text-sm text-muted">{t('blendNew.readyBody', { date: until })}</p>
         </div>
         <label className="flex flex-col gap-2">
@@ -136,7 +143,10 @@ export function InviteCreator({ turnstileSiteKey }: { turnstileSiteKey: string |
         <p className="text-xs text-muted">{t('blendNew.privacyNote')}</p>
         <button
           type="button"
-          onClick={() => setCreated(null)}
+          onClick={() => {
+            focusForm();
+            setCreated(null);
+          }}
           className="min-h-11 w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
         >
           {t('blendNew.another')}
@@ -148,6 +158,7 @@ export function InviteCreator({ turnstileSiteKey }: { turnstileSiteKey: string |
   const waitingForCaptcha = Boolean(turnstileSiteKey) && !token;
   return (
     <form
+      ref={formRef}
       className="flex flex-col gap-6"
       onSubmit={(e) => {
         e.preventDefault();

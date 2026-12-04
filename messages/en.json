@@ -278,7 +278,7 @@
       "sharedGenre": "You meet in {genre}"
     },
     "differ": {
-      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "biggestFight": "{title}: {ratingA, number}★ vs {ratingB, number}★",
       "genreSplit": "{fan, select, a {{name} skips} other {You skip}} a lot of {genre}",
       "fewShared": "Only {count} films in common so far"
     },
@@ -622,6 +622,7 @@
     "keepBlends": "Blends: score, mode, reasons and share settings, visible only to the two people in the blend. Unanswered invites are removed after 30 days.",
     "keepPhoto": "Profile picture: public by link, replaced when you upload a new one.",
     "keepLogs": "Error logs (30 days, with emails and tokens stripped) and anonymous product events (400 days).",
+    "keepDevice": "On your device: the sign-in cookie, a cookie with your device's time zone (so dates show in your time until you set one in Settings), and small flags like \"reveal already watched\" in local storage.",
     "whereTitle": "Where it lives",
     "where": "The database, files and app servers run in Singapore. Static pages and images are served by a global CDN.",
     "partnersTitle": "Services we use",
@@ -923,7 +924,8 @@
       "done": "Payment confirmed. Your item is in your wardrobe.",
       "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
       "again": "Check again",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "preview": "Preview only. Checkout doesn't run on this page."
     },
     "pfp": {
       "title": "Profile picture",

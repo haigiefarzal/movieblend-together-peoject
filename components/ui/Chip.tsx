@@ -77,3 +77,40 @@ export function ChipButton({
     </button>
   );
 }
+
+/**
+ * Chip sebagai radio ASLI (buat pilihan satu-dari-banyak: format kartu, klip, dsb.). Satu tab stop per grup, panah
+ * keyboard pindah pilihan, nama grup dari `<legend>` fieldset pembungkus. Tampilannya sama dengan `ChipButton`.
+ */
+export function ChipRadio({
+  name,
+  value,
+  checked,
+  onChange,
+  disabled,
+  className,
+  children,
+}: {
+  name: string;
+  value: string;
+  checked: boolean;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className={cx('relative inline-flex', disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer', className)}>
+      <input type="radio" name={name} value={value} checked={checked} disabled={disabled} onChange={() => onChange(value)} className="peer sr-only" />
+      <span
+        className={cx(
+          base,
+          'relative isolate h-11 w-full justify-center peer-focus-visible:ring-2 peer-focus-visible:ring-text peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-bg',
+          checked ? 'border-text bg-text text-bg' : cx(tones.neutral, !disabled && 'hover:border-line-strong hover:text-text'),
+        )}
+      >
+        <span>{children}</span>
+      </span>
+    </label>
+  );
+}

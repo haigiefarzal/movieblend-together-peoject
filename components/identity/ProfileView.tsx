@@ -55,6 +55,10 @@ export async function ProfileView({
             <p className="mt-1 text-sm text-muted">{t('profile.ownBody')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {/* Jalan balik ke fitur utama (CLAUDE.md): pemilik juga bisa langsung ngajak Blend dari profilnya. */}
+            <Link href="/blend/new" className={buttonClass('blend')}>
+              <ButtonLabel chevron>{t('lobby.inviteToBlend')}</ButtonLabel>
+            </Link>
             <Link href="/wardrobe" className={buttonClass('secondary')}>
               {t('profile.editLook')}
             </Link>

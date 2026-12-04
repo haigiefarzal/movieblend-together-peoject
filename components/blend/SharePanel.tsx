@@ -23,7 +23,7 @@ const FORMATS = Object.keys(SHARE_FORMATS) as ShareFormat[];
 export function SharePanel({ partnerName, fixture = false }: { partnerName: string; fixture?: boolean }) {
   const t = useTranslations();
   const locale = useLocale();
-  const { blendId, share, setShare, shareRequest } = useBlendLive();
+  const { blendId, share, setShare, beginShareSave, shareRequest } = useBlendLive();
   const [format, setFormat] = useState<ShareFormat>('story');
   const [preview, setPreview] = useState<{ key: string; url: string; blob: Blob } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -52,19 +52,23 @@ export function SharePanel({ partnerName, fixture = false }: { partnerName: stri
     return () => window.clearTimeout(id);
   }, [shareRequest]);
 
-  // Preview (scale 1) per format + pilihan nama.
+  // Preview (scale 1) per format + pilihan nama. Object URL cuma dilepas pas DIGANTI preview baru (atau panel ditutup),
+  // jadi `preview` di state nggak pernah nunjuk URL yang udah dicabut (ganti format bolak-balik sebelum fetch kelar).
   useEffect(() => {
     if (fixture) return;
     const ctrl = new AbortController();
-    let made: string | null = null;
     const id = window.setTimeout(async () => {
       setFailed(null);
       try {
         const res = await fetch(cardUrl(format, 1), { cache: 'no-store', credentials: 'same-origin', signal: ctrl.signal });
         if (!res.ok) throw new Error(String(res.status));
         const blob = await res.blob();
-        made = URL.createObjectURL(blob);
-        setPreview({ key: previewKey, url: made, blob });
+        if (ctrl.signal.aborted) return;
+        const url = URL.createObjectURL(blob);
+        setPreview((prev) => {
+          if (prev) URL.revokeObjectURL(prev.url);
+          return { key: previewKey, url, blob };
+        });
       } catch {
         if (!ctrl.signal.aborted) setFailed(previewKey);
       }
@@ -72,11 +76,19 @@ export function SharePanel({ partnerName, fixture = false }: { partnerName: stri
     return () => {
       window.clearTimeout(id);
       ctrl.abort();
-      if (made) URL.revokeObjectURL(made);
     };
     // cardUrl cuma turunan blendId/locale/format.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [previewKey, blendId, locale, fixture]);
+
+  // URL preview terakhir dilepas pas panel dilepas.
+  const previewUrl = useRef<string | null>(null);
+  useEffect(() => {
+    previewUrl.current = preview?.url ?? null;
+  }, [preview]);
+  useEffect(() => () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+  }, []);
 
   const ready = preview?.key === previewKey ? preview : null;
   const { width, height } = SHARE_FORMATS[format];
@@ -118,6 +130,8 @@ export function SharePanel({ partnerName, fixture = false }: { partnerName: stri
   const save = async (next: ShareState['yours']) => {
     setNote(null);
     setBusy('settings');
+    // Jawaban polling yang mulai sebelum ini dibuang (BlendLive), biar nggak nimpa pilihan yang lagi disimpan.
+    beginShareSave();
     if (fixture) {
       setShare({ ...share, yours: next, public: next.public && share.partnerPublic, hideUsernames: next.hideUsernames });
       setBusy(null);
@@ -143,23 +157,32 @@ export function SharePanel({ partnerName, fixture = false }: { partnerName: stri
 
       <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:items-start">
         <div className="flex flex-col gap-3">
-          <div role="radiogroup" aria-label={t('sharePanel.format')} className="grid grid-cols-4 gap-1 rounded-control border border-line p-1">
-            {FORMATS.map((f) => (
-              <button
-                key={f}
-                type="button"
-                role="radio"
-                aria-checked={f === format}
-                onClick={() => setFormat(f)}
-                className={cx(
-                  'h-11 rounded-[8px] text-sm transition-colors',
-                  f === format ? 'bg-text text-bg' : 'text-muted hover:bg-surface hover:text-text',
-                )}
-              >
-                {t(`sharePanel.formats.${f}`)}
-              </button>
-            ))}
-          </div>
+          {/* Radio asli: satu tab stop, panah keyboard ganti format, nama grup dari legend. */}
+          <fieldset>
+            <legend className="sr-only">{t('sharePanel.format')}</legend>
+            <div className="grid grid-cols-4 gap-1 rounded-control border border-line p-1">
+              {FORMATS.map((f) => (
+                <label key={f} className="relative flex">
+                  <input
+                    type="radio"
+                    name={`${blendId}-share-format`}
+                    value={f}
+                    checked={f === format}
+                    onChange={() => setFormat(f)}
+                    className="peer sr-only"
+                  />
+                  <span
+                    className={cx(
+                      'grid h-11 w-full cursor-pointer place-items-center rounded-[8px] text-sm transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-text peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-bg',
+                      f === format ? 'bg-text text-bg' : 'text-muted hover:bg-surface hover:text-text',
+                    )}
+                  >
+                    {t(`sharePanel.formats.${f}`)}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <figure className="mx-auto w-full max-w-sm md:max-w-none">
             <div

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Logo } from '@/components/ui/Logo';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
 import { cx } from '@/components/ui/cx';
@@ -17,19 +17,29 @@ export interface NavUser {
 /**
  * Navigasi melayang (docs/design.md): pulau kaca selebar isinya. CTA "Ajak Blend" selalu ada (CLAUDE.md: tiap layar
  * punya jalan balik ke Blend). Email yang lagi login kelihatan di menu akun (mitigasi login-CSRF, docs/security.md).
+ *
+ * Menu akun = pola disclosure (tombol `aria-expanded` + daftar link biasa), bukan `role=menu`: isinya link navigasi,
+ * jadi Tab biasa yang dipakai. Escape / klik di luar / fokus pindah keluar = tutup; Escape balikin fokus ke tombolnya.
  */
 export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: boolean }) {
   const t = useTranslations();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      // Fokus lagi di dalam panel (yang bakal hilang) → balik ke tombol, jangan jatuh ke <body>.
+      if (menuRef.current?.contains(document.activeElement)) triggerRef.current?.focus();
+    };
     document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -37,6 +47,13 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);
+
+  // Pindah halaman = menu ketutup (link di dalam panel juga nutup sendiri lewat onClick).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setOpen(false);
+  }
 
   const links = [
     { href: '/home', label: t('nav.home') },
@@ -80,11 +97,19 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
         <Link href="/blend/new" className={buttonClass('blend', 'h-11 whitespace-nowrap px-4')}>
           <ButtonLabel chevron>{t('lobby.inviteToBlend')}</ButtonLabel>
         </Link>
-        <div ref={menuRef} className="relative">
+        <div
+          ref={menuRef}
+          className="relative"
+          onBlur={(e) => {
+            // Tab keluar dari tombol + panel = tutup (panel melayang nggak boleh nutupin halaman yang lagi difokus).
+            if (open && e.relatedTarget instanceof Node && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+          }}
+        >
           <button
+            ref={triggerRef}
             type="button"
-            aria-haspopup="menu"
             aria-expanded={open}
+            aria-controls={open ? panelId : undefined}
             aria-label={t('nav.menu')}
             onClick={() => setOpen((v) => !v)}
             className="flex size-11 items-center justify-center rounded-control hover:bg-surface"
@@ -97,30 +122,40 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
             )}
           </button>
           {open && (
-            <div role="menu" className="absolute right-0 top-[calc(100%+8px)] w-64 rounded-nav border border-line bg-surface p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.45)]">
+            <div id={panelId} className="absolute right-0 top-[calc(100%+8px)] w-64 rounded-nav border border-line bg-surface p-1.5 shadow-[0_8px_24px_rgb(0_0_0/0.45)]">
               {user.email && (
                 <p className="truncate px-3 pb-2 pt-1.5 text-xs text-subtle" title={user.email}>
                   {t('nav.signedInAs', { email: user.email })}
                 </p>
               )}
-              {links.map((l) => (
-                <MenuLink key={l.href} href={l.href} onClick={() => setOpen(false)} className="sm:hidden">
-                  {l.label}
-                </MenuLink>
-              ))}
-              {user.username && (
-                <MenuLink href={`/u/${user.username}`} onClick={() => setOpen(false)}>
-                  {t('nav.profile')}
-                </MenuLink>
-              )}
-              <MenuLink href="/settings" onClick={() => setOpen(false)}>
-                {t('nav.settings')}
-              </MenuLink>
-              <form action="/auth/signout" method="post">
-                <button type="submit" role="menuitem" className="flex h-11 w-full items-center rounded-control px-3 text-left text-sm text-muted hover:bg-surface-2 hover:text-text">
-                  {t('auth.signOut')}
-                </button>
-              </form>
+              <ul>
+                {links.map((l) => (
+                  <li key={l.href} className="sm:hidden">
+                    <MenuLink href={l.href} current={pathname === l.href || pathname.startsWith(`${l.href}/`)} onClick={() => setOpen(false)}>
+                      {l.label}
+                    </MenuLink>
+                  </li>
+                ))}
+                {user.username && (
+                  <li>
+                    <MenuLink href={`/u/${user.username}`} current={pathname === `/u/${user.username}`} onClick={() => setOpen(false)}>
+                      {t('nav.profile')}
+                    </MenuLink>
+                  </li>
+                )}
+                <li>
+                  <MenuLink href="/settings" current={pathname === '/settings'} onClick={() => setOpen(false)}>
+                    {t('nav.settings')}
+                  </MenuLink>
+                </li>
+                <li>
+                  <form action="/auth/signout" method="post">
+                    <button type="submit" className="flex h-11 w-full items-center rounded-control px-3 text-left text-sm text-muted hover:bg-surface-2 hover:text-text">
+                      {t('auth.signOut')}
+                    </button>
+                  </form>
+                </li>
+              </ul>
             </div>
           )}
         </div>
@@ -129,9 +164,14 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
   );
 }
 
-function MenuLink({ href, onClick, className, children }: { href: string; onClick: () => void; className?: string; children: React.ReactNode }) {
+function MenuLink({ href, current, onClick, children }: { href: string; current: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <Link href={href} role="menuitem" onClick={onClick} className={cx('flex h-11 items-center rounded-control px-3 text-sm text-text hover:bg-surface-2', className)}>
+    <Link
+      href={href}
+      aria-current={current ? 'page' : undefined}
+      onClick={onClick}
+      className={cx('flex h-11 items-center rounded-control px-3 text-sm hover:bg-surface-2', current ? 'bg-surface-2 text-text' : 'text-text')}
+    >
       {children}
     </Link>
   );
