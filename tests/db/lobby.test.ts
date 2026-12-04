@@ -52,7 +52,7 @@ describe.skipIf(!url)('lobi (A7)', () => {
       [ADULT_E, 'eka'],
     ])
       await db.query('update public.profiles set username = $2, verified = true where id = $1', [id, name]);
-    await db.query("update public.profiles set username = 'unv' where id = $1", [UNVERIFIED]);
+    // UNVERIFIED sengaja tanpa username: constraint profiles_username_needs_verified nolak username tanpa verifikasi.
   });
 
   afterAll(async () => {
