@@ -174,6 +174,7 @@
     "directions": {
       "title": "Two visual directions",
       "body": "Same tokens and components. Only the token values change. Premiere is the default for now; pick one and the other gets deleted.",
+      "pixel": "C · Midnight Pixel",
       "premiere": "A · Premiere",
       "premiereNote": "Dark and quiet, like the house lights just dimmed.",
       "boxoffice": "B · Box Office",
@@ -338,7 +339,8 @@
     "timeTravelerHourglass": "Time Traveler Hourglass",
     "animatorSketchbook": "Animator Sketchbook",
     "rosePetals": "Rose Petals",
-    "tornTicket": "Torn Ticket (Duo Set)"
+    "tornTicket": "Torn Ticket (Duo Set)",
+    "velvetCurtain": "Velvet Curtain"
   },
   "error": {
     "unauthorized": "Sign in to continue.",
@@ -509,7 +511,9 @@
     "linkLabel": "Invite link",
     "shareText": "Blend our Letterboxd with me on MovieBlend",
     "another": "Create another invite",
-    "privacyNote": "Nothing about your films is shown to them until they accept."
+    "privacyNote": "Nothing about your films is shown to them until they accept.",
+    "withTitle": "Blend with {name}",
+    "withLede": "Create your invite link, then send it to {name}. Nothing is shared until they accept."
   },
   "invite": {
     "metaTitle": "You're invited to Blend",
@@ -814,5 +818,146 @@
     "cta": "Make your own Blend",
     "how": "How it works",
     "privacy": "Only this card is public. Ratings and shelves stay between the two of them."
+  },
+  "wardrobe": {
+    "lede": "Dress your character. Everyone you blend with sees this look, and so does your public profile.",
+    "seeProfile": "See public profile",
+    "needsVerify": "Verify your Letterboxd username to get a public profile",
+    "tabs": {
+      "hair": "Hair & skin",
+      "outfit": "Outfit",
+      "accessory": "Accessories",
+      "aura": "Aura",
+      "pose": "Pose",
+      "backdrop": "Backdrop",
+      "pfp": "Profile picture",
+      "decoration": "Decoration"
+    },
+    "tabCount": "{owned} of {total} unlocked",
+    "intro": {
+      "hair": "Pick a hairstyle and a skin tone.",
+      "outfit": "The colored parts follow your taste color. Change it in Settings.",
+      "accessory": "Taste Unlocks earned from your own diary. One per spot: head, face, hands and so on.",
+      "aura": "A glow that floats around your character.",
+      "pose": "How your character stands on your profile.",
+      "backdrop": "The scene behind your character.",
+      "decoration": "A frame around your profile picture. It shows on your profile and on your invites."
+    },
+    "skinTitle": "Skin tone",
+    "skinTone": "Skin tone {n}",
+    "stageAlt": "Your character",
+    "stagePreviewAlt": "Your character trying on {name}",
+    "pfpAlt": "Your profile picture",
+    "previewing": "Trying on. Not yours yet.",
+    "backToMine": "Back to my look",
+    "clipLabel": "Try a move",
+    "clips": {
+      "idle": "Stand",
+      "walk": "Walk",
+      "wave": "Wave",
+      "sit": "Sit"
+    },
+    "wear": "Wear",
+    "wearing": "Wearing",
+    "takeOff": "Take off",
+    "none": "None",
+    "locked": "Locked",
+    "nowWearing": "Now wearing {name}",
+    "removed": "Taken off",
+    "tryingOn": "Trying on {name}",
+    "since": "Yours since {date}",
+    "starterNote": "Free for everyone",
+    "rarity": {
+      "common": "Common",
+      "rare": "Rare",
+      "epic": "Epic"
+    },
+    "source": {
+      "starter": "Starter",
+      "taste": "Taste Unlock",
+      "duo": "Duo Set",
+      "premium": "Premium"
+    },
+    "socket": {
+      "head": "Head",
+      "face": "Face",
+      "back": "Back",
+      "handL": "Left hand",
+      "handR": "Right hand",
+      "feet": "Feet"
+    },
+    "unlock": {
+      "genre": "Watch {count} {genre} films",
+      "rating4plus": "Rate {count} films 4★ or higher",
+      "decades": "Watch films from {count} different decades",
+      "week": "Watch {count} films within 7 days",
+      "duo": "Earned together: get a Blend of 75% or more with someone. Coming soon.",
+      "premium": "Premium item"
+    },
+    "progressLabel": "Progress toward {name}",
+    "progress": "{current} of {target}",
+    "remaining": "{count, plural, one {# more to go} other {# more to go}}",
+    "tasteHint": "It unlocks by itself once your diary gets there. New films count after your next import.",
+    "buy": "Buy",
+    "buyFor": "Buy for {price}",
+    "buying": "Opening checkout…",
+    "notOnSale": "Not on sale yet",
+    "emptyTab": "Nothing here yet.",
+    "showOff": "Like the new look? Show it to someone.",
+    "checkout": {
+      "checking": "Confirming your payment…",
+      "done": "Payment confirmed. Your item is in your wardrobe.",
+      "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
+      "again": "Check again",
+      "dismiss": "Dismiss"
+    },
+    "pfp": {
+      "title": "Profile picture",
+      "body": "Use a photo, or let your character be your face.",
+      "current": "Showing now: {kind}",
+      "kind": {
+        "upload": "your photo",
+        "headshot": "your character",
+        "auto": "your character (automatic)"
+      },
+      "fromCharacterHelp": "A pixel headshot of how you look right now.",
+      "upload": "Upload a photo",
+      "uploadHelp": "JPG, PNG or WebP, up to 5 MB.",
+      "tooLarge": "That photo is over 5 MB. Try a smaller one.",
+      "draftTitle": "Use this picture?",
+      "draftUpload": "We'll crop it to a square around the most interesting part.",
+      "draftHeadshot": "Made from your character as it looks right now.",
+      "draftAlt": "Preview of your new profile picture",
+      "use": "Use this picture",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "saved": "Profile picture updated",
+      "privacy": "Photos are resized on our server and their metadata, like location, is removed. Your profile picture is public."
+    }
+  },
+  "profile": {
+    "metaTitle": "{name} on MovieBlend",
+    "metaDescription": "{persona}. See their character and blend your Letterboxd diaries.",
+    "verified": "Verified Letterboxd",
+    "personaLabel": "Taste persona",
+    "blendWith": "Blend with {name}",
+    "blendPrivacy": "Neither of you sees the other's diary. The score appears only after {name} accepts.",
+    "shelfBody": "{name}'s top four, straight from their diary.",
+    "shelfPrivate": "{name} keeps their Film Shelf private.",
+    "shelfPrivateOwn": "Your Film Shelf is hidden from others. Change who can see it in Settings.",
+    "badgesBody": "Earned from their own diary. These can't be bought.",
+    "noBadges": "{name} hasn't unlocked any yet.",
+    "noBadgesOwn": "None yet. Keep logging films and they unlock by themselves.",
+    "closingTitle": "How well do you match with {name}?",
+    "closingBody": "One link, two diaries, one score. Plus four shelves of films to watch together.",
+    "ownTitle": "This is your public profile",
+    "ownBody": "Anyone with the link sees this page. Your ratings and diary stay private.",
+    "editLook": "Edit in Wardrobe",
+    "share": "Share profile",
+    "copyLink": "Copy profile link",
+    "shareTitle": "{name} on MovieBlend",
+    "shareText": "Blend your Letterboxd with me on MovieBlend",
+    "characterAlt": "{name}'s character",
+    "pfpAlt": "{name}'s profile picture"
   }
 }

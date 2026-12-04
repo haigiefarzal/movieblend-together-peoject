@@ -4,7 +4,7 @@ import { publicEnv } from '@/lib/env';
 import { userWatches } from '@/lib/items/grant.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { loadCatalog } from '@/lib/tmdb/details.server';
-import { sanitizeLoadout, topFour, type PublicLoadout, type PublicProfile } from './public';
+import { safeSignature, sanitizeLoadout, topFour, type PublicLoadout, type PublicProfile } from './public';
 
 export const pfpPrefix = () => `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/pfp/`;
 
@@ -19,7 +19,7 @@ export async function publicProfile(username: string): Promise<PublicProfile | n
   // Cocok persis (tanpa beda huruf besar/kecil): `_` di-escape biar bukan wildcard LIKE.
   const { data: rows, error } = await db
     .from('profiles')
-    .select('id, username, verified, loadout, privacy, is_adult')
+    .select('id, username, verified, signature_color, loadout, privacy, is_adult')
     .ilike('username', username.replace(/_/g, '\\_'))
     .eq('verified', true)
     .limit(2);
@@ -42,6 +42,7 @@ export async function publicProfile(username: string): Promise<PublicProfile | n
   return {
     username: profile.username,
     verified: profile.verified,
+    signatureColor: safeSignature(profile.signature_color),
     loadout: sanitizeLoadout(profile.loadout, pfpPrefix()),
     top4: profile.is_adult && (profile.privacy as { shelf?: string } | null)?.shelf === 'public' ? topFour(watches, catalog) : [],
     persona: personaOf({ watches }, catalog),

@@ -174,6 +174,7 @@
     "directions": {
       "title": "Dua arah visual",
       "body": "Token dan komponennya sama. Yang beda cuma nilai token. Premiere jadi default dulu; pilih satu, yang lain dihapus.",
+      "pixel": "C · Midnight Pixel",
       "premiere": "A · Premiere",
       "premiereNote": "Gelap dan tenang, kayak lampu studio baru diredupin.",
       "boxoffice": "B · Box Office",
@@ -338,7 +339,8 @@
     "timeTravelerHourglass": "Jam Pasir Penjelajah Waktu",
     "animatorSketchbook": "Buku Sketsa Animator",
     "rosePetals": "Kelopak Mawar",
-    "tornTicket": "Tiket Robek (Set Duo)"
+    "tornTicket": "Tiket Robek (Set Duo)",
+    "velvetCurtain": "Tirai Beludru"
   },
   "error": {
     "unauthorized": "Masuk dulu buat lanjut.",
@@ -509,7 +511,9 @@
     "linkLabel": "Link undangan",
     "shareText": "Yuk blend Letterboxd kita di MovieBlend",
     "another": "Bikin undangan lain",
-    "privacyNote": "Nggak ada data film kamu yang keliatan sampai dia setuju."
+    "privacyNote": "Nggak ada data film kamu yang keliatan sampai dia setuju.",
+    "withTitle": "Blend sama {name}",
+    "withLede": "Bikin link undangan, terus kirim ke {name}. Nggak ada yang dibagi sebelum dia setuju."
   },
   "invite": {
     "metaTitle": "Kamu diajak Blend",
@@ -814,5 +818,146 @@
     "cta": "Bikin Blend kamu sendiri",
     "how": "Cara kerjanya",
     "privacy": "Cuma kartu ini yang publik. Nilai dan rak tetap di antara mereka berdua."
+  },
+  "wardrobe": {
+    "lede": "Dandanin karakter kamu. Semua yang nge-blend sama kamu lihat tampilan ini, begitu juga profil publikmu.",
+    "seeProfile": "Lihat profil publik",
+    "needsVerify": "Verifikasi username Letterboxd biar punya profil publik",
+    "tabs": {
+      "hair": "Rambut & kulit",
+      "outfit": "Outfit",
+      "accessory": "Aksesori",
+      "aura": "Aura",
+      "pose": "Pose",
+      "backdrop": "Latar",
+      "pfp": "Foto profil",
+      "decoration": "Dekorasi"
+    },
+    "tabCount": "{owned} dari {total} kebuka",
+    "intro": {
+      "hair": "Pilih gaya rambut dan warna kulit.",
+      "outfit": "Bagian yang berwarna ngikutin warna selera kamu. Ganti di Pengaturan.",
+      "accessory": "Item Selera yang didapet dari diary kamu sendiri. Satu per tempat: kepala, muka, tangan, dan lainnya.",
+      "aura": "Cahaya yang melayang di sekitar karakter kamu.",
+      "pose": "Gaya berdiri karakter kamu di profil.",
+      "backdrop": "Pemandangan di belakang karakter kamu.",
+      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu."
+    },
+    "skinTitle": "Warna kulit",
+    "skinTone": "Warna kulit {n}",
+    "stageAlt": "Karakter kamu",
+    "stagePreviewAlt": "Karakter kamu lagi nyobain {name}",
+    "pfpAlt": "Foto profil kamu",
+    "previewing": "Lagi dicoba. Belum punya kamu.",
+    "backToMine": "Balik ke tampilanku",
+    "clipLabel": "Coba gerakan",
+    "clips": {
+      "idle": "Berdiri",
+      "walk": "Jalan",
+      "wave": "Lambai",
+      "sit": "Duduk"
+    },
+    "wear": "Pakai",
+    "wearing": "Dipakai",
+    "takeOff": "Lepas",
+    "none": "Kosong",
+    "locked": "Kekunci",
+    "nowWearing": "Sekarang pakai {name}",
+    "removed": "Dilepas",
+    "tryingOn": "Nyobain {name}",
+    "since": "Punya kamu sejak {date}",
+    "starterNote": "Gratis buat semua",
+    "rarity": {
+      "common": "Biasa",
+      "rare": "Langka",
+      "epic": "Epik"
+    },
+    "source": {
+      "starter": "Starter",
+      "taste": "Item Selera",
+      "duo": "Set Duo",
+      "premium": "Premium"
+    },
+    "socket": {
+      "head": "Kepala",
+      "face": "Muka",
+      "back": "Punggung",
+      "handL": "Tangan kiri",
+      "handR": "Tangan kanan",
+      "feet": "Kaki"
+    },
+    "unlock": {
+      "genre": "Tonton {count} film {genre}",
+      "rating4plus": "Kasih {count} film bintang 4★ atau lebih",
+      "decades": "Tonton film dari {count} dekade berbeda",
+      "week": "Tonton {count} film dalam 7 hari",
+      "duo": "Didapet berdua: dapetin Blend 75% atau lebih sama seseorang. Segera hadir.",
+      "premium": "Item premium"
+    },
+    "progressLabel": "Progres menuju {name}",
+    "progress": "{current} dari {target}",
+    "remaining": "{count, plural, other {tinggal # lagi}}",
+    "tasteHint": "Kebuka sendiri begitu diary kamu nyampe. Film baru dihitung setelah import berikutnya.",
+    "buy": "Beli",
+    "buyFor": "Beli {price}",
+    "buying": "Buka halaman bayar…",
+    "notOnSale": "Belum dijual",
+    "emptyTab": "Belum ada isinya.",
+    "showOff": "Suka tampilan barunya? Pamerin ke seseorang.",
+    "checkout": {
+      "checking": "Lagi mastiin pembayaran kamu…",
+      "done": "Pembayaran masuk. Itemnya udah ada di Ruang Ganti.",
+      "slow": "Pembayaran kamu masih diproses. Itemnya muncul di sini begitu dikonfirmasi.",
+      "again": "Cek lagi",
+      "dismiss": "Tutup"
+    },
+    "pfp": {
+      "title": "Foto profil",
+      "body": "Pakai foto, atau jadiin karakter kamu sebagai muka kamu.",
+      "current": "Yang tampil sekarang: {kind}",
+      "kind": {
+        "upload": "foto kamu",
+        "headshot": "karakter kamu",
+        "auto": "karakter kamu (otomatis)"
+      },
+      "fromCharacterHelp": "Headshot pixel dari tampilan kamu sekarang.",
+      "upload": "Upload foto",
+      "uploadHelp": "JPG, PNG, atau WebP, maksimal 5 MB.",
+      "tooLarge": "Fotonya lebih dari 5 MB. Coba yang lebih kecil.",
+      "draftTitle": "Pakai gambar ini?",
+      "draftUpload": "Kami crop jadi persegi di bagian yang paling menarik.",
+      "draftHeadshot": "Dibikin dari karakter kamu yang sekarang.",
+      "draftAlt": "Preview foto profil baru kamu",
+      "use": "Pakai gambar ini",
+      "cancel": "Batal",
+      "saving": "Nyimpen…",
+      "saved": "Foto profil diganti",
+      "privacy": "Foto diperkecil di server kami dan metadatanya (misalnya lokasi) dibuang. Foto profil kamu publik."
+    }
+  },
+  "profile": {
+    "metaTitle": "{name} di MovieBlend",
+    "metaDescription": "{persona}. Lihat karakternya dan blend diary Letterboxd kalian.",
+    "verified": "Letterboxd terverifikasi",
+    "personaLabel": "Persona selera",
+    "blendWith": "Blend sama {name}",
+    "blendPrivacy": "Kalian nggak lihat diary satu sama lain. Skornya baru muncul setelah {name} setuju.",
+    "shelfBody": "Empat film teratas {name}, langsung dari diary-nya.",
+    "shelfPrivate": "{name} nyimpen Rak Film-nya buat diri sendiri.",
+    "shelfPrivateOwn": "Rak Film kamu disembunyiin dari orang lain. Atur siapa yang boleh lihat di Pengaturan.",
+    "badgesBody": "Didapet dari diary sendiri. Yang ini nggak bisa dibeli.",
+    "noBadges": "{name} belum buka satu pun.",
+    "noBadgesOwn": "Belum ada. Terus catat film, nanti kebuka sendiri.",
+    "closingTitle": "Seberapa cocok kamu sama {name}?",
+    "closingBody": "Satu link, dua diary, satu skor. Plus empat rak film buat ditonton bareng.",
+    "ownTitle": "Ini profil publik kamu",
+    "ownBody": "Siapa pun yang punya link bisa lihat halaman ini. Rating dan diary kamu tetap privat.",
+    "editLook": "Ubah di Ruang Ganti",
+    "share": "Bagikan profil",
+    "copyLink": "Salin link profil",
+    "shareTitle": "{name} di MovieBlend",
+    "shareText": "Blend Letterboxd kita di MovieBlend yuk",
+    "characterAlt": "Karakter {name}",
+    "pfpAlt": "Foto profil {name}"
   }
 }

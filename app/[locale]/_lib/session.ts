@@ -1,4 +1,6 @@
 import 'server-only';
+import { cookies } from 'next/headers';
+import { unstable_rethrow } from 'next/navigation';
 import { cache } from 'react';
 import { redirect } from '@/i18n/navigation';
 import { ownProfile } from '@/lib/profile/me.server';
@@ -9,11 +11,16 @@ import { createClient } from '@/lib/supabase/server';
  * `cache` = sekali per request walau dipanggil layout + halaman.
  */
 export const getSessionUser = cache(async () => {
+  // Baca cookie DULUAN, di luar try. Ini sinyal ke Next bahwa halaman ini per request (dinamis). Kalau sinyalnya ikut
+  // ketangkep catch, Next ngira halamannya statis: versi "belum login" (redirect ke login) kebakar ke HTML build dan
+  // dikirim ke semua orang, termasuk yang udah login.
+  await cookies();
   try {
     const supabase = await createClient();
     const { data } = await supabase.auth.getUser();
     return data.user ?? null;
-  } catch {
+  } catch (e) {
+    unstable_rethrow(e);
     // Tanpa env Supabase (dev UI) → anggap belum login.
     return null;
   }

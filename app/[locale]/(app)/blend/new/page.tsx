@@ -15,18 +15,28 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
  * Ajak Blend (Orang B tiruan/haigie). Dikunci kalau belum ada film: yang diundang bakal kena `inviter_needs_letterboxd`
  * kalau pengundangnya kosong, jadi mendingan dicegah dari sini.
  */
-export default async function NewBlendPage({ params }: { params: Promise<{ locale: string }> }) {
+export default async function NewBlendPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const user = await requireUser(locale, `/${locale}/blend/new`);
+  const sp = await searchParams;
+  // Dari tombol "Blend with me" di profil publik: cuma buat judul (undangan tetap link yang dikirim sendiri).
+  const withName = typeof sp.with === 'string' && /^[A-Za-z0-9_]{1,30}$/.test(sp.with) ? sp.with : null;
+  const path = withName ? `/${locale}/blend/new?with=${withName}` : `/${locale}/blend/new`;
+  const user = await requireUser(locale, path);
   const [me, t] = await Promise.all([getOwnProfile(user.id), getTranslations()]);
   const ready = (me?.films ?? 0) > 0;
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-8">
       <header>
-        <h1 className="font-display text-display-md text-balance">{t('blendNew.title')}</h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">{t('blendNew.lede')}</p>
+        <h1 className="font-display text-display-md text-balance">{withName ? t('blendNew.withTitle', { name: `@${withName}` }) : t('blendNew.title')}</h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted">{withName ? t('blendNew.withLede', { name: `@${withName}` }) : t('blendNew.lede')}</p>
       </header>
       {ready ? (
         <InviteCreator turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined} />
@@ -37,7 +47,7 @@ export default async function NewBlendPage({ params }: { params: Promise<{ local
             <h2 className="text-base font-medium">{t('blendNew.lockedTitle')}</h2>
             <p className="mt-1 text-sm text-muted">{t('blendNew.lockedBody')}</p>
           </div>
-          <Link href={`/start?next=${encodeURIComponent(`/${locale}/blend/new`)}`} className={buttonClass('primary')}>
+          <Link href={`/start?next=${encodeURIComponent(path)}`} className={buttonClass('primary')}>
             <ButtonLabel chevron>{t('blendNew.lockedCta')}</ButtonLabel>
           </Link>
         </section>

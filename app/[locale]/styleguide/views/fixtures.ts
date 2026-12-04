@@ -2,6 +2,7 @@ import type { BlendPageData } from '@/app/[locale]/_lib/blend.server';
 import type { BlendListItem } from '@/lib/blend/list.server';
 import type { Rec, SharedWatch, Shelves } from '@/lib/types';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
+import { toWardrobeItems, type RawWardrobeItem } from '@/components/identity/wardrobe';
 
 /**
  * Data contoh buat /styleguide/views (QA visual tanpa Supabase). Semua nama & angka karangan; nggak ada data orang asli.
@@ -183,3 +184,84 @@ export const blendShelves: Shelves = {
 };
 
 export const emptyShelves: Shelves = { watchTogether: [], oneHasSeen: [], comingSoon: [], seenTogether: [] };
+
+// ---------- Ruang Ganti + profil publik (B5/B6) ----------
+
+type SeedRow = [slug: string, kind: string, rarity: string, source: string, extra?: { socket?: string; unlock?: [string, number]; frame?: boolean; premium?: boolean }];
+/** Sama dengan supabase/migrations/20261209000001_items_seed.sql (+ satu item premium contoh buat B6). */
+const SEED: SeedRow[] = [
+  ['default', 'hair', 'common', 'starter'], ['bob', 'hair', 'common', 'starter'], ['curly', 'hair', 'common', 'starter'],
+  ['buzz', 'hair', 'common', 'starter'], ['long', 'hair', 'common', 'starter'], ['bun', 'hair', 'common', 'starter'],
+  ['default-outfit', 'outfit', 'common', 'starter'], ['hoodie', 'outfit', 'common', 'starter'], ['cardigan', 'outfit', 'common', 'starter'],
+  ['denim-jacket', 'outfit', 'common', 'starter'], ['turtleneck', 'outfit', 'common', 'starter'], ['overalls', 'outfit', 'common', 'starter'],
+  ['idle', 'pose', 'common', 'starter'], ['thinker', 'pose', 'common', 'starter'], ['popcorn-hold', 'pose', 'common', 'starter'],
+  ['cinema-seats', 'backdrop', 'common', 'starter'], ['drive-in', 'backdrop', 'common', 'starter'],
+  ['neon-marquee', 'backdrop', 'common', 'starter'], ['rooftop-screen', 'backdrop', 'common', 'starter'],
+  ['film-strip', 'decoration', 'common', 'starter', { frame: true }], ['popcorn-spill', 'decoration', 'common', 'starter', { frame: true }],
+  ['marquee-lights', 'decoration', 'common', 'starter', { frame: true }], ['projector-glow', 'decoration', 'common', 'starter', { frame: true }],
+  ['horror-gremlin-hoodie', 'outfit', 'rare', 'taste', { unlock: ['genre:27:watched', 50] }],
+  ['critic-eye-glasses', 'accessory', 'rare', 'taste', { socket: 'face', unlock: ['rating4plus:count', 100] }],
+  ['marathoner-eyes', 'accessory', 'epic', 'taste', { socket: 'face', unlock: ['week:watched:max', 10] }],
+  ['time-traveler-hourglass', 'accessory', 'rare', 'taste', { socket: 'handR', unlock: ['decades:distinct', 5] }],
+  ['animator-sketchbook', 'accessory', 'rare', 'taste', { socket: 'handL', unlock: ['genre:16:watched', 30] }],
+  ['rose-petals', 'aura', 'rare', 'taste', { unlock: ['genre:10749:watched', 30] }],
+  ['torn-ticket', 'decoration', 'epic', 'duo', { frame: true }],
+  ['velvet-curtain', 'decoration', 'epic', 'premium', { premium: true }],
+];
+
+const itemId = (i: number) => `00000000-0000-4000-9000-${String(i + 1).padStart(12, '0')}`;
+
+/** Katalog contoh: `owned` = slug item selera/duo/premium yang udah dimiliki, `progress` = [sekarang] per slug. */
+export function wardrobeRaw(owned: readonly string[], progress: Record<string, number>): RawWardrobeItem[] {
+  return SEED.map(([slug, kind, rarity, source, extra = {}], i) => {
+    const has = source === 'starter' || owned.includes(slug);
+    const target = extra.unlock?.[1];
+    const current = progress[slug] ?? 0;
+    return {
+      id: itemId(i),
+      slug,
+      kind,
+      rarity,
+      source: source === 'premium' ? 'shop' : source,
+      premium: Boolean(extra.premium),
+      frame2d: extra.frame ? { animated: `/items/frames/${slug}.webp`, still: `/items/frames/${slug}-still.webp` } : null,
+      rig2d: { socket: extra.socket ?? kind, value: slug },
+      unlock: extra.unlock ? { rule: extra.unlock[0], target: extra.unlock[1] } : null,
+      owned: has,
+      acquiredAt: has && source !== 'starter' ? iso(-12) : null,
+      progress: target ? { current: has ? Math.max(current, target) : current, target, remaining: has ? 0 : Math.max(0, target - current) } : null,
+    };
+  });
+}
+
+export const wardrobeLoadout: PublicLoadout = {
+  ...loadoutA,
+  decoration: 'film-strip',
+  equipped: { face: 'critic-eye-glasses', aura: 'rose-petals' },
+};
+
+export const wardrobeItems = toWardrobeItems(
+  wardrobeRaw(['critic-eye-glasses', 'rose-petals'], { 'horror-gremlin-hoodie': 38, 'marathoner-eyes': 6, 'time-traveler-hourglass': 4, 'animator-sketchbook': 9 }),
+  [{ sku: 'velvet-curtain', itemId: itemId(SEED.findIndex((s) => s[0] === 'velvet-curtain')), priceCents: 299, currency: 'USD' }],
+);
+
+export const wardrobeItemsNew = toWardrobeItems(wardrobeRaw([], {}));
+
+export const profileFixture = {
+  username: 'popcornpilot',
+  verified: true,
+  signatureColor: '#ED7524',
+  loadout: { ...wardrobeLoadout, pose: 'popcorn-hold' },
+  persona: 'ghibliGuardian' as const,
+  top4: [
+    { tmdbId: 9001, title: 'Lanterns Over the Harbor', year: 2023, letterboxdTitle: 'Lanterns Over the Harbor', posterPath: '/mb-fixture-9001.jpg' },
+    { tmdbId: 9002, title: 'The Quiet Projectionist', year: 2021, letterboxdTitle: 'The Quiet Projectionist', posterPath: '/mb-fixture-9002.jpg' },
+    { tmdbId: 9003, title: 'Kites for the Lighthouse', year: 2022, letterboxdTitle: 'Kites for the Lighthouse', posterPath: '/mb-fixture-9003.jpg' },
+    { tmdbId: 9004, title: 'Afterglow Motel', year: 2019, letterboxdTitle: 'Afterglow Motel', posterPath: '/mb-fixture-9004.jpg' },
+  ],
+};
+
+export const profileBadges = [
+  { slug: 'critic-eye-glasses', rarity: 'rare' as const, source: 'taste' as const },
+  { slug: 'rose-petals', rarity: 'rare' as const, source: 'taste' as const },
+];
