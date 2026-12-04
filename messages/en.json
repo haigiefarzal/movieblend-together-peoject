@@ -64,11 +64,10 @@
       "horror": "Candlelight, velvet sofas, and portraits that might be watching.",
       "animation": "Easels, paint jars, and cushions in every color."
     },
-    "roomOnline": "{online} of {capacity} here",
+    "roomOnline": "{online, plural, =0 {Nobody here yet} other {# here now}}",
     "pickRoom": "Pick a room",
-    "pickRoomLede": "Each room fits 30 people. When one fills up, we open another copy of it.",
+    "pickRoomLede": "Each room fits {capacity} people. When one fills up, we open another copy of it.",
     "enterRoom": "Enter {room}",
-    "full": "Full right now",
     "switchRoom": "Change room",
     "leave": "Leave the Lobby",
     "status": {

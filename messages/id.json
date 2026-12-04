@@ -64,11 +64,10 @@
       "horror": "Cahaya lilin, sofa beludru, dan lukisan yang kayaknya ngelihatin.",
       "animation": "Kuda-kuda lukis, toples cat, dan bantal duduk warna-warni."
     },
-    "roomOnline": "{online} dari {capacity} orang",
+    "roomOnline": "{online, plural, =0 {Belum ada orang} other {# orang di sini}}",
     "pickRoom": "Pilih ruang",
-    "pickRoomLede": "Tiap ruang muat 30 orang. Kalau penuh, kami buka salinan ruang yang sama.",
+    "pickRoomLede": "Tiap ruang muat {capacity} orang. Kalau penuh, kami buka salinan ruang yang sama.",
     "enterRoom": "Masuk {room}",
-    "full": "Lagi penuh",
     "switchRoom": "Ganti ruang",
     "leave": "Keluar dari Lobi",
     "status": {

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useId, useMemo, useRef } from 'react';
 import type { LobbyWorld } from '@/lib/lobby/client/engine';
 import { toScreen } from '@/lib/lobby/client/iso';
 import type { PositionPayload } from '@/lib/lobby/client/presence';
+import { browserHost, FrameLoop } from '@/lib/lobby/client/loop';
 import { animatedWalls, buildScene, drawFrame, IDLE_TICK_MS, pick, SpriteCache, type Scene } from '@/lib/lobby/client/render';
 
 /**
@@ -11,7 +12,8 @@ import { animatedWalls, buildScene, drawFrame, IDLE_TICK_MS, pick, SpriteCache, 
  * - Zoom bilangan bulat (min 2×: avatar ±52 × 64 px CSS = target sentuh), kamera ngikut avatar sendiri kalau ruangan
  *   lebih gede dari layar (HP), geser pakai drag.
  * - Loop cuma jalan kalau ada yang gerak / emote / animasi santai; reduced motion = gambar ulang cuma pas berubah.
- *   Berhenti kalau tab disembunyiin atau panggung di luar layar.
+ *   Berhenti kalau tab disembunyiin atau panggung di luar layar. Paling banyak satu frame yang nunggu: `wake()` dari
+ *   dalam `frame()` (dunia berubah pas `tick`) cuma nandain "gambar ulang", nggak ngantri frame baru.
  * - Kanvas `aria-hidden`; pembungkusnya fokus-able (`role="application"`): panah = jalan satu tile, instruksinya dibacain.
  *   Semua aksi orang juga ada di daftar "Orang di sini" (tanpa kanvas).
  */
@@ -57,12 +59,9 @@ export function LobbyStage({
     if (!ctx) return;
     const sc = (scene.current = buildScene(world.map));
     const st = state.current;
-    let raf = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    let last = performance.now();
     let drawnVersion = -1;
-    let visible = true;
     let lastDraw = 0;
+    let onScreen = true;
 
     const targetCamera = () => {
       const viewW = st.cssW / st.zoom;
@@ -71,21 +70,6 @@ export function LobbyStage({
       const fit = (size: number, view: number, focus: number) =>
         size <= view ? -(view - size) / 2 : Math.min(size - view, Math.max(0, focus - view / 2));
       return { x: fit(sc.width, viewW, me.x), y: fit(sc.height, viewH, me.y - 16) };
-    };
-
-    const resize = () => {
-      const r = wrap.getBoundingClientRect();
-      st.cssW = Math.max(1, r.width);
-      st.cssH = Math.max(1, r.height);
-      st.dpr = Math.min(3, window.devicePixelRatio || 1);
-      st.zoom = Math.max(2, Math.min(4, Math.floor(Math.min(st.cssW / sc.width, st.cssH / sc.height))));
-      canvas.width = Math.round(st.cssW * st.dpr);
-      canvas.height = Math.round(st.cssH * st.dpr);
-      canvas.style.width = `${st.cssW}px`;
-      canvas.style.height = `${st.cssH}px`;
-      if (!st.manual) Object.assign(st, targetCamera());
-      drawnVersion = -1;
-      st.wake();
     };
 
     const draw = (now: number) => {
@@ -97,12 +81,10 @@ export function LobbyStage({
       drawFrame(ctx, sc, world, { now, reduced, selected: selectedRef.current, sprites });
       drawnVersion = world.version;
       lastDraw = now;
+      loop.dirty = false;
     };
 
-    const frame = (now: number) => {
-      raf = 0;
-      const dt = Math.min(0.1, (now - last) / 1000);
-      last = now;
+    const loop = new FrameLoop(browserHost, IDLE_TICK_MS, (now, dt) => {
       const { arrived, busy } = world.tick(dt, now, reduced);
       if (arrived) arrive(arrived);
       let cameraMoving = false;
@@ -118,44 +100,44 @@ export function LobbyStage({
         }
       }
       const ambient = !reduced && (animatedWalls(world.map.theme) || world.avatars.size > 0);
-      if (drawnVersion !== world.version || busy || cameraMoving || (ambient && now - lastDraw >= IDLE_TICK_MS)) draw(now);
-      if (!visible) return;
-      if (busy || cameraMoving) raf = requestAnimationFrame(frame);
-      else if (ambient) timer = setTimeout(() => ((timer = null), (raf = requestAnimationFrame(frame))), IDLE_TICK_MS);
+      if (loop.dirty || drawnVersion !== world.version || busy || cameraMoving || (ambient && now - lastDraw >= IDLE_TICK_MS)) draw(now);
+      return busy || cameraMoving ? 'busy' : ambient ? 'idle' : 'stop';
+    });
+    st.wake = () => loop.wake();
+
+    const resize = () => {
+      const r = wrap.getBoundingClientRect();
+      st.cssW = Math.max(1, r.width);
+      st.cssH = Math.max(1, r.height);
+      st.dpr = Math.min(3, window.devicePixelRatio || 1);
+      st.zoom = Math.max(2, Math.min(4, Math.floor(Math.min(st.cssW / sc.width, st.cssH / sc.height))));
+      canvas.width = Math.round(st.cssW * st.dpr);
+      canvas.height = Math.round(st.cssH * st.dpr);
+      canvas.style.width = `${st.cssW}px`;
+      canvas.style.height = `${st.cssH}px`;
+      if (!st.manual) Object.assign(st, targetCamera());
+      loop.wake();
     };
 
-    st.wake = () => {
-      if (!visible || raf) return;
-      if (timer) {
-        clearTimeout(timer);
-        timer = null;
-      }
-      last = performance.now();
-      raf = requestAnimationFrame(frame);
-    };
-
+    const syncVisible = () => loop.setVisible(onScreen && document.visibilityState === 'visible');
     const ro = new ResizeObserver(resize);
     ro.observe(wrap);
     const io = new IntersectionObserver(([e]) => {
-      visible = Boolean(e?.isIntersecting) && document.visibilityState === 'visible';
-      if (visible) st.wake();
+      onScreen = Boolean(e?.isIntersecting);
+      syncVisible();
     });
     io.observe(wrap);
-    const onVis = () => {
-      visible = document.visibilityState === 'visible';
-      if (visible) st.wake();
-    };
-    document.addEventListener('visibilitychange', onVis);
-    const unsub = world.subscribe(() => st.wake());
+    document.addEventListener('visibilitychange', syncVisible);
+    const unsub = world.subscribe(() => loop.wake());
     resize();
 
     return () => {
       unsub();
       ro.disconnect();
       io.disconnect();
-      document.removeEventListener('visibilitychange', onVis);
-      if (raf) cancelAnimationFrame(raf);
-      if (timer) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', syncVisible);
+      loop.stop();
+      st.wake = () => {};
       sprites.prune(new Set());
     };
   }, [world, reduced, sprites]);
@@ -245,7 +227,7 @@ export function LobbyStage({
           onWalk(dest);
         }
       }}
-      className={`relative touch-none select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-text focus-visible:ring-inset ${className ?? ''}`}
+      className={`relative touch-pinch-zoom select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-text focus-visible:ring-inset ${className ?? ''}`}
     >
       <canvas ref={canvasRef} aria-hidden className="absolute inset-0 block [image-rendering:pixelated]" />
       <p id={helpId} className="sr-only">

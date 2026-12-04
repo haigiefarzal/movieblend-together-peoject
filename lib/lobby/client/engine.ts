@@ -18,12 +18,17 @@ import type { RosterEntry } from './types';
 
 /**
  * Dunia satu ruang Lobi (B7, Orang B tiruan/haigie). Tanpa DOM, jadi bisa dites. Aturan kontrak A7 dijaga di sini:
- * - Yang digambar cuma anggota roster server **yang juga hadir di presence** (atau diri sendiri). Presence/posisi dari
- *   userId di luar roster = minta roster baru, nggak pernah dibikinin avatar.
+ * - Yang digambar cuma anggota roster server **yang juga hadir di presence** (atau diri sendiri). Presence dari userId di
+ *   luar roster = minta roster baru (sekali: kalau roster berikutnya tetap nggak bawa dia, id itu didiemin
+ *   `GHOST_MS`), nggak pernah dibikinin avatar. Broadcast posisi nggak pernah bikin ambil roster (pengirimnya bebas nulis
+ *   `userId` apa aja), jadi satu orang iseng nggak bisa bikin semua client nembak API terus-terusan.
  * - Payload posisi cuma dibaca x/y/facing (dijepit ke peta), emote cuma dari daftar resmi, teks payload nggak dipakai.
  */
 /** Seed titik muncul dari userId (tiap orang muncul di tempat beda, tapi stabil). */
 export const seedOf = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** Berapa lama userId yang nggak ada di roster terbaru didiemin (nggak bikin ambil roster lagi). */
+export const GHOST_MS = 60_000;
 
 export class LobbyWorld {
   readonly map: RoomMap;
@@ -34,6 +39,8 @@ export class LobbyWorld {
   private present = new Set<string>();
   /** Posisi terakhir dari jaringan buat yang belum ada di roster (dipakai begitu roster nyusul). */
   private waiting = new Map<string, PositionPayload>();
+  /** userId hadir yang nggak ada di roster terakhir → waktu (ms) sampai boleh bikin ambil roster lagi. */
+  private ghosts = new Map<string, number>();
   /** Naik tiap ada perubahan yang kelihatan (renderer pakai ini buat tahu kapan gambar ulang). */
   version = 0;
   /** Naik cuma kalau siapa-yang-kelihatan berubah (daftar "Orang di sini"). */
@@ -69,9 +76,12 @@ export class LobbyWorld {
   }
 
   /** Roster baru dari server. Balik `true` kalau ada yang berubah. */
-  setRoster(entries: readonly RosterEntry[]): boolean {
+  setRoster(entries: readonly RosterEntry[], now = Date.now()): boolean {
     this.members.clear();
     for (const e of entries) this.members.set(e.userId, e);
+    for (const [id, until] of this.ghosts) if (until <= now || this.members.has(id)) this.ghosts.delete(id);
+    // Hadir tapi tetap nggak ada di roster yang baru diambil: bukan anggota instance ini, jangan dicari terus.
+    for (const id of this.present) if (!this.members.has(id) && !this.ghosts.has(id)) this.ghosts.set(id, now + GHOST_MS);
     let changed = false;
     for (const id of [...this.avatars.keys()]) {
       if (id !== this.self && (!this.members.has(id) || !this.present.has(id))) {
@@ -98,7 +108,7 @@ export class LobbyWorld {
    * Presence sync (userId → payload mentah). Balik `true` kalau ada userId yang belum dikenal roster (pemanggil ambil
    * roster lagi, dibatasi).
    */
-  syncPresence(present: ReadonlyMap<string, unknown>): boolean {
+  syncPresence(present: ReadonlyMap<string, unknown>, now = Date.now()): boolean {
     let unknown = false;
     const next = new Set<string>();
     for (const [id, raw] of present) {
@@ -106,8 +116,8 @@ export class LobbyWorld {
       next.add(id);
       const p = sanitizePosition(raw, this.map);
       if (!this.members.has(id)) {
-        unknown = true;
-        if (p) this.waiting.set(id, p);
+        if (!((this.ghosts.get(id) ?? 0) > now)) unknown = true;
+        if (p && this.waiting.size < 64) this.waiting.set(id, p);
         continue;
       }
       const a = this.avatars.get(id);
@@ -126,7 +136,10 @@ export class LobbyWorld {
     return unknown;
   }
 
-  /** Broadcast posisi dari orang lain. Balik `true` kalau pengirim belum dikenal roster. */
+  /**
+   * Broadcast posisi dari orang lain. Balik `true` kalau ada avatar yang gerak. `userId` di payload ditulis client
+   * pengirim (nggak bisa dicek), jadi id yang belum dikenal cuma disimpen posisinya: nggak pernah bikin ambil roster.
+   */
   applyMove(raw: unknown): boolean {
     if (!raw || typeof raw !== 'object') return false;
     const id = (raw as { userId?: unknown }).userId;
@@ -135,13 +148,13 @@ export class LobbyWorld {
     if (!p) return false;
     if (!this.members.has(id) || !this.present.has(id)) {
       // Belum ada di roster / presence: simpan posisinya, gambar nanti kalau server bilang dia emang di sini.
-      if (this.waiting.size < 64) this.waiting.set(id, p);
-      return !this.members.has(id);
+      if ((this.members.has(id) || this.present.has(id)) && this.waiting.size < 64) this.waiting.set(id, p);
+      return false;
     }
     const a = this.avatars.get(id);
     this.avatars.set(id, a ? retarget(a, p, this.map) : avatarAt(id, p.x, p.y, p.facing));
     this.bump();
-    return false;
+    return true;
   }
 
   /** Event `emote` dari server (sysTopic). */

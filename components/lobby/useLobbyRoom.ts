@@ -8,8 +8,13 @@ import type { LobbySession, LobbyTransport, RoomLink } from '@/lib/lobby/client/
 export type RoomStatus = 'joining' | 'connecting' | 'connected' | 'reconnecting';
 
 
-/** Batas ambil roster ulang (presence/posisi dari userId yang belum dikenal). */
+/**
+ * Jeda ambil roster ulang (presence dari userId yang belum dikenal). Kalau roster baru nggak nambah siapa-siapa, jedanya
+ * dobel sampai `ROSTER_MAX_MS` (presence palsu nggak bisa bikin client nembak API terus); balik ke awal begitu ada yang
+ * beneran masuk.
+ */
 const ROSTER_MIN_MS = 2000;
+const ROSTER_MAX_MS = 60_000;
 
 /**
  * Satu ruang Lobi (B7, Orang B tiruan/haigie): masuk → roster → Realtime → heartbeat. `session_expired` = masuk lagi
@@ -44,6 +49,7 @@ export function useLobbyRoom({
     let alive = true;
     let heartbeat: ReturnType<typeof setInterval> | null = null;
     let rosterAt = 0;
+    let rosterGap = ROSTER_MIN_MS;
     let rosterTimer: ReturnType<typeof setTimeout> | null = null;
     const q = sendQueue.current;
 
@@ -57,12 +63,17 @@ export function useLobbyRoom({
       const loadRoster = async () => {
         rosterAt = Date.now();
         const r = await transport.roster();
-        if (alive && r.ok) w.setRoster(r.data.members);
-        else if (alive && !r.ok && r.code === 'session_expired') again();
+        if (!alive) return;
+        if (r.ok) {
+          const before = w.membersVersion;
+          w.setRoster(r.data.members);
+          rosterGap = w.membersVersion !== before ? ROSTER_MIN_MS : Math.min(rosterGap * 2, ROSTER_MAX_MS);
+        } else if (r.code === 'session_expired') again();
+        else rosterGap = Math.min(rosterGap * 2, ROSTER_MAX_MS);
       };
       const refreshRoster = () => {
         if (rosterTimer) return;
-        const wait = Math.max(0, rosterAt + ROSTER_MIN_MS - Date.now());
+        const wait = Math.max(0, rosterAt + rosterGap - Date.now());
         rosterTimer = setTimeout(() => {
           rosterTimer = null;
           void loadRoster();
@@ -76,7 +87,7 @@ export function useLobbyRoom({
           if (w.syncPresence(present)) refreshRoster();
         },
         onMove: (raw) => {
-          if (w.applyMove(raw)) refreshRoster();
+          w.applyMove(raw);
         },
         onEmote: (raw) => {
           w.applyEmote(raw, performance.now());

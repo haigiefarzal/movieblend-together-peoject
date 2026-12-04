@@ -34,21 +34,25 @@ export function RoomThumb({ roomId, className }: { roomId: string; className?: s
   return <canvas ref={ref} aria-hidden className={cx('block aspect-[432/296] w-full [image-rendering:pixelated]', className)} />;
 }
 
-/** Pilih ruang (B7): 4 kartu dengan cuplikan, jumlah orang, dan tombol masuk. Penuh = tombol mati + keterangan. */
+/**
+ * Pilih ruang (B7): 4 kartu dengan cuplikan, jumlah orang, dan tombol masuk. `online` = semua salinan ruang itu,
+ * `capacity` = per salinan (server buka salinan baru kalau satu penuh), jadi tombol masuk selalu ada; kalau semua
+ * salinan penuh, server balikin `room_full` dan pesannya tampil di atas daftar.
+ */
 export function RoomPicker({ rooms, onEnter }: { rooms: LobbyRoom[]; onEnter: (roomId: string) => void }) {
   const t = useTranslations('lobby');
+  const capacity = Math.max(0, ...rooms.map((r) => r.capacity));
   return (
     <section aria-labelledby="lobby-rooms" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1.5">
         <h2 id="lobby-rooms" tabIndex={-1} className="font-display text-display-sm outline-none">
           {t('pickRoom')}
         </h2>
-        <p className="max-w-prose text-sm text-muted">{t('pickRoomLede')}</p>
+        {capacity > 0 && <p className="max-w-prose text-sm text-muted">{t('pickRoomLede', { capacity })}</p>}
       </div>
       <ul className="grid gap-4 sm:grid-cols-2">
         {rooms.map((r) => {
           const theme = themeOf(r.id);
-          const full = r.online >= r.capacity;
           const name = t(`rooms.${theme}`);
           return (
             <li key={r.id} className="flex flex-col overflow-hidden rounded-card border border-line bg-surface">
@@ -57,18 +61,14 @@ export function RoomPicker({ rooms, onEnter }: { rooms: LobbyRoom[]; onEnter: (r
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display text-xl leading-tight">{name}</h3>
                   <p className="shrink-0 rounded-full border border-line px-2.5 py-0.5 font-pixel text-lg leading-6 text-muted">
-                    {t('roomOnline', { online: r.online, capacity: r.capacity })}
+                    {t('roomOnline', { online: r.online })}
                   </p>
                 </div>
                 <p className="text-sm leading-relaxed text-muted">{t(`roomBlurb.${theme}`)}</p>
                 <div className="mt-auto pt-1">
-                  {full ? (
-                    <p className="text-sm text-muted">{t('full')}</p>
-                  ) : (
-                    <Button variant="secondary" chevron onClick={() => onEnter(r.id)}>
-                      {t('enterRoom', { room: name })}
-                    </Button>
-                  )}
+                  <Button variant="secondary" chevron onClick={() => onEnter(r.id)}>
+                    {t('enterRoom', { room: name })}
+                  </Button>
                 </div>
               </div>
             </li>

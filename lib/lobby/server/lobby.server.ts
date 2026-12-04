@@ -155,9 +155,20 @@ export async function sendEmote(userId: string, emote: string) {
   await broadcast(sysTopic(session.topic), 'emote', { userId, emote, at: nowIso() });
 }
 
+/**
+ * Wujud karakter buat digambar di panggung, nggak lebih. Foto profil & dekorasi sengaja nggak ikut: roster kebaca semua
+ * orang di instance (termasuk yang kartunya privat / di bawah 18), jadi isinya cuma yang emang udah keliatan di layar.
+ */
+export type RosterAvatar = Pick<PublicLoadout, 'hair' | 'outfit' | 'pose' | 'skinTone' | 'equipped'>;
+
+export function rosterAvatar(loadout: PublicLoadout): RosterAvatar {
+  const { hair, outfit, pose, skinTone, equipped } = loadout;
+  return { hair, outfit, pose, skinTone, equipped };
+}
+
 export interface RosterEntry {
   userId: string;
-  avatar: PublicLoadout;
+  avatar: RosterAvatar;
   signatureColor: string | null;
 }
 
@@ -175,5 +186,5 @@ export async function roster(userId: string): Promise<RosterEntry[]> {
   const { data: profiles, error: pError } = await db.from('profiles').select('id, loadout, signature_color').in('id', ids);
   if (pError) throw pError;
   const prefix = pfpPrefix();
-  return (profiles ?? []).map((p) => ({ userId: p.id, avatar: sanitizeLoadout(p.loadout, prefix), signatureColor: p.signature_color }));
+  return (profiles ?? []).map((p) => ({ userId: p.id, avatar: rosterAvatar(sanitizeLoadout(p.loadout, prefix)), signatureColor: p.signature_color }));
 }

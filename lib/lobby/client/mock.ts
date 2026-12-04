@@ -56,6 +56,8 @@ interface Bot {
 }
 
 const L = (over: Partial<PublicLoadout>): PublicLoadout => ({ ...DEFAULT_LOADOUT, ...over });
+/** Sama dengan `rosterAvatar` di server: roster cuma bawa wujud karakter (tanpa PFP / dekorasi). */
+const stage = ({ hair, outfit, pose, skinTone, equipped }: PublicLoadout): RosterEntry['avatar'] => ({ hair, outfit, pose, skinTone, equipped });
 
 export const MOCK_SELF_LOADOUT = L({ hair: 'curly', outfit: 'hoodie', equipped: { head: 'director-cap' } });
 
@@ -303,8 +305,8 @@ export function mockTransport(opts: MockOptions = {}): LobbyTransport {
     roster: () =>
       ok({
         members: [
-          { userId: MOCK_SELF, avatar: MOCK_SELF_LOADOUT, signatureColor: '#ED7524' },
-          ...present().map((b): RosterEntry => ({ userId: b.id, avatar: b.loadout, signatureColor: b.signatureColor })),
+          { userId: MOCK_SELF, avatar: stage(MOCK_SELF_LOADOUT), signatureColor: '#ED7524' },
+          ...present().map((b): RosterEntry => ({ userId: b.id, avatar: stage(b.loadout), signatureColor: b.signatureColor })),
         ],
       }),
     emote(emote) {

@@ -13,7 +13,7 @@ import { LobbyView } from '@/components/lobby/LobbyView';
 import { PeopleList } from '@/components/lobby/PeopleList';
 import { RoomPicker } from '@/components/lobby/RoomPicker';
 import { chatPartner, type LobbyInbox } from '@/components/lobby/useLobbyInbox';
-import { LobbyWorld, seedOf } from '@/lib/lobby/client/engine';
+import { GHOST_MS, LobbyWorld, seedOf } from '@/lib/lobby/client/engine';
 import { PUBLIC_FRAMES, publicFrame } from '@/lib/lobby/client/frames';
 import { blendInviteEvent, chatAcceptedEvent, chatMessageEvent, chatRequestEvent, invitePath } from '@/lib/lobby/client/inbox';
 import { MOCK_SELF, mockLobbyState, mockTransport } from '@/lib/lobby/client/mock';
@@ -119,12 +119,30 @@ describe('engine: yang digambar = roster ∩ presence', () => {
     expect(w.visibleMembers().map((m) => m.userId)).toEqual([MOCK_SELF, U(2), U(9)]);
   });
 
-  it('posisi dari orang asing disimpen, nggak digambar; posisi palsu buat diri sendiri diabaikan', () => {
+  it('id hadir yang tetap nggak ada di roster cuma bikin ambil roster sekali per GHOST_MS', () => {
     const w = new LobbyWorld('main', MOCK_SELF, seedOf(MOCK_SELF));
-    w.setRoster([{ ...entry(1), userId: MOCK_SELF }]);
+    const t0 = 1_000_000;
+    w.setRoster([{ ...entry(1), userId: MOCK_SELF }], t0);
+    expect(w.syncPresence(new Map<string, unknown>([[U(9), pos]]), t0)).toBe(true);
+    // Roster baru tetap tanpa U(9): presence palsu / basi, jangan dicari lagi.
+    w.setRoster([{ ...entry(1), userId: MOCK_SELF }], t0 + 2000);
+    expect(w.syncPresence(new Map<string, unknown>([[U(9), pos]]), t0 + 3000)).toBe(false);
+    expect(w.syncPresence(new Map<string, unknown>([[U(9), pos], [U(8), pos]]), t0 + 4000)).toBe(true);
+    expect(w.syncPresence(new Map<string, unknown>([[U(9), pos]]), t0 + 2000 + GHOST_MS + 1)).toBe(true);
+    // Begitu server bilang dia emang di sini, langsung digambar.
+    w.setRoster([{ ...entry(1), userId: MOCK_SELF }, entry(9)], t0 + 70_000);
+    expect(w.visibleMembers().map((m) => m.userId)).toEqual([MOCK_SELF, U(9)]);
+  });
+
+  it('broadcast posisi nggak pernah minta roster; orang asing nggak digambar; posisi palsu buat diri sendiri diabaikan', () => {
+    const w = new LobbyWorld('main', MOCK_SELF, seedOf(MOCK_SELF));
+    w.setRoster([{ ...entry(1), userId: MOCK_SELF }, entry(2)]);
+    w.syncPresence(new Map<string, unknown>([[U(2), pos]]));
     const before = { ...w.selfAvatar };
-    expect(w.applyMove({ userId: U(5), ...pos })).toBe(true);
-    expect(w.visibleMembers()).toHaveLength(1);
+    expect(w.applyMove({ userId: U(5), ...pos })).toBe(false);
+    for (let i = 0; i < 200; i++) w.applyMove({ userId: `${U(5).slice(0, -3)}${String(i).padStart(3, '0')}`, ...pos });
+    expect(w.visibleMembers()).toHaveLength(2);
+    expect(w.applyMove({ userId: U(2), x: 3.5, y: 4.5, facing: 'e' })).toBe(true);
     expect(w.applyMove({ userId: MOCK_SELF, x: 1.5, y: 1.5, facing: 'n' })).toBe(false);
     expect(w.selfAvatar.x).toBe(before.x);
     expect(w.applyMove({ userId: U(5), x: 'a', y: 2 })).toBe(false);
@@ -203,10 +221,13 @@ describe('render Lobi', () => {
     expect(html).toContain(`${en.item.bob} · ${en.item.cardigan}`);
   });
 
-  it('ruang penuh: tombol masuk hilang, ada keterangan', () => {
-    const html = render(createElement(RoomPicker, { rooms: mockLobbyState('full').rooms, onEnter: () => {} }));
-    expect(html.split(en.lobby.full).length - 1).toBe(4);
-    expect(html).not.toContain('Enter Main Lobby');
+  it('ruang rame: tombol masuk tetap ada (server yang buka salinan baru / balikin room_full), kapasitas dari data', () => {
+    const rooms = mockLobbyState('full').rooms;
+    const html = render(createElement(RoomPicker, { rooms, onEnter: () => {} }));
+    expect(html.split('Enter ').length - 1).toBe(4);
+    expect(html).toContain(`fits ${rooms[0]!.capacity} people`);
+    expect(html).toContain(`${rooms[0]!.online} here now`);
+    expect(KNOWN_ERRORS.has('room_full')).toBe(true);
   });
 
   it.each([
