@@ -76,10 +76,13 @@ Akun Gmail-nya boleh dihapus setelah itu.
    `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Kalau Redirect URLs nggak cocok, `RedirectTo` jatuh ke Site URL
    (tanpa `?`) dan link-nya rusak: ganti template bareng langkah 5, terus langsung tes login. Risiko login CSRF + mitigasinya: docs/security.md.
    Tampilan (4 Des): kartu arang `#212830` di latar `#161B21`, logo + wordmark kiri atas, garis 6 warna, tombol gading, potongan tiket
-   "Admit one · Valid 1 hour" (mono = elemen tiket). Logo = `public/brand/derived/logo-email.png` (`pnpm brand:assets`, crop logo asli).
-   Email butuh URL gambar absolut, dan produksi masih versi hari 1–3 (file itu belum ada di sana), jadi **sementara** `src` gambar
-   nunjuk ke raw GitHub per commit (`raw.githubusercontent.com/.../3326314e…/public/brand/derived/logo-email.png`, nggak bisa berubah
-   diam-diam). Ganti ke URL Vercel di H-2 (bagian "Supabase Auth setelah deploy").
+   "Admit one · Valid 1 hour" (mono = elemen tiket). Logo = `public/brand/derived/logo-email.png` (`pnpm brand:assets`: crop logo asli,
+   latar arang dibuang jadi transparan). Email butuh URL gambar absolut, dan produksi masih versi hari 1–3 (file itu belum ada di sana),
+   jadi **sementara** `src` gambar nunjuk ke raw GitHub per commit (`raw.githubusercontent.com/.../ec7c76f6…/public/brand/derived/logo-email.png`,
+   nggak bisa berubah diam-diam). Ganti ke URL Vercel di H-2 (bagian "Supabase Auth setelah deploy").
+   **Jangan ubah `<meta name="color-scheme" content="light only">`** (+ `:root { color-scheme: light only }`): itu satu-satunya nilai
+   yang bikin app Gmail (iOS/Android, akun Google; diperbaiki Gmail Agu 2026) nggak ngebalik warna. Dengan `dark`, Gmail iOS mode gelap
+   ngebalik email gelap ini jadi terang (dicek owner 4 Des). Akun non-Google yang dibuka di app Gmail masih bisa kebalik.
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
 8. **Token Supabase (PAT) buat A**: lewat form aman (bukan chat), cuma kalau A yang jalanin migration. Cabut lagi setelah launch.
 

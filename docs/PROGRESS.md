@@ -156,7 +156,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   natural ("Hi there," → tombol → masa berlaku → abaikan kalau bukan kamu), garis 6 warna logo, link cadangan. Tempel di dashboard: docs/launch.md H-3 langkah 6.
   **Versi gelap (owner 4 Des, "jangan putih, pakai warna UI, ada logo")**: kartu arang, logo + wordmark kiri atas
   (`public/brand/derived/logo-email.png`, crop logo asli lewat `pnpm brand:assets`), sapaan serif, tombol gading, potongan tiket
-  "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2
+  "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2.
+  **Fix Gmail iOS mode gelap (owner 4 Des)**: app Gmail ngebalik email gelap jadi terang + logo keliatan kotak. Benerin pakai
+  `color-scheme: light only` (nilai satu-satunya yang dihormati app Gmail) + logo email transparan (latar arang dibuang di script)
 - [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
