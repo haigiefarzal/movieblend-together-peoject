@@ -7,11 +7,15 @@ import { cx } from '@/components/ui/cx';
 import type { PublicLoadout } from '@/lib/profile/public';
 import { AvatarWithDecoration } from './AvatarWithDecoration';
 import { itemKey } from './item-key';
-import { progressPercent, wear, type WardrobeItem } from './wardrobe';
+import { isMainSlot, progressPercent, slotFor, wear, type WardrobeItem } from './wardrobe';
 
 /**
  * Satu kotak item di grid Ruang Ganti. Preview-nya = item itu DIPAKAI karakter kamu (bukan ikon generik), jadi
- * kelihatan hasilnya sebelum dipasang. Tombol toggle: `aria-pressed` = lagi dipakai.
+ * kelihatan hasilnya sebelum dipasang.
+ *
+ * Semantik: cuma slot opsional (aksesori, aura, dekorasi) yang beneran toggle (klik lagi = lepas), jadi cuma di situ
+ * `aria-pressed`. Slot wajib (rambut, outfit, pose, latar) nggak bisa dilepas: status "Dipakai" ikut di nama tombol,
+ * bukan `aria-pressed` (yang janji bisa dibalik). Item kekunci = tombol biasa (klik = coba di panggung).
  */
 export function ItemTile({
   item,
@@ -34,14 +38,16 @@ export function ItemTile({
   const name = t(itemKey(item.slug));
   const locked = !item.owned;
   const pct = progressPercent(item.progress);
-  const state = worn ? t('wardrobe.wearing') : locked ? t('wardrobe.locked') : null;
+  const toggle = item.owned && !isMainSlot(slotFor(item));
+  // Toggle: status dipakai dibacain lewat `aria-pressed`, nggak perlu diulang di nama.
+  const state = worn && !toggle ? t('wardrobe.wearing') : locked ? t('wardrobe.locked') : null;
 
   return (
     <li className="min-w-0">
       <button
         type="button"
         onClick={() => onPick(item)}
-        aria-pressed={item.owned ? worn : undefined}
+        aria-pressed={toggle ? worn : undefined}
         aria-busy={busy || undefined}
         aria-label={[name, state, item.premium ? t('wardrobe.source.premium') : null].filter(Boolean).join(', ')}
         data-selected={selected || undefined}
@@ -88,7 +94,7 @@ export function ItemTile({
   );
 }
 
-/** Kotak "kosong" buat slot opsional (aura, dekorasi): lepas item. */
+/** Kotak "kosong" buat slot opsional (aura, dekorasi): lepas item. Bukan toggle (klik lagi nggak masang apa-apa), jadi status cukup di nama. */
 export function NoneTile({ label, worn, busy, onPick, children }: { label: string; worn: boolean; busy: boolean; onPick: () => void; children: React.ReactNode }) {
   const t = useTranslations();
   return (
@@ -96,7 +102,6 @@ export function NoneTile({ label, worn, busy, onPick, children }: { label: strin
       <button
         type="button"
         onClick={onPick}
-        aria-pressed={worn}
         aria-busy={busy || undefined}
         className="group flex w-full flex-col gap-1.5 rounded-card p-1.5 text-left outline-none transition-colors duration-150 hover:bg-surface focus-visible:ring-2 focus-visible:ring-text"
       >

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { tmdbPoster } from '@/components/ui/PosterCard';
+import { hasPoster } from './shelves';
 import { cx } from '@/components/ui/cx';
 import type { Rec, RegionInfo, ShelfKey } from '@/lib/types';
 import { filmTitle, filmYear, percent, recWhyText, type Side, type Viewer } from './text';
@@ -68,6 +69,8 @@ export function RecCard({
   const t = useTranslations();
   const isoDate = useIsoDate();
   const regionName = useRegionName();
+  // Jaga-jaga (rak udah disaring di <BlendLive>): kartu tanpa poster nggak pernah dirender (docs/recs.md).
+  if (!hasPoster(rec)) return null;
   const title = filmTitle(rec.film);
   const year = filmYear(rec.film);
   const why = recWhyText(t, rec.why, viewer, { recommendedTo: rec.recommendedTo, formatDate: isoDate });

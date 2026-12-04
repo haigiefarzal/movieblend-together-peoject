@@ -7,7 +7,7 @@ import { cx } from '@/components/ui/cx';
 import { genreLabel } from '@/components/blend/text';
 import { itemKey } from './item-key';
 import { PixelCheck, PixelLock } from './ItemTile';
-import { isMainSlot, progressPercent, slotFor, unlockSpec, type Rarity, type WardrobeItem } from './wardrobe';
+import { isMainSlot, priceAmount, progressPercent, slotFor, unlockSpec, type Rarity, type WardrobeItem } from './wardrobe';
 
 /** Warna permata kelangkaan: turunan terang dari warna logo (kontras ≥ 4.5:1 di atas arang). */
 const GEM: Record<Rarity, string> = { common: '#B7BBC2', rare: '#5FC0CF', epic: '#D98AC4' };
@@ -59,10 +59,8 @@ export function ItemInfo({
   })();
 
   const since = item.owned && item.source !== 'starter' && item.acquiredAt ? format.dateTime(new Date(item.acquiredAt), { dateStyle: 'medium' }) : null;
-  const price =
-    item.product?.priceCents && item.product.currency
-      ? format.number(item.product.priceCents / 100, { style: 'currency', currency: item.product.currency })
-      : null;
+  const amount = item.product ? priceAmount(item.product.priceCents, item.product.currency) : null;
+  const price = amount !== null && amount > 0 && item.product?.currency ? format.number(amount, { style: 'currency', currency: item.product.currency }) : null;
   const canBuy = !item.owned && item.premium && billingEnabled && Boolean(item.product);
 
   return (

@@ -278,7 +278,7 @@
       "sharedGenre": "You meet in {genre}"
     },
     "differ": {
-      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "biggestFight": "{title}: {ratingA, number}★ vs {ratingB, number}★",
       "genreSplit": "{fan, select, a {{name} skips} other {You skip}} a lot of {genre}",
       "fewShared": "Only {count} films in common so far"
     },
@@ -909,7 +909,8 @@
       "done": "Payment confirmed. Your item is in your wardrobe.",
       "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
       "again": "Check again",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "preview": "Preview only. Checkout doesn't run on this page."
     },
     "pfp": {
       "title": "Profile picture",

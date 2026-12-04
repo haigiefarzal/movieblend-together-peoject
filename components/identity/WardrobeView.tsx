@@ -6,8 +6,7 @@ import { api, errorKey } from '@/app/[locale]/_lib/api';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import type { Clip } from '@/components/character/pixel/compose';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
-import { ChipButton } from '@/components/ui/Chip';
-import { FormStatus } from '@/components/ui/Field';
+import { ChipRadio } from '@/components/ui/Chip';
 import { BACKDROP, PixelArt, backdropSrc } from '@/components/ui/PixelArt';
 import { accentStyle } from '@/components/ui/accent';
 import { cx } from '@/components/ui/cx';
@@ -26,9 +25,11 @@ import {
   isMainSlot,
   isWorn,
   itemsInTab,
+  rememberCheckoutSku,
   slotFor,
   takeOff,
   wear,
+  withSlotFrom,
   wornSlug,
   type Slot,
   type WardrobeItem,
@@ -36,6 +37,8 @@ import {
 } from './wardrobe';
 
 const CLIP_CHOICES: Clip[] = ['idle', 'walk', 'wave', 'sit'];
+/** Jeda simpan warna kulit setelah pilihan terakhir (ms). */
+const SKIN_SAVE_DELAY_MS = 450;
 
 export interface WardrobeProps {
   items: WardrobeItem[];
@@ -65,6 +68,9 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busySlot, setBusySlot] = useState<Slot | 'skin' | null>(null);
   const [buying, setBuying] = useState(false);
+  // Banner balik-dari-checkout disimpan lokal: `?checkout_id` dibuang dari URL pas pembelian masuk (prop jadi false),
+  // tapi banner "pembayaran dikonfirmasi" tetap tampil sampai ditutup.
+  const [checkoutShown, setCheckoutShown] = useState(checkoutReturn);
   const [clip, setClip] = useState<Clip>('idle');
   const [draft, setDraft] = useState<PfpDraft | null>(null);
   const [notice, setNotice] = useState<{ tone: 'muted' | 'error'; text: string } | null>(null);
@@ -87,6 +93,15 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
       list.scrollTo({ left: el.offsetLeft + el.offsetWidth + pad - list.clientWidth, behavior });
   }, [tab]);
 
+  // Balik dari Polar pakai tombol Back (halaman dari bfcache): tombol Beli jangan nyangkut di "Membeli…".
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setBuying(false);
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
+
   // Object URL draf PFP dilepas pas diganti atau halaman ditutup.
   const draftUrl = draft?.url;
   useEffect(() => () => {
@@ -104,10 +119,14 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
 
   const announce = (text: string, tone: 'muted' | 'error' = 'muted') => setNotice({ tone, text });
 
-  /** Pasang / lepas lewat API (atau lokal di fixture). Optimistic: balik ke loadout lama kalau server nolak. */
+  /**
+   * Pasang / lepas lewat API (atau lokal di fixture). Optimistic, tapi CUMA slot ini yang disentuh: gagal = slot ini balik
+   * ke nilai lama, berhasil = slot ini ikut jawaban server. Perubahan lain yang jalan barengan (PFP disimpan, warna kulit)
+   * nggak ketimpa snapshot lama.
+   */
   const commit = async (slot: Slot, next: PublicLoadout, itemId: string | null, okText: string) => {
     const before = loadout;
-    setLoadout(next);
+    setLoadout((l) => withSlotFrom(l, next, slot));
     setBusySlot(slot);
     if (fixture) {
       setBusySlot(null);
@@ -117,12 +136,11 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
     const res = await api<{ loadout: PublicLoadout }>('/api/me/loadout', { body: { slot, itemId } });
     setBusySlot(null);
     if (!res.ok) {
-      setLoadout(before);
+      setLoadout((l) => withSlotFrom(l, before, slot));
       announce(t(errorKey(res.code)), 'error');
       return;
     }
-    // Simpan PFP lokal (server balikin loadout tanpa nyentuh pfp, tapi jaga-jaga).
-    setLoadout({ ...res.data.loadout, pfp: res.data.loadout.pfp ?? before.pfp });
+    setLoadout((l) => withSlotFrom(l, res.data.loadout, slot));
     announce(okText);
   };
 
@@ -150,24 +168,37 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
     else onWear(item);
   };
 
-  const onSkin = async (tone: string) => {
-    if (busySlot || tone === loadout.skinTone) return;
-    const before = loadout;
-    setLoadout({ ...loadout, skinTone: tone });
+  // Warna kulit: radio asli (panah keyboard langsung ganti pilihan), jadi preview langsung tapi simpannya ditunda sampai
+  // pilihan diam sebentar. Gagal = balik ke warna terakhir yang tersimpan di server.
+  const savedSkin = useRef(initial.skinTone);
+  const skinTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(skinTimer.current), []);
+  const onSkin = (tone: string) => {
+    setLoadout((l) => ({ ...l, skinTone: tone }));
+    window.clearTimeout(skinTimer.current);
     if (fixture) return;
-    setBusySlot('skin');
-    const res = await api<{ loadout: PublicLoadout }>('/api/me/loadout', { body: { skinTone: tone } });
-    setBusySlot(null);
-    if (!res.ok) {
-      setLoadout(before);
-      announce(t(errorKey(res.code)), 'error');
-      return;
-    }
-    setLoadout({ ...res.data.loadout, pfp: res.data.loadout.pfp ?? before.pfp });
+    skinTimer.current = window.setTimeout(async () => {
+      if (tone.toUpperCase() === savedSkin.current.toUpperCase()) return;
+      setBusySlot('skin');
+      const res = await api<{ loadout: PublicLoadout }>('/api/me/loadout', { body: { skinTone: tone } });
+      setBusySlot((b) => (b === 'skin' ? null : b));
+      if (!res.ok) {
+        setLoadout((l) => (l.skinTone === tone ? { ...l, skinTone: savedSkin.current } : l));
+        announce(t(errorKey(res.code)), 'error');
+        return;
+      }
+      savedSkin.current = res.data.loadout.skinTone;
+      setLoadout((l) => (l.skinTone === tone ? { ...l, skinTone: res.data.loadout.skinTone } : l));
+    }, SKIN_SAVE_DELAY_MS);
   };
 
   const onBuy = async (item: WardrobeItem) => {
     if (!item.product || buying) return;
+    // Lab /styleguide: jangan pernah mulai checkout beneran.
+    if (fixture) {
+      announce(t('wardrobe.checkout.preview'));
+      return;
+    }
     setBuying(true);
     const res = await api<{ url: string }>('/api/billing/checkout', { body: { productId: item.product.sku, locale } });
     if (!res.ok) {
@@ -175,6 +206,8 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
       announce(t(errorKey(res.code)), 'error');
       return;
     }
+    // SKU dicatat (sessionStorage) biar pas balik yang dicek entitlement item INI, bukan pembelian lain yang baru.
+    rememberCheckoutSku(item.product.sku);
     // Halaman checkout Polar penuh (bukan iframe). Server yang bikin URL-nya.
     window.location.assign(res.data.url);
   };
@@ -204,7 +237,7 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
 
   return (
     <div className="flex flex-col gap-6" style={accentStyle(signatureColor)}>
-      {checkoutReturn && <CheckoutReturn fixture={fixture ? 'done' : undefined} />}
+      {checkoutShown && <CheckoutReturn fixture={fixture ? 'done' : undefined} onDismiss={() => setCheckoutShown(false)} />}
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -216,7 +249,7 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
             <ButtonLabel chevron>{t('wardrobe.seeProfile')}</ButtonLabel>
           </Link>
         ) : (
-          <Link href="/start" className="text-xs text-muted underline decoration-line-strong underline-offset-4 hover:text-text">
+          <Link href="/start" className="inline-flex min-h-11 items-center self-start text-xs text-muted underline decoration-line-strong underline-offset-4 hover:text-text sm:self-auto">
             {t('wardrobe.needsVerify')}
           </Link>
         )}
@@ -265,13 +298,16 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
           </figure>
 
           {!pfpTab && (
-            <div role="radiogroup" aria-label={t('wardrobe.clipLabel')} className="mt-3 hidden flex-wrap justify-center gap-1.5 md:flex">
-              {CLIP_CHOICES.map((c) => (
-                <ChipButton key={c} role="radio" aria-checked={clip === c} aria-pressed={undefined} selected={clip === c} onClick={() => setClip(c)}>
-                  {t(`wardrobe.clips.${c}`)}
-                </ChipButton>
-              ))}
-            </div>
+            <fieldset className="mt-3 hidden md:block">
+              <legend className="sr-only">{t('wardrobe.clipLabel')}</legend>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                {CLIP_CHOICES.map((c) => (
+                  <ChipRadio key={c} name={`${baseId}-clip`} value={c} checked={clip === c} onChange={() => setClip(c)}>
+                    {t(`wardrobe.clips.${c}`)}
+                  </ChipRadio>
+                ))}
+              </div>
+            </fieldset>
           )}
 
           <div className="mt-5 hidden flex-col gap-2 rounded-card border border-line bg-surface p-4 md:flex">
@@ -333,7 +369,7 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
             ) : (
               <>
                 <TabIntro tab={tab} />
-                {tab === 'hair' && <SkinTones value={loadout.skinTone} busy={busySlot === 'skin'} onPick={onSkin} />}
+                {tab === 'hair' && <SkinTones name={`${baseId}-skin`} value={loadout.skinTone} busy={busySlot === 'skin'} onPick={onSkin} />}
                 <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4" aria-label={t(`wardrobe.tabs.${tab}`)}>
                   {(tab === 'aura' || tab === 'decoration') && (
                     <NoneTile
@@ -391,7 +427,15 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
                 )}
               </>
             )}
-            <div className="min-h-5">{notice && <FormStatus tone={notice.tone}>{notice.text}</FormStatus>}</div>
+            {/* Live region selalu kepasang (isinya aja yang ganti), biar pengumuman pertama juga kebaca pembaca layar. */}
+            <p role="status" aria-live="polite" aria-atomic="true" className={cx('min-h-5 text-sm', notice?.tone === 'error' ? 'text-text' : 'text-muted')}>
+              {notice && (
+                <>
+                  {notice.tone === 'error' && <span aria-hidden className="mr-1.5 inline-block size-2 rounded-[2px] bg-accent-a align-middle" />}
+                  {notice.text}
+                </>
+              )}
+            </p>
           </div>
 
           <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-4 md:hidden">
@@ -411,31 +455,40 @@ function TabIntro({ tab }: { tab: Exclude<WardrobeTab, 'pfp'> }) {
   return <p className="max-w-xl text-sm text-muted">{t(tab)}</p>;
 }
 
-function SkinTones({ value, busy, onPick }: { value: string; busy: boolean; onPick: (tone: string) => void }) {
+/**
+ * Warna kulit = grup radio asli: satu tab stop, panah kiri/kanan ganti pilihan, nama grup dari `<legend>`. Nggak
+ * di-disable pas lagi nyimpen (fokus bisa hilang); simpannya ditunda di WardrobeView, jadi pilihan terakhir yang menang.
+ */
+function SkinTones({ name, value, busy, onPick }: { name: string; value: string; busy: boolean; onPick: (tone: string) => void }) {
   const t = useTranslations('wardrobe');
   const current = value.toUpperCase();
   return (
-    <fieldset className="flex flex-col gap-2">
+    <fieldset className="flex flex-col gap-2" aria-busy={busy || undefined}>
       <legend className="mb-2 text-sm font-medium">{t('skinTitle')}</legend>
-      <div role="radiogroup" aria-label={t('skinTitle')} className="grid w-max grid-cols-4 gap-2 sm:flex sm:flex-wrap">
+      <div className="grid w-max grid-cols-4 gap-2 sm:flex sm:flex-wrap">
         {SKIN_TONES.map((tone, i) => {
           const on = current === tone.toUpperCase();
           return (
-            <button
-              key={tone}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              aria-label={t('skinTone', { n: i + 1 })}
-              disabled={busy}
-              onClick={() => onPick(tone)}
-              className={cx(
-                'grid size-11 place-items-center rounded-full border-2 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-text focus-visible:ring-offset-2 focus-visible:ring-offset-bg',
-                on ? 'border-text' : 'border-transparent hover:scale-105',
-              )}
-            >
-              <span className="size-8 rounded-full ring-1 ring-black/30" style={{ background: tone }} />
-            </button>
+            <label key={tone} className="group relative grid size-11 cursor-pointer place-items-center">
+              <input
+                type="radio"
+                name={name}
+                value={tone}
+                checked={on}
+                onChange={() => onPick(tone)}
+                aria-label={t('skinTone', { n: i + 1 })}
+                className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-full focus-visible:outline-none"
+              />
+              <span
+                aria-hidden
+                className={cx(
+                  'pointer-events-none grid size-11 place-items-center rounded-full border-2 transition-transform duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-text peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-bg',
+                  on ? 'border-text' : 'border-transparent group-hover:scale-105',
+                )}
+              >
+                <span className="size-8 rounded-full ring-1 ring-black/30" style={{ background: tone }} />
+              </span>
+            </label>
           );
         })}
       </div>

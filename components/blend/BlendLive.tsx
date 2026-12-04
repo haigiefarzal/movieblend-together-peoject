@@ -5,7 +5,8 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Reac
 import type { BlendView } from '@/lib/blend/view';
 import type { Shelves } from '@/lib/types';
 import type { ShareFormat } from '@/lib/share/render/formats';
-import { nextPollDelay } from './poll';
+import { nextPollDelay, versionGate } from './poll';
+import { withPosters } from './shelves';
 
 /**
  * Data hidup halaman hasil (B4): 4 rak (diambil client dari GET /api/blends/<id>, karena rak bisa belum jadi pas
@@ -15,6 +16,10 @@ import { nextPollDelay } from './poll';
  * - `pending`: server bilang rak lagi dihitung → coba lagi 8 / 15 / 30 detik.
  * - `stalled`: tiga kali masih belum jadi → berhenti, tombol "Coba lagi".
  * - `error`: gagal ngambil (jaringan, 429, 5xx) → tombol "Coba lagi".
+ *
+ * Share: polling boleh nyegerin status partner, TAPI jawaban yang permintaannya mulai sebelum perubahan share terakhir
+ * di panel (mulai simpan / hasil simpan) dibuang. Tanpa ini, snapshot lama bisa nimpa "sembunyikan nama" yang baru
+ * disimpan, dan simpanan berikutnya (yang ngirim objek `yours` penuh) bakal ngebalikin pilihan itu di server.
  */
 export type LiveStatus = 'loading' | 'ready' | 'pending' | 'stalled' | 'error';
 export type ShareState = BlendView['share'];
@@ -24,7 +29,10 @@ interface BlendLiveValue {
   status: LiveStatus;
   shelves: Shelves | null;
   share: ShareState;
+  /** Hasil simpan dari server (atau fixture). */
   setShare: (share: ShareState) => void;
+  /** Panggil pas mulai nyimpen share: jawaban polling yang lebih tua dari ini nggak dipakai. */
+  beginShareSave: () => void;
   retry: () => void;
   /** Minta panel share kebuka di format tertentu (dari cerita: "Bagikan cerita ini"). `n` naik tiap diminta. */
   shareRequest: { format: ShareFormat; n: number } | null;
@@ -53,8 +61,10 @@ export function BlendLive({
 }) {
   const locale = useLocale();
   const [status, setStatus] = useState<LiveStatus>(fixture?.status ?? 'loading');
-  const [shelves, setShelves] = useState<Shelves | null>(fixture?.shelves ?? null);
-  const [share, setShare] = useState<ShareState>(initialShare);
+  const [shelves, setShelves] = useState<Shelves | null>(fixture?.shelves ? withPosters(fixture.shelves) : null);
+  const [share, setShareState] = useState<ShareState>(initialShare);
+  /** Naik tiap share diubah dari panel; jawaban polling cuma dipakai kalau belum ada perubahan sejak fetch mulai. */
+  const [shareGate] = useState(versionGate);
   const [run, setRun] = useState(0);
   const [shareRequest, setShareRequest] = useState<BlendLiveValue['shareRequest']>(null);
   const live = !fixture;
@@ -66,6 +76,7 @@ export function BlendLive({
     let timer: number | undefined;
 
     const load = async () => {
+      const stamp = shareGate.stamp();
       try {
         const res = await fetch(`/api/blends/${encodeURIComponent(blendId)}?locale=${encodeURIComponent(locale)}`, {
           cache: 'no-store',
@@ -74,8 +85,8 @@ export function BlendLive({
         });
         if (!res.ok) throw new Error(String(res.status));
         const view = (await res.json()) as BlendView;
-        setShelves(view.result.shelves);
-        setShare(view.share);
+        setShelves(withPosters(view.result.shelves));
+        if (shareGate.fresh(stamp)) setShareState(view.share);
         if (!view.shelvesPending) {
           setStatus('ready');
           return;
@@ -99,7 +110,7 @@ export function BlendLive({
       ctrl.abort();
       window.clearTimeout(timer);
     };
-  }, [blendId, locale, live, run]);
+  }, [blendId, locale, live, run, shareGate]);
 
   const retry = useCallback(() => {
     attempt.current = 0;
@@ -107,11 +118,21 @@ export function BlendLive({
     setRun((r) => r + 1);
   }, []);
 
+  const setShare = useCallback(
+    (next: ShareState) => {
+      shareGate.bump();
+      setShareState(next);
+    },
+    [shareGate],
+  );
+
+  const beginShareSave = shareGate.bump;
+
   const requestShare = useCallback((format: ShareFormat) => {
     setShareRequest((prev) => ({ format, n: (prev?.n ?? 0) + 1 }));
   }, []);
 
   return (
-    <Ctx value={{ blendId, status, shelves, share, setShare, retry, shareRequest, requestShare }}>{children}</Ctx>
+    <Ctx value={{ blendId, status, shelves, share, setShare, beginShareSave, retry, shareRequest, requestShare }}>{children}</Ctx>
   );
 }

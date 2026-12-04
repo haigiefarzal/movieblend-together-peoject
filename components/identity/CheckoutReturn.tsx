@@ -5,15 +5,17 @@ import { useEffect, useState } from 'react';
 import { api } from '@/app/[locale]/_lib/api';
 import { Button } from '@/components/ui/Button';
 import { useRouter } from '@/i18n/navigation';
-import { CHECKOUT_POLL_MS, hasFreshEntitlement, type Entitlement } from './wardrobe';
-
+import { CHECKOUT_POLL_MS, clearCheckoutSku, hasFreshEntitlement, pendingCheckoutSku, type Entitlement } from './wardrobe';
 
 /**
  * Balik dari checkout Polar (`/wardrobe?checkout_id=...`, B6). Parameter URL CUMA pemicu buat nanya server
- * (GET /api/billing/status); status bayar nggak pernah diambil dari URL. Kalau entitlement udah masuk → refresh data
- * Ruang Ganti. Kalau belum (webhook telat) → bilang lagi diproses + tombol cek lagi.
+ * (GET /api/billing/status); status bayar nggak pernah diambil dari URL. Kalau entitlement buat SKU yang dibeli udah
+ * masuk → refresh data Ruang Ganti. Kalau belum (webhook telat) → bilang lagi diproses + tombol cek lagi.
+ *
+ * Pemanggil (WardrobeView) nyimpen "lagi balik dari checkout" di state lokal, jadi pas `?checkout_id` dibuang dari URL
+ * di bawah, banner ini tetap kepasang sampai ditutup (`onDismiss`).
  */
-export function CheckoutReturn({ fixture }: { fixture?: 'checking' | 'done' | 'slow' }) {
+export function CheckoutReturn({ fixture, onDismiss }: { fixture?: 'checking' | 'done' | 'slow'; onDismiss?: () => void }) {
   const t = useTranslations('wardrobe.checkout');
   const router = useRouter();
   const [state, setState] = useState<'checking' | 'done' | 'slow' | 'hidden'>(fixture ?? 'checking');
@@ -24,10 +26,13 @@ export function CheckoutReturn({ fixture }: { fixture?: 'checking' | 'done' | 's
     let cancelled = false;
     let timer: number | undefined;
     let attempt = 0;
+    // SKU yang dibeli di tab ini (disimpan sebelum pindah ke Polar). Nggak ada = cadangan: entitlement baru apa pun.
+    const sku = pendingCheckoutSku();
     const check = async () => {
       const res = await api<{ entitlements: Entitlement[] }>('/api/billing/status');
       if (cancelled) return;
-      if (res.ok && hasFreshEntitlement(res.data.entitlements)) {
+      if (res.ok && hasFreshEntitlement(res.data.entitlements, Date.now(), sku)) {
+        clearCheckoutSku();
         setState('done');
         // Buang ?checkout_id dari alamat + ambil ulang data server (item baru kebuka).
         router.replace('/wardrobe', { scroll: false });
@@ -50,6 +55,10 @@ export function CheckoutReturn({ fixture }: { fixture?: 'checking' | 'done' | 's
   }, [fixture, router, run]);
 
   if (state === 'hidden') return null;
+  const dismiss = () => {
+    setState('hidden');
+    onDismiss?.();
+  };
   return (
     <div
       role="status"
@@ -70,7 +79,7 @@ export function CheckoutReturn({ fixture }: { fixture?: 'checking' | 'done' | 's
         </Button>
       )}
       {state === 'done' && (
-        <Button variant="ghost" onClick={() => setState('hidden')}>
+        <Button variant="ghost" onClick={dismiss}>
           {t('dismiss')}
         </Button>
       )}

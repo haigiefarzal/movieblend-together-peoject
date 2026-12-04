@@ -278,7 +278,7 @@
       "sharedGenre": "Kalian ketemu di {genre}"
     },
     "differ": {
-      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "biggestFight": "{title}: {ratingA, number}★ vs {ratingB, number}★",
       "genreSplit": "{fan, select, a {{name}} other {Kamu}} jarang nonton {genre}",
       "fewShared": "Baru {count} film yang sama-sama ditonton"
     },
@@ -909,7 +909,8 @@
       "done": "Pembayaran masuk. Itemnya udah ada di Ruang Ganti.",
       "slow": "Pembayaran kamu masih diproses. Itemnya muncul di sini begitu dikonfirmasi.",
       "again": "Cek lagi",
-      "dismiss": "Tutup"
+      "dismiss": "Tutup",
+      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini."
     },
     "pfp": {
       "title": "Foto profil",

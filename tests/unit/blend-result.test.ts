@@ -5,12 +5,17 @@ import { describe, expect, it } from 'vitest';
 import en from '@/messages/en.json';
 import id from '@/messages/id.json';
 import { duoPersonaText, fightRatings, subValue } from '@/components/blend/BlendInsights';
-import { nextPollDelay, POLL_DELAYS_MS } from '@/components/blend/poll';
+import { BlendLive } from '@/components/blend/BlendLive';
+import { BlendShelves } from '@/components/blend/BlendShelves';
+import { nextPollDelay, POLL_DELAYS_MS, versionGate } from '@/components/blend/poll';
 import { RecCard } from '@/components/blend/RecCard';
+import { SharePanel } from '@/components/blend/SharePanel';
+import { hasPoster, withPosters } from '@/components/blend/shelves';
 import { SeenTogether } from '@/components/blend/SeenTogether';
 import { shareStatus } from '@/components/blend/share-status';
 import { displayName, filmTitle, filmYear, genreLabel, percent, reasonText, recWhyText, type Translate, type Viewer } from '@/components/blend/text';
 import { blendStorySlides, SLIDE_MS } from '@/components/story/slides';
+import { StoryShell } from '@/components/story/StoryShell';
 import { tierLabelKey } from '@/lib/engine/tier';
 import type { Rec, SharedWatch, Shelves } from '@/lib/types';
 
@@ -105,6 +110,35 @@ describe('polling rak', () => {
   });
 });
 
+// Tipe props BlendLive wajib `children`, tapi lint minta children lewat argumen ketiga createElement.
+const Live = BlendLive as (props: Omit<ComponentProps<typeof BlendLive>, 'children'>) => ReactElement;
+
+describe('share vs polling', () => {
+  it('jawaban polling yang mulai sebelum perubahan share (mulai simpan / hasil simpan) dibuang', () => {
+    const gate = versionGate();
+    const pollA = gate.stamp();
+    expect(gate.fresh(pollA)).toBe(true);
+    gate.bump(); // panel mulai nyimpen "sembunyikan nama"
+    expect(gate.fresh(pollA)).toBe(false);
+    const pollB = gate.stamp(); // polling yang mulai pas simpan lagi jalan
+    gate.bump(); // hasil simpan masuk
+    expect(gate.fresh(pollB)).toBe(false);
+    const pollC = gate.stamp(); // polling setelah simpan kelar = data segar, boleh dipakai
+    expect(gate.fresh(pollC)).toBe(true);
+  });
+
+  it('panel share: format = radio asli (satu tab stop + panah), tanpa role buatan', () => {
+    const share = { public: false, hideRatings: false, hideUsernames: false, yours: { public: false, hideRatings: false, hideUsernames: false }, partnerPublic: false };
+    const html = render(
+      createElement(Live, { blendId: 'b1', initialShare: share, fixture: { status: 'ready', shelves: null } }, createElement(SharePanel, { partnerName: '@rosa', fixture: true })),
+    );
+    expect(html.match(/type="radio"/g)).toHaveLength(4);
+    expect(html).not.toContain('role="radiogroup"');
+    expect(html).toContain(`<legend class="sr-only">${en.sharePanel.format}</legend>`);
+    expect(html.match(/checked=""/g)).toHaveLength(1);
+  });
+});
+
 describe('status link publik', () => {
   const s = (pub: boolean, mine: boolean, partner: boolean) => shareStatus({ public: pub, yours: { public: mine }, partnerPublic: partner });
   it('publik cuma kalau dua-duanya setuju', () => {
@@ -154,6 +188,63 @@ describe('slide cerita Blend', () => {
     expect(summary?.kind).toBe('summary');
     expect(JSON.stringify(summary)).not.toMatch(/rating|forA|forB/);
     expect(SLIDE_MS.summary).toBe(0);
+  });
+});
+
+describe('cerita: navigasi di ujung', () => {
+  const slides = [0, 1, 2].map((i) => ({ key: `s${i}`, durationMs: 0, srText: `slide ${i}`, content: createElement('p', null, `isi ${i}`) }));
+  const shell = (initial: number) => render(createElement(StoryShell, { open: true, onClose: () => {}, label: 'Cerita', slides, initial }));
+
+  it('slide terakhir: "berikutnya" aria-disabled, bukan disabled (fokus keyboard nggak jatuh ke luar)', () => {
+    const html = shell(2);
+    expect(html).not.toMatch(/<button[^>]*\sdisabled=""/);
+    expect(html.match(new RegExp(`aria-label="${en.story.next}" aria-disabled="true"`, 'g'))?.length).toBeGreaterThanOrEqual(1);
+    expect(html).not.toMatch(new RegExp(`aria-label="${en.story.prev}" aria-disabled`));
+  });
+
+  it('slide pertama: "sebelumnya" aria-disabled', () => {
+    const html = shell(0);
+    expect(html).toMatch(new RegExp(`aria-label="${en.story.prev}" aria-disabled="true"`));
+    expect(html).not.toMatch(new RegExp(`aria-label="${en.story.next}" aria-disabled`));
+  });
+});
+
+describe('kartu tanpa poster', () => {
+  const noPoster = rec({ film: { tmdbId: 9, title: 'Ghost Poster', year: 2024, posterPath: '' } });
+
+  it('disaring dari tiga rak rekomendasi; seenTogether dibiarin (bukan kartu rekomendasi)', () => {
+    const shelves: Shelves = {
+      watchTogether: [rec(), noPoster],
+      oneHasSeen: [{ ...noPoster, recommendedTo: 'a' }],
+      comingSoon: [noPoster, rec({ film: { tmdbId: 2, title: 'B', year: 2027, posterPath: '/b.jpg' } })],
+      seenTogether: [{ film: { tmdbId: 3, title: 'Seen', year: 2020 }, ratingA: 4, ratingB: 4 }],
+    };
+    const out = withPosters(shelves);
+    expect(out.watchTogether.map((r) => r.film.tmdbId)).toEqual([1]);
+    expect(out.oneHasSeen).toEqual([]);
+    expect(out.comingSoon.map((r) => r.film.tmdbId)).toEqual([2]);
+    expect(out.seenTogether).toHaveLength(1);
+    expect(hasPoster({ film: { tmdbId: 1, title: 'x', year: 2020, posterPath: '   ' } })).toBe(false);
+  });
+
+  it('RecCard tanpa poster nggak dirender (dan nggak error)', () => {
+    expect(render(createElement(RecCard, { rec: noPoster, shelf: 'watchTogether', viewer: viewerB }))).toBe('');
+  });
+
+  it('rak di halaman nggak nampilin kartu tanpa poster, hitungan rak ikut', () => {
+    const share = { public: false, hideRatings: false, hideUsernames: false, yours: { public: false, hideRatings: false, hideUsernames: false }, partnerPublic: false };
+    const shelves: Shelves = { watchTogether: [rec(), noPoster], oneHasSeen: [], comingSoon: [], seenTogether: [] };
+    const html = render(createElement(Live, { blendId: 'b1', initialShare: share, fixture: { status: 'ready', shelves } }, createElement(BlendShelves, { viewer: viewerB })));
+    expect(html).not.toContain('Ghost Poster');
+    expect(html).toContain('TMDB Title');
+  });
+});
+
+describe('rating ikut format angka locale', () => {
+  it('Paling Berantem: 3,5 di id, 3.5 di en', () => {
+    const ref = { key: 'reason.differ.biggestFight', params: { title: 'X', ratingA: 3.5, ratingB: 1 } } as const;
+    expect(reasonText(tId, ref, viewerB)).toBe('X: 3,5★ vs 1★');
+    expect(reasonText(tEn, ref, viewerB)).toBe('X: 3.5★ vs 1★');
   });
 });
 
