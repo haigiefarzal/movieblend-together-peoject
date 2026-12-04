@@ -10,7 +10,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
   Berikutnya: H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke, hari H pantau, lalu A7 Lobi.
-- Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
+- **Orang B tiruan (haigie)** (sesi cloud, keputusan owner 4 Des) ngerjain sisa B hari 4–21 di `b/hari-4-7` (dari `a/hari-12-14`):
+  Bagian 1 fondasi Midnight Pixel + avatar pixel ✅, Bagian 2 alur inti setelah login ✅, latar landing "Malam Nonton" ✅.
+  Berikutnya: B3 Reveal. **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
+- Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
 
@@ -34,7 +37,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | --- | --- | --- |
 | B1 — Design system + aset logo | hari 1 | ✅ Selesai (arah: Premiere) |
 | B2 — Pipeline karakter (2D Rive) | hari 1–3 | ✅ Kode selesai, nunggu `character.riv` |
-| B3 — Reveal & momen ketemu | hari 4–7 | ▶️ Berikutnya |
+| B1v2 — Midnight Pixel + avatar pixel (B tiruan) | hari 4 | ✅ Selesai (`b/hari-4-7`) |
+| Alur inti: onboarding, home, undangan, settings, about/privacy (B tiruan) | hari 4–5 | ✅ Selesai (dicek pakai fixture; Supabase asli belum) |
+| B3 — Reveal & momen ketemu | hari 4–7 | ▶️ Berikutnya (B tiruan) |
 | B4 — Halaman hasil & template share | hari 8–11 | ⬜ Belum |
 | B5 — Ruang Ganti & profil publik | hari 8–11 | ⬜ Belum |
 | B6 — Item premium & halaman beli | hari 10–11 | ⬜ Belum |
@@ -148,6 +153,19 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - Lab: `/en/styleguide/character-3d`. Dites pakai model uji lokal `Raka_Character_Rigged.glb`: 2,7 MB → 240 KB, 39.748 → 7.946 segitiga, tampil & napak lantai di browser
 - [x] Unit test B: `tests/unit/accent.test.ts`, `character.test.ts` (3D), `character2d.test.ts` (2D). `pnpm build` lolos
 - [x] **B · panduan editor Rive**: `docs/rive-panduan.md` (langkah demi langkah bikin `character.riv`, mulai dari versi minimum)
+- [x] **B tiruan (haigie) · Bagian 1 — fondasi Midnight Pixel** (`b/hari-4-7`, commit `0c4a441`)
+  - Arah pixel jadi default (`[data-direction=pixel]`), font judul Pixelify Sans, angka momen Unbounded, nomor Jersey 10 (`next/font/local`)
+  - Komponen: `GlassPanel`, `ChevronCapsule`, `DoubleFrame`, `Stripes`, `PixelArt`, `MotifSprite`, `NavIsland`, `LocaleSwitch`, `SiteFooter`
+  - Avatar pixel original (`components/character/pixel/`), aset dari kode `pnpm art:build`, landing + login baru, grup `(app)` + `requireUser`
+- [x] **B tiruan (haigie) · Bagian 2 — alur inti setelah login** (commit `316020e`)
+  - `/start` 3 langkah: kamu (region, zona waktu, bahasa, warna selera) → verifikasi Letterboxd `MB-XXXX` + RSS → ZIP opsional
+    (progres per tahap, serial TV + "belum pasti cocok" dipisah, item yang kebuka)
+  - `/blend/new` (mode + Turnstile → link, Bagikan/Salin), `/invite/[token]` publik (noindex, no-referrer; belum login / belum ada film / siap,
+    terima → `/blend/<id>?reveal=1`), `/settings` (server action + zod + `hitLimit('userWrite')`, ekspor, hapus akun, keluar), `/about`, `/privacy`
+  - View dipisah dari halaman + fixture di `/[locale]/styleguide/views/<view>` buat QA tanpa Supabase
+- [x] **B tiruan (haigie) · latar landing "Malam Nonton"** (commit `99c3eaa`, permintaan owner 4 Des): dua orang nonton bioskop dari belakang,
+  pixel art original dari kode (`scripts/art/theater.ts`, 384 × 216, 8 frame). WebP animasi 52 KB + frame diam 21 KB buat reduced motion
+  (`PixelArt stillSrc`). HP di-crop ke pasangan + layar; desktop panel kaca di kursi kosong sebelah kiri
 
 ## Keputusan
 
@@ -191,6 +209,12 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (B, arsip 3D) Model uji `public/models/dev/` di-gitignore: asalnya belum jelas dan repo public.
 - (B) **2 Des: karakter 2D pakai Rive**, buat semua tempat (profil, Ruang Ganti, reveal, kartu share, Lobi isometrik 2D). Alasan: lebih ringan di HP, ganti rambut/outfit/warna lewat data binding, momen berdua di satu timeline (artboard `Duo`) jadi otomatis sinkron. Kode 3D disimpan (diarsip), belum dihapus. CLAUDE.md, docs/moments.md, docs/PLAN.md ikut diubah → perlu disetujui Orang A.
 - (B) Runtime `@rive-app/react-canvas` (canvas, paling kecil); aset di-embed ke .riv, `enableRiveAssetCDN: false`, WASM dari server sendiri.
+- (B tiruan) **Siap nge-blend = punya film** (dari RSS terverifikasi atau ZIP). Verifikasi username opsional kalau udah import ZIP.
+  `/blend/new` dikunci selama film = 0, biar yang diundang nggak kena `inviter_needs_letterboxd`.
+- (B tiruan) Settings lewat server action di folder B (`app/[locale]/_lib/profile-actions.ts`), bukan route API baru. Schema zod sama dengan
+  constraint DB. Privasi selalu dikirim objek penuh dan dikunci di UI selama `is_adult = false` (trigger DB nimpa nilainya).
+- (B tiruan) Hero landing = adegan original. Konsep dari referensi owner (dua orang nonton dari belakang), tapi tanpa kursi taman, tirai jendela,
+  atau tokoh dari adegan aslinya (aturan "jangan niru").
 
 ## Cara jalanin
 
@@ -313,6 +337,10 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## Buat Orang A (dari B)
 
+- **Dari B tiruan (haigie), file wilayah A yang disentuh** (kecil, tolong cek di PR B-1): `app/[locale]/login/actions.ts` (parameter `next`),
+  `app/auth/confirm/route.ts` (error balik ke login bawa `next`), `lib/blend/list.server.ts` (baru: daftar blend + undangan buat `/home`),
+  `lib/import/client.ts` (`ImportSummary.unlocked` = gabungan `unlocked` dari tiap batch `/api/import/watches`).
+
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
 - **Usul** (belum diubah): `lib/types.ts` → `Item.mesh3d` jadi `rig2d?: { socket: Socket; value: string }` (value = nilai enum di .riv). Kepake pas A5 (katalog item).
@@ -332,7 +360,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - [x] Pilih arah visual: **A Premiere** (2 Des). Box Office disimpan; hapus bloknya kalau resmi nggak dipakai.
   - [ ] **Bikin `public/rive/character.riv`** di editor Rive, ikutin `docs/rive-panduan.md` (mulai dari versi minimum), cek di `/en/styleguide/character`.
   - [x] Minta Orang A setuju perubahan 2D → **disetujui 3 Des**. Update doc konsep online masih tugas B.
-  - [ ] **B3 — Reveal (hari 4–7)**: artboard `Duo` (7 momen + trigger `play`/`ended`), urutan 12 detik (`mb-letterbox`, hitung mundur, `ScoreDial`), `safeMoment()`, tombol lewati, snapshot PNG pose akhir buat kartu share.
+  - [x] (B tiruan) Bagian 1 fondasi Midnight Pixel + Bagian 2 alur inti + latar landing "Malam Nonton".
+  - [ ] **B3 — Reveal (hari 4–7)** (B tiruan): artboard `Duo` (7 momen + trigger `play`/`ended`), urutan 12 detik (`mb-letterbox`, hitung mundur, `ScoreDial`), `safeMoment()`, tombol lewati, snapshot PNG pose akhir buat kartu share.
   - [ ] Hari 8–11: **B4** halaman hasil + 6 template share, **B5** Ruang Ganti + profil publik (karakter 2D, PFP + dekorasi).
   - [ ] Hari 10–11: **B6** tampilan item premium (di belakang `BILLING_ENABLED`). Hari 12–13: tes di HP beneran + checklist a11y.
   - [ ] Hari 15–21: **B7** Lobi (isometrik 2D).
