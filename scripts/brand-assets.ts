@@ -9,7 +9,7 @@
  *   public/icons/icon-192.png, icon-512.png       ikon PWA
  *   public/icons/icon-maskable-512.png            ikon PWA maskable (zona aman 80%)
  *   public/brand/derived/logo.webp, mark.webp     logo terpotong buat tampil di web (ringan)
- *   public/brand/derived/logo-email.png           logo buat email login (PNG, 2× dari 128 px; supabase/templates/)
+ *   public/brand/derived/logo-email.png           logo buat email login (PNG transparan, 2× dari 128 px; supabase/templates/)
  *   public/og/movieblend-og.png                   OG image default 1200×630
  */
 import { mkdir } from 'node:fs/promises';
@@ -51,6 +51,41 @@ function croppedWithMargin(name: BoxName, pad: number) {
   });
 }
 
+/** Selisih maksimal per kanal (0–255) yang masih dianggap latar arang: noise dither di gambar asli sampai ±4. */
+const BG_NOISE = 5;
+/** Alpha "color to alpha" di atas ini dianggap warna logo penuh (biru/ungu gelap logo ±0.44–0.5 → tetap pekat). */
+const SOLID_ALPHA = 0.35;
+
+/**
+ * Buang latar arang (#212830) jadi transparan, tanpa ngubah gambar logonya: tiap piksel dipisah jadi warna depan + alpha
+ * ("color to alpha"), jadi kalau ditumpuk lagi di atas arang hasilnya sama persis dengan gambar asli. Noise dither latar
+ * jadi bening penuh, warna logo yang jelas jadi pekat penuh. Dipakai buat email: kalau klien email ngubah warna latar
+ * kartu (dark mode), logonya nggak bawa kotak.
+ */
+async function withoutCharcoal(img: Sharp) {
+  const { data, info } = await img.removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const bg = [0x21, 0x28, 0x30] as const;
+  const out = Buffer.alloc(info.width * info.height * 4);
+  for (let p = 0, q = 0; p < data.length; p += 3, q += 4) {
+    let dist = 0;
+    let minAlpha = 0;
+    for (let c = 0; c < 3; c++) {
+      const v = data[p + c] ?? 0;
+      const b = bg[c] ?? 0;
+      dist = Math.max(dist, Math.abs(v - b));
+      minAlpha = Math.max(minAlpha, v > b ? (v - b) / (255 - b) : (b - v) / b);
+    }
+    const alpha = dist <= BG_NOISE ? 0 : Math.min(1, minAlpha / SOLID_ALPHA);
+    for (let c = 0; c < 3; c++) {
+      const v = data[p + c] ?? 0;
+      const b = bg[c] ?? 0;
+      out[q + c] = alpha === 0 ? 0 : Math.round(Math.min(255, Math.max(0, b + (v - b) / alpha)));
+    }
+    out[q + 3] = Math.round(alpha * 255);
+  }
+  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } });
+}
+
 /** Logo terpotong, di-fit ke `inner` px, ditaruh di tengah kanvas arang `w×h`. */
 async function onCanvas(name: BoxName, w: number, h: number, inner: number) {
   const art = await cropped(name)
@@ -81,9 +116,11 @@ async function main() {
   // Logo buat web: lebar 2× tampilan terbesar (~400 px) biar tajam di layar retina.
   await out('public/brand/derived/logo.webp', cropped('logo').resize({ width: 800 }).webp({ quality: 90 }));
   await out('public/brand/derived/mark.webp', cropped('mark').resize({ width: 480 }).webp({ quality: 90 }));
-  // Logo buat email: PNG (WebP belum aman di semua klien email), 2× dari lebar tampil 128 px. Latarnya arang asli,
-  // jadi di kartu email berlatar #212830 logonya nyatu tanpa kotak.
-  await out('public/brand/derived/logo-email.png', croppedWithMargin('logo', 16).resize({ width: 256 }).png({ compressionLevel: 9 }));
+  // Logo buat email: PNG (WebP belum aman di semua klien email), 2× dari lebar tampil 128 px. Latar arang dibuang
+  // (transparan, permintaan owner 4 Des): di kartu #212830 tampil sama persis, di latar lain nggak ada kotak.
+  // Latar dibuang di resolusi asli dulu, baru di-resize (sharp nge-resize dengan alpha premultiplied).
+  const emailLogo = await (await withoutCharcoal(croppedWithMargin('logo', 16))).png().toBuffer();
+  await out('public/brand/derived/logo-email.png', sharp(emailLogo).resize({ width: 256 }).png({ compressionLevel: 9 }));
 
   // OG default: logo lengkap di tengah kanvas arang 1200×630.
   await out('public/og/movieblend-og.png', await onCanvas('logo', 1200, 630, 440));
