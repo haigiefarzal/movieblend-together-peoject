@@ -307,6 +307,10 @@ body {
   background-image: linear-gradient(90deg, transparent, rgb(240 239 237 / 0.1));
 }
 
+/* Panah <select> native digambar ulang (pixel chevron gading), karena appearance-none ngilangin bawaan browser. */
+@utility mb-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23F0EFED' d='M0 0h1v1H0zM5 0h1v1H5zM1 1h1v1H1zM4 1h1v1H4zM2 2h2v1H2z'/%3E%3C/svg%3E");
+}
 /* Kedip proyektor tipis buat reveal (B3). */
 @utility mb-flicker {
   animation: mb-flicker 4s steps(1) infinite;

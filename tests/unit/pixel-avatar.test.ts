@@ -140,3 +140,17 @@ describe('avatar pixel: susun', () => {
     expect(runs(g).reduce((n, r) => n + r.w, 0)).toBe(filled);
   });
 });
+
+describe('itemKey', () => {
+  it('slug -> key nama item sama persis dengan name_key di seed, dan semuanya ada di messages', async () => {
+    const { itemKey } = await import('@/components/identity/item-key');
+    const sql = readFileSync(join(root, 'supabase', 'migrations', '20261209000001_items_seed.sql'), 'utf8');
+    const pairs = [...sql.matchAll(/\('([a-z0-9-]+)', '(item\.[A-Za-z]+)'/g)].map((m) => [m[1]!, m[2]!] as const);
+    expect(pairs.length).toBeGreaterThanOrEqual(30);
+    const en = JSON.parse(readFileSync(join(root, 'messages', 'en.json'), 'utf8')) as { item: Record<string, string> };
+    for (const [slug, key] of pairs) {
+      expect(itemKey(slug)).toBe(key);
+      expect(en.item[key.slice('item.'.length)]).toBeTruthy();
+    }
+  });
+});

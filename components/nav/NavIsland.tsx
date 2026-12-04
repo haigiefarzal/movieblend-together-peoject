@@ -57,7 +57,7 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
         <Link href="/home" className="flex h-11 shrink-0 items-center rounded-control px-2" aria-label={t('nav.home')}>
           <Logo variant="mark" width={34} />
         </Link>
-        <ul className="flex min-w-0 items-center">
+        <ul className="hidden min-w-0 items-center sm:flex">
           {links.map((l) => {
             const active = pathname === l.href || pathname.startsWith(`${l.href}/`);
             return (
@@ -77,7 +77,7 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
           })}
         </ul>
         <span className="flex-1" />
-        <Link href="/blend/new" className={buttonClass('blend', 'h-11 px-4')}>
+        <Link href="/blend/new" className={buttonClass('blend', 'h-11 whitespace-nowrap px-4')}>
           <ButtonLabel chevron>{t('lobby.inviteToBlend')}</ButtonLabel>
         </Link>
         <div ref={menuRef} className="relative">
@@ -103,6 +103,11 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
                   {t('nav.signedInAs', { email: user.email })}
                 </p>
               )}
+              {links.map((l) => (
+                <MenuLink key={l.href} href={l.href} onClick={() => setOpen(false)} className="sm:hidden">
+                  {l.label}
+                </MenuLink>
+              ))}
               {user.username && (
                 <MenuLink href={`/u/${user.username}`} onClick={() => setOpen(false)}>
                   {t('nav.profile')}
@@ -124,9 +129,9 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
   );
 }
 
-function MenuLink({ href, onClick, children }: { href: string; onClick: () => void; children: React.ReactNode }) {
+function MenuLink({ href, onClick, className, children }: { href: string; onClick: () => void; className?: string; children: React.ReactNode }) {
   return (
-    <Link href={href} role="menuitem" onClick={onClick} className="flex h-11 items-center rounded-control px-3 text-sm text-text hover:bg-surface-2">
+    <Link href={href} role="menuitem" onClick={onClick} className={cx('flex h-11 items-center rounded-control px-3 text-sm text-text hover:bg-surface-2', className)}>
       {children}
     </Link>
   );
