@@ -1,3 +1,5 @@
+import { ITEM_COLORS } from './art';
+
 /**
  * Palet avatar pixel. Warna kulit & warna selera datang dari loadout/profil (cuma hex valid), sisanya tetap.
  * Bayangan = campur ke tinta, jadi warna apa pun tetap punya volume.
@@ -64,5 +66,6 @@ export function avatarPalette(opts: { skinTone?: string | null; signatureColor?:
     u: mixHex(skin, '#663698', 0.45),
     b: '#A12A7B',
     B: '#6f1d55',
+    ...ITEM_COLORS,
   };
 }
