@@ -9,6 +9,7 @@
  *   public/icons/icon-192.png, icon-512.png       ikon PWA
  *   public/icons/icon-maskable-512.png            ikon PWA maskable (zona aman 80%)
  *   public/brand/derived/logo.webp, mark.webp     logo terpotong buat tampil di web (ringan)
+ *   public/brand/derived/logo-email.png           logo buat email login (PNG, 2× dari 128 px; supabase/templates/)
  *   public/og/movieblend-og.png                   OG image default 1200×630
  */
 import { mkdir } from 'node:fs/promises';
@@ -33,6 +34,20 @@ function cropped(name: BoxName) {
     top: b.y1,
     width: b.x2 - b.x1,
     height: b.y2 - b.y1,
+  });
+}
+
+/**
+ * Kotak logo + `pad` px latar arang ASLI di tiap sisi (bukan digambar). Kotak di docs/brand.md mepet ke huruf
+ * (wordmark nyentuh tepi bawah), jadi buat gambar yang berdiri sendiri (email) dikasih napas dikit.
+ */
+function croppedWithMargin(name: BoxName, pad: number) {
+  const b = LOGO_BOX[name];
+  return sharp(path.join(ROOT, b.file)).extract({
+    left: b.x1 - pad,
+    top: b.y1 - pad,
+    width: b.x2 - b.x1 + pad * 2,
+    height: b.y2 - b.y1 + pad * 2,
   });
 }
 
@@ -66,6 +81,9 @@ async function main() {
   // Logo buat web: lebar 2× tampilan terbesar (~400 px) biar tajam di layar retina.
   await out('public/brand/derived/logo.webp', cropped('logo').resize({ width: 800 }).webp({ quality: 90 }));
   await out('public/brand/derived/mark.webp', cropped('mark').resize({ width: 480 }).webp({ quality: 90 }));
+  // Logo buat email: PNG (WebP belum aman di semua klien email), 2× dari lebar tampil 128 px. Latarnya arang asli,
+  // jadi di kartu email berlatar #212830 logonya nyatu tanpa kotak.
+  await out('public/brand/derived/logo-email.png', croppedWithMargin('logo', 16).resize({ width: 256 }).png({ compressionLevel: 9 }));
 
   // OG default: logo lengkap di tengah kanvas arang 1200×630.
   await out('public/og/movieblend-og.png', await onCanvas('logo', 1200, 630, 440));
