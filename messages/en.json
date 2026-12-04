@@ -321,6 +321,20 @@
     "billing_disabled": "The shop isn't open yet.",
     "already_owned": "You already own this.",
     "invalid_signature": "Invalid signature.",
-    "too_many_watches": "You've reached the limit of 20,000 films per account."
+    "too_many_watches": "You've reached the limit of 20,000 films per account.",
+    "age_already_set": "Your birth year is already set. Contact us if it's wrong.",
+    "too_young": "You need to be at least 13 to use the Lobby. You can still Blend with friends.",
+    "lobby_disabled": "The Lobby isn't open yet.",
+    "age_required": "Confirm your birth year to enter the Lobby.",
+    "lobby_closed": "The Lobby isn't available on your account. You can still Blend with friends.",
+    "room_not_found": "That room isn't open right now.",
+    "room_full": "Every room is packed right now. Try again in a bit.",
+    "session_expired": "You dropped out of the room. Rejoining…",
+    "not_in_lobby": "You both need to be in the same room for that.",
+    "muted": "You're muted for now, so chat and emotes are paused.",
+    "adults_only": "That's only available between members who are 18 or older.",
+    "chat_closed": "This person isn't taking chat requests right now.",
+    "too_many_requests": "You have lots of chat requests waiting. Give people time to reply first.",
+    "invalid_target": "You can't do that to yourself."
   }
 }

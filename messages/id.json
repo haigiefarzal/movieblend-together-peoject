@@ -321,6 +321,20 @@
     "billing_disabled": "Tokonya belum buka.",
     "already_owned": "Kamu udah punya ini.",
     "invalid_signature": "Tanda tangan nggak valid.",
-    "too_many_watches": "Udah mentok batas 20.000 film per akun."
+    "too_many_watches": "Udah mentok batas 20.000 film per akun.",
+    "age_already_set": "Tahun lahir kamu udah diisi. Hubungi kami kalau salah.",
+    "too_young": "Lobi cuma buat umur 13 tahun ke atas. Kamu tetap bisa Blend bareng teman.",
+    "lobby_disabled": "Lobi belum dibuka.",
+    "age_required": "Isi tahun lahir dulu buat masuk Lobi.",
+    "lobby_closed": "Lobi nggak tersedia buat akun kamu. Kamu tetap bisa Blend bareng teman.",
+    "room_not_found": "Ruangan itu lagi nggak buka.",
+    "room_full": "Semua ruangan lagi penuh. Coba lagi sebentar lagi.",
+    "session_expired": "Kamu kelempar dari ruangan. Lagi masuk lagi…",
+    "not_in_lobby": "Kalian harus ada di ruangan yang sama dulu.",
+    "muted": "Kamu lagi di-mute, jadi chat sama emote dijeda dulu.",
+    "adults_only": "Fitur ini cuma buat sesama anggota umur 18 tahun ke atas.",
+    "chat_closed": "Orang ini lagi nggak nerima ajakan ngobrol.",
+    "too_many_requests": "Ajakan ngobrol kamu masih banyak yang nunggu. Kasih waktu buat dibales dulu.",
+    "invalid_target": "Nggak bisa ke diri sendiri."
   }
 }

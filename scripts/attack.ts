@@ -41,6 +41,7 @@ interface TestUser {
   id: string;
   email: string;
   cookie: string;
+  token: string;
   db: SupabaseClient;
 }
 
@@ -70,7 +71,25 @@ async function makeUser(label: string): Promise<TestUser> {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  return { id: created.data.user.id, email, cookie: [...jar].map(([n, v]) => `${n}=${v}`).join('; '), db };
+  return { id: created.data.user.id, email, cookie: [...jar].map(([n, v]) => `${n}=${v}`).join('; '), token, db };
+}
+
+/** Coba join channel Realtime sebagai user. Balik status akhir: SUBSCRIBED / CHANNEL_ERROR / TIMED_OUT / CLOSED. */
+async function trySubscribe(user: TestUser, topic: string, isPrivate = true): Promise<string> {
+  const client = createClient(SUPABASE_URL, PUBLISHABLE, { auth: { persistSession: false, autoRefreshToken: false } });
+  await client.realtime.setAuth(user.token);
+  return new Promise((resolve) => {
+    const done = (status: string) => {
+      clearTimeout(timer);
+      void client.removeAllChannels();
+      resolve(status);
+    };
+    const timer = setTimeout(() => done('TIMED_OUT'), 8000);
+    client.channel(topic, { config: { private: isPrivate } }).subscribe((status) => {
+      if (status !== 'SUBSCRIBED' && status !== 'CHANNEL_ERROR' && status !== 'TIMED_OUT' && status !== 'CLOSED') return;
+      done(status);
+    });
+  });
 }
 
 async function http(path: string, init: RequestInit & { user?: TestUser; origin?: string | null } = {}) {
@@ -165,6 +184,25 @@ async function main() {
       ['rpc billing_grant', () => b.db.rpc('billing_grant', { p_event_id: 'e', p_type: 'order.paid', p_user: b.id, p_polar_product: 'x', p_order: 'o' })],
       ['rpc rate_limit_hit', () => b.db.rpc('rate_limit_hit', { p_key: 'x', p_limit: 1000, p_window_seconds: 1 })],
       ['rpc cleanup_expired', () => b.db.rpc('cleanup_expired')],
+      // Lobi (A7): semua tulis lewat API + fungsi server; client cuma baca baris sendiri.
+      ['update profiles.birth_year', () => b.db.from('profiles').update({ birth_year: 1990 } as never).eq('id', b.id).select()],
+      ['update profiles.is_adult', () => b.db.from('profiles').update({ is_adult: true } as never).eq('id', b.id).select()],
+      ['insert follows', () => b.db.from('follows').insert({ follower_id: b.id, followee_id: a.id } as never).select()],
+      ['hapus blocks', () => b.db.from('blocks').delete().eq('blocked_id', b.id).select()],
+      ['insert chat_requests', () => b.db.from('chat_requests').insert({ from_id: b.id, to_id: a.id, status: 'accepted' } as never).select()],
+      ['insert chat_messages', () => b.db.from('chat_messages').insert({ request_id: '00000000-0000-4000-8000-000000000000', sender_id: b.id, body: 'x' } as never).select()],
+      ['insert reports', () => b.db.from('reports').insert({ reporter_id: b.id, target_id: a.id, context: 'lobby', reason: 'spam' } as never).select()],
+      ['insert lobby_sessions', () => b.db.from('lobby_sessions').insert({ user_id: b.id, room_id: 'main', instance: 1, topic: 'lobby:main:1', expires_at: new Date(Date.now() + 1e9).toISOString() } as never).select()],
+      ['hapus lobby_mutes', () => b.db.from('lobby_mutes').delete().eq('user_id', b.id).select()],
+      ['baca lobby_rooms', () => b.db.from('lobby_rooms').select('id')],
+      ['baca chat_requests A', () => b.db.from('chat_requests').select('id').eq('from_id', a.id)],
+      ['baca follows A', () => b.db.from('follows').select('follower_id').eq('follower_id', a.id)],
+      ['baca reports', () => b.db.from('reports').select('id').limit(1)],
+      ['rpc set_birth_year', () => b.db.rpc('set_birth_year', { p_user: b.id, p_year: 1990 })],
+      ['rpc lobby_join', () => b.db.rpc('lobby_join', { p_user: b.id, p_room: 'main', p_persona: null, p_ttl_seconds: 120 })],
+      ['rpc social_follow', () => b.db.rpc('social_follow', { p_follower: b.id, p_followee: a.id })],
+      ['rpc chat_send', () => b.db.rpc('chat_send', { p_user: b.id, p_request: '00000000-0000-4000-8000-000000000000', p_body: 'x', p_flagged: false })],
+      ['rpc report_create', () => b.db.rpc('report_create', { p_reporter: b.id, p_target: a.id, p_context: 'lobby', p_reason: 'spam', p_message_id: null, p_note: null })],
     ];
     for (const [name, run] of attacks) {
       const r = await run();
@@ -179,6 +217,45 @@ async function main() {
       const up = await b.db.storage.from(bucket).upload(`${b.id}/attack.webp`, webp, { contentType: 'image/webp' });
       const byRls = /row-level security|unauthorized|403/i.test(`${up.error?.message} ${(up.error as { statusCode?: string } | null)?.statusCode ?? ''}`);
       check(`upload langsung ke bucket ${bucket} ditolak RLS`, Boolean(up.error) && byRls, up.error?.message ?? 'TEMBUS');
+    }
+
+    // 5b. Realtime (A7): channel private dijaga kebijakan RLS di realtime.messages.
+    const ownInbox = await trySubscribe(b, `user:${b.id}`);
+    check('Realtime: B join kotak masuk sendiri (kontrol positif)', ownInbox === 'SUBSCRIBED', ownInbox);
+    if (ownInbox === 'SUBSCRIBED') {
+      const otherInbox = await trySubscribe(b, `user:${a.id}`);
+      check('Realtime: B join kotak masuk A -> ditolak', otherInbox !== 'SUBSCRIBED', otherInbox);
+      const noSession = await trySubscribe(b, 'lobby:main:1');
+      check('Realtime: join instance Lobi tanpa sesi -> ditolak', noSession !== 'SUBSCRIBED', noSession);
+      const sys = await trySubscribe(b, 'lobby:main:1:sys');
+      check('Realtime: join topic :sys tanpa sesi -> ditolak', sys !== 'SUBSCRIBED', sys);
+    }
+    const publicChannel = await trySubscribe(b, `user:${a.id}`, false);
+    check('Realtime: channel publik ditolak ("Allow public access" mati)', publicChannel !== 'SUBSCRIBED', publicChannel);
+
+    // 5c. Lobi lewat API: tanpa login 401; pas LOBBY_ENABLED mati semua 404 lobby_disabled.
+    for (const [method, path] of [
+      ['GET', '/api/lobby'],
+      ['POST', '/api/lobby/join'],
+      ['POST', '/api/lobby/chat/requests'],
+      ['POST', '/api/lobby/report'],
+      ['POST', '/api/me/age'],
+    ] as const) {
+      const r = await http(path, { method, body: method === 'POST' ? '{}' : undefined, headers: { 'content-type': 'application/json' } });
+      check(`tanpa login ${method} ${path} -> 401`, r.status === 401, String(r.status));
+    }
+    const lobbyState = await http('/api/lobby', { user: a });
+    check('GET /api/lobby: 200 (nyala) atau 404 lobby_disabled (mati)', lobbyState.status === 200 || (lobbyState.status === 404 && lobbyState.body?.error === 'lobby_disabled'), `${lobbyState.status} ${String(lobbyState.body?.error ?? '')}`);
+    if (lobbyState.status === 200) {
+      const age = await http('/api/me/age', { method: 'POST', user: a, body: JSON.stringify({ birthYear: new Date().getUTCFullYear() - 30 }), headers: { 'content-type': 'application/json' } });
+      const again = await http('/api/me/age', { method: 'POST', user: a, body: JSON.stringify({ birthYear: 2000 }), headers: { 'content-type': 'application/json' } });
+      check('umur cuma bisa diisi sekali -> 409 age_already_set', age.status === 200 && again.status === 409 && again.body?.error === 'age_already_set', `${age.status}/${again.status}`);
+      const unverifiedJoin = await http('/api/lobby/join', { method: 'POST', user: a, body: JSON.stringify({ roomId: 'main' }), headers: { 'content-type': 'application/json' } });
+      check('masuk Lobi tanpa username terverifikasi -> 403', unverifiedJoin.status === 403, `${unverifiedJoin.status} ${String(unverifiedJoin.body?.error ?? '')}`);
+      const card = await http(`/api/lobby/card/${a.id}`, { user: b });
+      check('kartu Lobi orang asing yang nggak satu instance -> 404', card.status === 404, String(card.status));
+      const chat = await http('/api/lobby/chat/requests', { method: 'POST', user: b, body: JSON.stringify({ userId: a.id }), headers: { 'content-type': 'application/json' } });
+      check('minta chat tanpa token Turnstile -> 403', NO_TURNSTILE || chat.status === 403, String(chat.status));
     }
 
     // 6. Webhook palsu, cron/ops tanpa secret.

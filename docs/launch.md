@@ -67,10 +67,12 @@ Akun Gmail-nya boleh dihapus setelah itu.
      `http://localhost:3000/auth/confirm**`. `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
      Tujuan akhir tetap dijaga `safeNextPath` (cuma path di situs sendiri). Cek di H-1: habis klik link, mendarat di `/en` atau `/id`,
      bukan di Site URL (tanda pola nggak cocok).
-6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template:
-   **Magic Link** (user lama) dan **Confirm signup** (user baru yang login email pertama kali), link-nya sama:
-   `<a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email">Masuk ke MovieBlend</a>`
-   (Confirm signup boleh `type=signup`; `/auth/confirm` nerima dua-duanya).
+6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template, salin dari repo:
+   **Magic Link** (user lama) = `supabase/templates/magic_link.html`, subject `Your MovieBlend sign-in link`;
+   **Confirm signup** (user baru yang login email pertama kali) = `supabase/templates/confirm_signup.html`, subject
+   `Confirm your email to start blending`. Isinya bahasa Inggris (produk global), dibuka sapaan, tombol + link cadangan.
+   Link di dua-duanya: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email` (Confirm signup `type=signup`;
+   `/auth/confirm` nerima dua-duanya). Teks "1 hour" di template = Email OTP Expiration 3600 detik (bawaan); kalau diubah, ubah juga teksnya.
    `RedirectTo` udah bawa `?next=...` dari `sendMagicLink`. Kalau Redirect URLs nggak cocok, `RedirectTo` jatuh ke Site URL
    (tanpa `?`) dan link-nya rusak: ganti template bareng langkah 5, terus langsung tes login. Risiko login CSRF + mitigasinya: docs/security.md.
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
@@ -113,6 +115,7 @@ Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000
 | `CRON_SECRET` | acak ≥ 32 karakter. Kosong = pembersihan data harian (docs/privacy.md) nggak jalan, dicatat ke `ops_events` | ✅ |
 | `BILLING_ENABLED` | `false` (Polar nanti, setelah izin komersial TMDB) | – |
 | `DUO_SET_ENABLED` | `false` | – |
+| `LOBBY_ENABLED` | `false` sampai Lobi beta (bagian bawah) | – |
 | `PAUSE_SIGNUPS`, `PAUSE_INVITES` | `false` (kill switch, lihat bawah) | – |
 
 ### Supabase Auth setelah deploy
@@ -180,9 +183,46 @@ Yang dipantau & batasnya:
 | Secret bocor | Rotate di dashboard asal (Supabase secret key, TMDB, Turnstile, OPS/CRON) → update env Vercel → redeploy |
 | Hotfix | Branch dari `main` → PR → CI hijau → B/A approve → merge (deploy otomatis) → `pnpm smoke` |
 
+## Lobi beta (15–21 Des) — A7, setelah B review PR #5 + izin owner per langkah
+
+Kode server Lobi + konfirmasi umur ada di PR #5 (`a/hari-15-21`). Semua di belakang `LOBBY_ENABLED=false`.
+
+1. **Merge PR #5** setelah B approve dan CI hijau (`test:db` ngejalanin `tests/db/lobby.test.ts`).
+2. **Migration produksi** (sama kayak H-2: backup dulu ke luar repo, tunjukin `db push --dry-run`, baru `db push`):
+   `20261215000000_age`, `20261215000001_lobby`, `20261215000002_lobby_realtime`. Semuanya nambah, app versi lama tetap jalan.
+3. **Supabase → Realtime → Settings: matiin "Allow public access"** (cuma channel private). Cek: `pnpm attack <staging>` ›
+   "channel publik ditolak" ✅ dan "B join kotak masuk A ditolak" ✅.
+4. **`POST /api/me/age` langsung kepake** (nggak di belakang flag): halaman onboarding/pengaturan B nanya tahun lahir sekali.
+5. **`LOBBY_ENABLED=true`** di Vercel → Redeploy, **cuma kalau halaman B7 udah siap**. Cek `GET /api/lobby` 200.
+6. **Pantau tiap hari**: `/api/ops/summary` › `lobby` (`online`, `openReports`, `reports24h`, `mutedNow`) + `limited`
+   (`chatSend`, `report`, `chatRequest`). Lonjakan laporan / mute = cek isi laporan (bawah).
+7. **Kill switch**: `LOBBY_ENABLED=false` + Redeploy (semua route Lobi 404; data tetap).
+
+### Moderasi (owner / A, SQL Editor Supabase)
+
+Laporan masuk ke `public.reports` (`status = 'open'`). Auto-mute udah jalan sendiri (3 pelapor berbeda / 24 jam → 24 jam,
+strike lagi dalam 30 hari → 7 hari). Yang manual:
+
+```sql
+-- Laporan terbuka, terbaru dulu (message_snapshot = salinan pesan yang dilaporin)
+select r.id, r.created_at, r.context, r.reason, r.note, r.message_snapshot, t.username as target, p.username as reporter
+from public.reports r join public.profiles t on t.id = r.target_id join public.profiles p on p.id = r.reporter_id
+where r.status = 'open' order by r.created_at desc limit 50;
+
+-- Tutup laporan (dihapus otomatis 180 hari setelah ditutup)
+update public.reports set status = 'closed', closed_at = now() where id = '<id>';
+
+-- Cabut mute yang salah sasaran / mute manual 7 hari
+update public.lobby_mutes set muted_until = now() where user_id = '<uid>';
+insert into public.lobby_mutes (user_id, muted_until) values ('<uid>', now() + interval '7 days')
+  on conflict (user_id) do update set muted_until = excluded.muted_until, strikes = lobby_mutes.strikes + 1, last_strike_at = now();
+```
+
+Laporan `minor_safety` dibaca hari itu juga. Akun yang jelas jahat: hapus lewat Supabase → Authentication → Users (cascade).
+
 ## Setelah launch (minggu itu)
 
 - Cabut token Supabase/Vercel yang dipakai setup (Account → Access Tokens), termasuk PAT buat migration.
 - Kalibrasi skor pakai 20 pasangan asli (`pnpm engine:calibrate`), docs/PROGRESS.md › Open items.
-- Konfirmasi umur (`is_adult`) wajib ada sebelum Lobi beta (A7, 15–21 Des).
+- ✅ Konfirmasi umur: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B.
 - Polar: baru setelah izin komersial TMDB.

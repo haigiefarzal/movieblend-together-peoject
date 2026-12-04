@@ -9,7 +9,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
-  Berikutnya: H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke, hari H pantau, lalu A7 Lobi.
+  **A7 Lobi server + konfirmasi umur: kode selesai 4 Des** di `a/hari-15-21` (PR #5, ditumpuk di atas #4), semua di belakang
+  `LOBBY_ENABLED=false`. Template email login baru (en, ada sapaan) di `supabase/templates/`, tinggal ditempel ke dashboard.
+  Berikutnya: staging Supabase asli (Bagian 2), H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke,
+  hari H pantau, lalu Lobi beta (migration A7 + Realtime private-only + `LOBBY_ENABLED=true` pas B7 siap).
 - Orang B: **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
@@ -26,7 +29,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | Security review + serang diri, privasi, tes beban | hari 12–13 | ✅ Selesai (stack lokal; staging Supabase asli nunggu token) |
 | Kartu share baru "Marquee" (gaya Wrapped, keputusan owner) | hari 12–14 | ✅ Selesai, nunggu review B + font owner |
 | Launch: runbook, smoke, kill switch, pantau error | hari 14 | ✅ Runbook + skrip siap (`docs/launch.md`); eksekusi nunggu merge + akun owner |
-| A7 — Lobi server | hari 15–21 | ⬜ Belum |
+| A7 — Lobi server + konfirmasi umur | hari 15–21 | ✅ Kode selesai (PR #5, di belakang `LOBBY_ENABLED=false`); migration produksi + nyala nunggu B7 |
 
 ### Tahap Orang B
 
@@ -126,7 +129,28 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `Rec.genreIds` ditambah (file bareng `lib/types.ts`, B approve). `pnpm share:preview` bikin `motifs.png` (lembar kontak)
 - [x] **A · Hari 14 — launch**: `docs/launch.md` (H-3 sampai hari H, env, Supabase Auth, Google, rollback, kill switch), `pnpm smoke <url>`
   (22 cek cuma-baca, aman ke produksi), kill switch `PAUSE_SIGNUPS` / `PAUSE_INVITES`
-- [x] Total test A+B: 346 unit + 137 tes database (RLS/IDOR/billing/struktur)
+- [x] **A · Hari 15 (dikerjain 4 Des) — A7 Lobi server + konfirmasi umur** (kontrak B7: bagian "Buat Orang B" › Kontrak Lobi)
+  - Umur: `profiles.birth_year` + `age_confirmed_at` (migration `20261215000000_age`), `set_birth_year` sekali (server), dewasa =
+    umur minimum ≥ 18 (konservatif), di bawah 13 dikunci tanpa nyimpen tahun lahir, `refresh_adults()` di cron harian. `POST /api/me/age`,
+    `GET /api/me` + `ageConfirmed`, `birthYear`. Nggak di belakang flag
+  - Lobi (`20261215000001_lobby`): `lobby_rooms` (main, trailer, horror, animation), `lobby_sessions` (TTL 2 menit + heartbeat),
+    `follows`, `blocks`, `chat_requests`, `chat_messages`, `reports`, `lobby_mutes`. RLS: client cuma baca baris sendiri; semua tulis lewat
+    fungsi service role yang ngecek umur/blokir/mute di database (`lobby_join`, `social_follow|block|unblock`, `chat_request_create|respond`,
+    `chat_send`, `report_create` + auto-mute 3 pelapor/24 jam → 24 jam, strike kedua dalam 30 hari → 7 hari)
+  - Realtime (`20261215000002_lobby_realtime`): channel private `lobby:<room>:<n>` (presence + posisi), `…:sys` (event server, client cuma
+    baca), `user:<uid>` (kotak masuk, cuma pemilik). Server broadcast lewat REST (`lib/lobby/server/realtime.server.ts`)
+  - `lib/lobby/server/`: filter kata en+id (leetspeak, huruf diulang, `f.u.c.k`, link/email → `***`; Scunthorpe/assistant/Nigeria lolos),
+    perkiraan cocok dari data publik, kartu (aturan buka), roster, chat, sosial, Ajak Blend dari Lobi
+  - 16 route `/api/lobby/*` lewat `route()` + `assertLobby()`; limit baru (`lobbyRead|Join|Heartbeat|Emote`, `follow`, `block`, `chatRequest`,
+    `chatSend` + `chatSendDaily`, `report`, `ageConfirm`), Turnstile di minta chat / lapor / Ajak Blend
+  - Privasi: ekspor + bagian `lobby` (pesan yang dikirim sendiri aja), retensi di `cleanup_expired` (chat 90 hari, permintaan ditolak 30 hari,
+    laporan 180 hari setelah ditutup, sesi 1 hari), `ops_summary.lobby` (online, laporan terbuka, mute)
+  - Tes: `tests/db/lobby.test.ts` (umur, RLS 8 tabel, fungsi ditolak buat client, kapasitas 30/instance, blokir beda instance, Realtime
+    Authorization lewat shim, follow/chat/blokir/lapor/mute, retensi, cascade), `lobby-filter.test.ts`, `lobby-estimate.test.ts`,
+    `api-routes.test.ts` (assertLobby + Turnstile), `pnpm attack` + skenario Lobi/Realtime. Tes struktural route dibenerin biar lolos di Windows
+- [x] **A · Template email login baru** (permintaan owner 4 Des): `supabase/templates/magic_link.html` + `confirm_signup.html`, bahasa Inggris
+  natural ("Hi there," → tombol → masa berlaku → abaikan kalau bukan kamu), garis 6 warna logo, link cadangan. Tempel di dashboard: docs/launch.md H-3 langkah 6
+- [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -183,6 +207,22 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   nggak boleh (eksklusif). Font kiriman owner dipakai kalau lisensinya boleh web + embed di gambar, cukup ganti `DISPLAY` di `lib/share/render/fonts.ts`.
 - (Hari 14, owner 4 Des) **Launch $0 dulu**: alamat `movieblend.vercel.app` (tanpa domain), email login lewat Gmail SMTP akun khusus
   (Resend butuh domain sendiri), Google OAuth tanpa logo. Domain `.com` + Resend nyusul; langkah pindahnya di `docs/launch.md` › Mode $0.
+- (A7) Umur cuma tahun lahir, sekali, ditulis server. Dewasa dihitung konservatif (ulang tahun dianggap belum lewat). Di bawah 13: Lobi
+  tertutup, tahun lahir nggak disimpan, Blend tetap jalan. Sampai dijawab = diperlakukan di bawah 18.
+- (A7) Masuk Lobi butuh umur dikonfirmasi (13+) **dan username Letterboxd terverifikasi** (persona/top 4/perkiraan cocok butuh data, plus
+  ngerem akun bodong). Satu user = satu sesi; instance maks 30, diisi yang paling rame dulu, pasangan yang saling blokir nggak satu instance.
+- (A7) `showInLobby` = boleh nggak kartu lu dibuka orang asing yang satu instance. Avatar tetap kelihatan di ruangan. Kartu juga kebuka
+  kalau udah ada hubungan (follow salah satu arah / obrolan aktif). Anak 13–17 dipaksa `false` → kartunya nggak bisa dibuka orang asing.
+- (A7) Di bawah 18: emote, Ajak Blend (ke orang yang kartunya kebuka), blokir, lapor. Follow & chat cuma 18+ ke 18+.
+- (A7) Chat: privacy.chat penerima (`nobody` / `mutuals` = saling follow / `requests` = semua 18+). Dua-duanya minta = langsung diterima.
+  Ditolak = yang minta nggak bisa minta lagi 30 hari (yang nolak bisa minta balik). Penolakan nggak dinotifikasi. Turnstile di minta chat,
+  bukan tiap pesan.
+- (A7) Blokir = follow dua arah putus + obrolan disembunyiin dua-duanya + nggak bisa follow/minta chat/chat/satu instance; yang diblokir
+  nggak dikasih tahu. Buka blokir = obrolan mulai dari nol.
+- (A7) Isi chat disaring & disamarkan di server sebelum disimpan (bukan cuma di tampilan). Link/email disamarkan biar nggak ada phishing.
+- (A7) Posisi avatar lewat broadcast client (murah); emote & notifikasi lewat server (biar mute/limit berlaku). Payload client nggak
+  dipercaya: avatar cuma dari roster server, teks dari payload client nggak pernah dirender (docs/security.md).
+- (A7) Papan top blend mingguan & trailer sinkron = v1.1 (di luar A7 v1). Ruang `duo` belum dibikin.
 - (B) Dua arah visual = dua set nilai token, komponen sama. **2 Des: pakai A Premiere**; Box Office disimpan dulu (blok token tetap ada, cuma buat pembanding di `/styleguide`). Halaman baru cukup dicek di Premiere.
 - (B) `prefers-reduced-motion` / Save-Data → karakter **pose diam** (`still = true`, render loop di-pause), bukan video (docs/moments.md menang atas prompt B2).
 - (B, arsip 3D) GLB pakai meshopt, bukan Draco: decoder ikut bundle, nggak ambil dari CDN.
@@ -251,10 +291,51 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   (event `order.paid`, `order.refunded`), env `POLAR_*`. Baru nyala setelah izin komersial TMDB beres.
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
-- [ ] Konfirmasi umur (`is_adult`) dari server: wajib sebelum Lobi beta (A7). Sampai itu semua orang diperlakukan < 18 (Rak Film privat, chat `nobody`).
+- [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
+- [ ] **Template email baru** ditempel ke Supabase (Magic Link + Confirm signup, isi dari `supabase/templates/`): butuh owner login Supabase
+  di browser pane, lalu dicoba login email sekali.
+- [ ] **Lobi beta**: migration A7 ke produksi (backup + dry-run), Realtime → matiin "Allow public access", `LOBBY_ENABLED=true` pas B7 siap
+  (docs/launch.md › Lobi beta). Moderasi laporan lewat SQL Editor (docs/launch.md › Moderasi).
 - [ ] Aset item: bingkai 2D `/items/frames/<slug>.webp` (+ `-still`) dan aset premium di bucket `premium/<slug>/frame*.webp` (B5/B6).
 
 ## Buat Orang B (baca ini dulu)
+
+- **Baru dari A (A7, 4 Des): kontrak Lobi buat B7.** Semua di belakang `LOBBY_ENABLED` (mati: semua `/api/lobby/*` 404 `lobby_disabled`).
+  File lu yang disentuh A: `messages/*.json` (14 key `error.*` baru: `age_already_set`, `too_young`, `lobby_disabled`, `age_required`,
+  `lobby_closed`, `room_not_found`, `room_full`, `session_expired`, `not_in_lobby`, `muted`, `adults_only`, `chat_closed`,
+  `too_many_requests`, `invalid_target`; silakan rapikan wording). `lib/types.ts` **nggak** diubah.
+
+  **Umur (dulu, sebelum Lobi):** `GET /api/me` → `ageConfirmed`, `birthYear`, `isAdult`. Kalau `ageConfirmed: false`, tanya tahun lahir
+  (sekali, jelasin nggak bisa diubah) → `POST /api/me/age { birthYear }` → `{ isAdult }`. 403 `too_young` (di bawah 13: Lobi tutup, Blend tetap),
+  409 `age_already_set`.
+
+  | Buat | Endpoint | Catatan |
+  | --- | --- | --- |
+  | Status Lobi | `GET /api/lobby` | `{ eligibility: ok/age_required/lobby_closed/needs_verification, isAdult, rooms: [{ id, kind, genreId, capacity, online }], session, mutedUntil, next }` |
+  | Masuk / pindah ruang | `POST /api/lobby/join { roomId }` | `{ roomId, instance, topic, sysTopic, inbox, expiresAt, ttlSeconds: 120, heartbeatSeconds: 45 }`. Error: `age_required`, `lobby_closed`, `needs_verification` (403), `room_not_found`, `room_full` |
+  | Tetap di ruang | `POST /api/lobby/heartbeat` tiap 45 detik | 409 `session_expired` → panggil `/join` lagi |
+  | Keluar | `POST /api/lobby/leave` → 204 | + unsubscribe channel |
+  | Siapa aja di instance | `GET /api/lobby/roster` | `{ members: [{ userId, avatar (loadout publik lengkap buat Character2D), signatureColor }] }`. **Gambar cuma avatar yang ada di sini**; refetch pas ada presence baru |
+  | Emote | `POST /api/lobby/emote { emote: wave/high-five/popcorn/sit }` → 204 | Muncul sebagai event `emote` `{ userId, emote, at }` di `sysTopic` (termasuk ke pengirim). Semua umur |
+  | Kartu | `GET /api/lobby/card/<userId>` | `{ card: MiniProfileCard (loadout.pfp boleh null), avatar, chat: { status: none/pending_out/pending_in/accepted/declined, id }, actions: { follow, chat, invite, block, report }, next }`. 404 = kartu nggak boleh dibuka (tampilin "profil privat" + emote aja). Tombol ikut `actions` |
+  | Ajak Blend dari Lobi | `POST /api/lobby/invite/<userId> { relationship, locale }` + `x-turnstile-token` | `{ id, url, token, expiresAt, delivered }`. Target dapat event `blend_invite` `{ from: { userId, username }, url, relationship, expiresAt }` di inbox |
+  | Follow | `POST` / `DELETE /api/lobby/follow/<userId>` | `{ follow: following/mutual/none }`. 403 `adults_only` |
+  | Blokir | `POST /api/lobby/block/<userId>` → `{ rejoin }` · `DELETE` → 204 · `GET /api/lobby/blocks` | `rejoin: true` → langsung `/join` lagi (pindah instance) |
+  | Lapor | `POST /api/lobby/report { userId, context: lobby/chat/profile, reason: spam/harassment/hate/sexual/minor_safety/impersonation/other, messageId?, note? }` + `x-turnstile-token` → 201 | Abis lapor, tawarin blokir |
+  | Daftar chat | `GET /api/lobby/chat` | `{ incoming, outgoing, active }` (ChatRequest + `with: { userId, username, pfp }`, `lastMessageAt`) |
+  | Minta chat | `POST /api/lobby/chat/requests { userId }` + `x-turnstile-token` | `{ id, status: pending/accepted }`. Error: `adults_only`, `chat_closed`, `muted`, `too_many_requests`, `not_found` |
+  | Jawab | `POST /api/lobby/chat/requests/<id> { accept }` | `{ status }`. Penolakan nggak dikabarin ke peminta |
+  | Pesan | `GET /api/lobby/chat/<id>/messages?before=<id>` · `POST … { body }` (≤ 500) → 201 `{ message }` | `{ id, from: me/them, body, flagged, createdAt }`. 30/menit, 1.000/hari |
+
+  **Realtime (wajib `private: true`; setelah login `supabase.realtime.setAuth()`):**
+  - `topic` (mis. `lobby:main:1`): presence (`track({ x, y, facing })`) + broadcast posisi (throttle 100 ms). Cuma yang punya sesi aktif.
+  - `sysTopic` (`…:sys`): cuma terima. Event server: `emote`.
+  - `inbox` (`user:<uid>`): cuma pemilik. Event: `chat_request { id, from }`, `chat_accepted { id }`, `chat_message { requestId, message }`,
+    `blend_invite { … }`. Kalau ketinggalan (offline / broadcast gagal), ambil ulang lewat `GET /api/lobby/chat` + `/messages`.
+  - **Payload dari client nggak dipercaya:** cuma baca `x`, `y` (angka, clamp ke peta), `facing` (n/e/s/w); abaikan field lain; jangan pernah
+    render teks dari payload client; avatar cuma buat `userId` yang ada di roster.
+  - Isi chat render sebagai teks biasa (tanpa `dangerouslySetInnerHTML`, tanpa auto-link). `***` = bagian yang disamarkan filter.
+  - Tiap layar Lobi wajib punya jalan balik ke "Ajak Blend" (`next.inviteToBlend` di respons).
 
 - **Baru dari A (hari 12–14), wajib dibaca sebelum B3–B6:**
   - **Kartu share udah didesain ulang A** (keputusan owner): template "Marquee" di `lib/share/templates/marquee.tsx`, spesifikasi di `docs/share.md`.
@@ -323,7 +404,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 ## TODO berikutnya
 
 - Owner: ganti App Password Gmail ±11 Des (lihat Open items).
-- Orang A: H-3 beres (4 Des). Lanjut **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
+- Orang A: H-3 beres (4 Des), **A7 kode selesai** (PR #5 nunggu review B). Lanjut staging Supabase asli (`movieblend-staging`, owner bikin
+  di dashboard → `pnpm flow` + `pnpm attack` + `pnpm load` ke sana, termasuk cek Realtime Lobi), lalu **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
   lalu CAPTCHA Supabase; setelah B review & izin owner), H-1 `pnpm smoke` + tes login email/Google, hari H pantau.
   Staging Supabase asli begitu token ada. Ganti font display kartu kalau font owner lolos lisensi. Setelah launch: A7 Lobi server
   (konfirmasi umur dulu), kalibrasi 20 pasangan, cabut token.
