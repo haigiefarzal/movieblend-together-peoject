@@ -18,9 +18,22 @@ Pipeline: Orang A (`lib/share/render/`, `app/api/share/`). Tampilan kartu: Orang
 ## Siapa boleh lihat
 
 - `blends.share.public = false` (default): cuma dua anggota (sesi login). Orang lain dapet 404.
-- `public = true`: siapa pun yang punya link (dipakai preview link). Diatur anggota lewat `POST /api/blends/<id>/share`
-  `{ public, hideRatings, hideUsernames }`.
+- `public = true`: siapa pun yang punya link (dipakai preview link). Diatur **tiap anggota** lewat `POST /api/blends/<id>/share`
+  `{ public, hideRatings, hideUsernames }`; publik baru berlaku kalau dua-duanya `public` (hari 13), sembunyi nama cukup salah satu.
 - Kartu **nggak pernah** bawa rating detail (alasan "Paling Berantem" yang berisi bintang nggak dipakai). `hideUsernames` → nama nggak tampil.
+
+## Halaman publik `/b/<id>` + panel share (B4, B tiruan haigie)
+
+- `/[locale]/b/<id>`: yang dibuka orang dari link yang dibagikan. Isinya cuma kartu format `post` + skor + tier (`tierLabelKey`)
+  + ajakan "Bikin Blend kalian sendiri". Rak, rating, dan alasan tetap privat.
+- Diputusin di server (`loadPublicBlend` di `app/[locale]/_lib/blend.server.ts`): blend harus `accepted` + share efektif publik
+  (dua anggota setuju). Privat / belum diterima / nggak ada = **404 yang sama persis**. Anggota yang buka di-redirect ke `/blend/<id>`.
+  `hideUsernames` → nama nggak dibaca sama sekali ("Dua penonton"). Rate limit bucket `inviteView` per IP (lewat batas = 404).
+- Metadata: `og:image` + `twitter:image` = `/api/share/<id>/og`, `robots: noindex, follow`.
+- Panel share di `/blend/<id>` (`components/blend/SharePanel.tsx`): pilih format (story/post/x/og) → preview `scale=1` diambil
+  sebagai blob, jadi tombol **Bagikan** langsung `navigator.share({ files })` di dalam gesture (fallback: download).
+  **Unduh** ambil `scale=2`. Toggle publik + sembunyi nama per anggota, status "nunggu partner" dari `partnerPublic`,
+  "Salin link" (`/<locale>/b/<id>`) cuma muncul kalau publik beneran.
 
 ## Desain kartu: "Marquee" (A, hari 12–14; B review)
 

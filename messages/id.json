@@ -64,12 +64,17 @@
     "oneLoved": "{name} suka banget film ini. Tunjukin ke {other}",
     "similarTo": "Rasanya mirip {title}",
     "safePick": "Rating tinggi, gampang disepakati",
-    "releaseIn": "Tayang di bioskop {date}"
+    "releaseIn": "Tayang di bioskop {date}",
+    "oneLovedForYou": "{name} suka banget film ini. Minta dia nunjukin ke kamu",
+    "oneLovedByYou": "Kamu suka banget film ini. Tunjukin ke {other}"
   },
   "recCard": {
     "openInLetterboxd": "Buka di Letterboxd",
     "forPerson": "{name}: cocok {percent}%",
-    "streamingSource": "Data streaming: JustWatch"
+    "streamingSource": "Data streaming: JustWatch",
+    "runtime": "{minutes} mnt",
+    "rank": "Nomor {rank}",
+    "opens": "Tayang {date}"
   },
   "meta": {
     "title": "MovieBlend",
@@ -273,7 +278,7 @@
     },
     "differ": {
       "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
-      "genreSplit": "{fan, select, a {Pasanganmu} other {Kamu}} jarang nonton {genre}",
+      "genreSplit": "{fan, select, a {{name}} other {Kamu}} jarang nonton {genre}",
       "fewShared": "Baru {count} film yang sama-sama ditonton"
     },
     "fun": {
@@ -659,7 +664,8 @@
   "blendResult": {
     "metaTitle": "Blend kalian",
     "srTitle": "Kecocokan selera {score}%",
-    "stageAlt": "{a} dan {b}: {scene}"
+    "stageAlt": "{a} dan {b}: {scene}",
+    "jumpShare": "Bagikan"
   },
   "revealLab": {
     "metaTitle": "Lab reveal",
@@ -670,5 +676,143 @@
     "play": "Putar reveal",
     "grid": "Semua 20 pose akhir",
     "cell": "{score}% · {mode}"
+  },
+  "shelves": {
+    "jump": "Rak",
+    "prev": "Geser ke kiri",
+    "next": "Geser ke kanan",
+    "loading": "Lagi ngambil rak kalian…",
+    "pending": "Lagi milihin film buat kalian berdua. Tunggu beberapa detik…",
+    "stalled": "Rak kalian lebih lama dari biasanya. Coba lagi semenit lagi.",
+    "error": "Rak kalian gagal dimuat.",
+    "notReady": "Belum siap.",
+    "body": {
+      "watchTogether": "Film yang belum ditonton kalian berdua, diurut biar nggak ada yang tersiksa semalaman.",
+      "oneHasSeen": "Salah satu kasih 4 bintang atau lebih. Satunya lagi belum nonton.",
+      "comingSoon": "Film yang bakal rilis di region kalian berdua, bioskop dulu.",
+      "seenTogether": "Semua film yang udah kalian tonton berdua: di mana kompak, di mana nggak."
+    },
+    "empty": {
+      "watchTogether": "Belum ada pilihan. Catat beberapa film lagi di Letterboxd, nanti kami cariin.",
+      "oneHasSeen": "Nggak ada film bintang 4 yang belum ditonton satunya. Keren juga.",
+      "comingSoon": "Belum ada film baru yang tayang di region kalian. Rak ini diperbarui tiap hari.",
+      "seenTogether": "Belum ada film yang sama. Mulai dari Tonton Bareng Malam Ini."
+    },
+    "forYou": "{name} suka banget. Kamu belum nonton",
+    "forThem": "Kamu suka banget. {name} belum nonton",
+    "emptyDirection": "Belum ada."
+  },
+  "seen": {
+    "inSyncHint": "Nilai kalian sama persis",
+    "biggestFightHint": "Nilai kalian paling jauh di film ini",
+    "telepathyHint": "Kalian nonton di minggu yang sama, tanpa janjian",
+    "more": "Lihat lagi ({count} tersisa)",
+    "rated": "{name}: {rating} bintang",
+    "notRated": "{name}: belum dinilai"
+  },
+  "insights": {
+    "title": "Kenapa kalian cocok",
+    "body": "Tiga hal yang kami lihat di diary kalian.",
+    "match": "Ketemu di",
+    "differ": "Beda di",
+    "fun": "Fakta lucu",
+    "personas": "Persona nonton kalian",
+    "together": "Berdua",
+    "howTitle": "Cara kami ngitung",
+    "howBody": "Skor kalian gabungan tiga sinyal dari dua diary. Ini angkanya, apa adanya.",
+    "sub": {
+      "R": {
+        "label": "Kompak ngasih nilai",
+        "body": "Seberapa mirip nilai kalian di film yang sama-sama kalian nilai. Garis di tengah artinya belum ada pola."
+      },
+      "O": {
+        "label": "Riwayat bareng",
+        "body": "Film yang udah kalian tonton berdua, dibanding semua yang pernah kalian catat. Film langka dihitung lebih berat dari film laris, jadi angka ini memang kecil buat semua orang."
+      },
+      "D": {
+        "label": "DNA selera",
+        "body": "Seberapa dekat genre, sutradara, dekade, negara, dan bahasa favorit kalian."
+      }
+    },
+    "confidenceBody": {
+      "high": "Banyak film bareng di balik skor ini.",
+      "medium": "Datanya lumayan. Skornya masih bisa geser kalau kalian nyatet lebih banyak.",
+      "low": "Irisannya masih sedikit, jadi anggap skor ini tebakan pertama. Rak kalian lebih banyak isi film aman yang disukai banyak orang."
+    },
+    "mixNote": "Kalau film yang dinilai berdua masih sedikit, \"kompak ngasih nilai\" dihitung lebih ringan dan \"DNA selera\" lebih berat."
+  },
+  "story": {
+    "open": "Putar cerita Blend",
+    "label": "Cerita Blend kalian",
+    "progress": "Slide {current} dari {total}",
+    "play": "Putar",
+    "pause": "Jeda",
+    "close": "Tutup cerita",
+    "prev": "Slide sebelumnya",
+    "next": "Slide berikutnya",
+    "scoreLead": "Kecocokan selera kalian",
+    "scoreTail": "Dari dua diary Letterboxd kalian.",
+    "tierLead": "Berarti kalian",
+    "personasTitle": "Kalau sendiri-sendiri, kalian…",
+    "togetherLead": "Kalau berdua, kalian",
+    "badgesTitle": "Film yang udah kalian tonton berdua",
+    "tonightTitle": "Mulai malam ini dari",
+    "summaryTitle": "Blend kalian.",
+    "duoLabel": "Persona duo",
+    "pickLabel": "Malam ini",
+    "share": "Bagikan cerita ini",
+    "replay": "Tonton lagi"
+  },
+  "sharePanel": {
+    "title": "Bagikan Blend kalian",
+    "body": "Pilih ukuran buat story, feed, atau link. Kartu nggak pernah nampilin nilai siapa pun.",
+    "format": "Ukuran kartu",
+    "formats": {
+      "story": "Story",
+      "post": "Post",
+      "x": "X",
+      "og": "Link"
+    },
+    "previewAlt": "Pratinjau kartu {format} kalian",
+    "previewFailed": "Pratinjau gagal dibikin. Muat ulang halaman buat coba lagi.",
+    "previewFixture": "Pratinjau kartu muncul di sini di Blend beneran.",
+    "preparing": "Lagi disiapin…",
+    "shareTitle": "MovieBlend kami",
+    "shareFailed": "Bagikan nggak jalan di sini. Pakai Unduh PNG aja.",
+    "downloadedInstead": "Browser ini nggak bisa bagikan file, jadi kartunya kami unduh.",
+    "downloadFailed": "Unduhan gagal dibikin. Coba lagi sebentar.",
+    "publicTitle": "Link publik",
+    "publicToggle": "Siapa pun yang punya link boleh lihat kartunya",
+    "publicHint": "Link baru jalan kalau kalian berdua nyalain ini.",
+    "status": {
+      "public": "Publik. Siapa pun yang punya link bisa lihat kartu kalian, tapi nggak pernah rak atau nilai kalian.",
+      "waiting": "Nunggu {name}. Kartunya tetap privat sampai kalian berdua setuju.",
+      "asked": "{name} pengin kartunya publik. Nyalain kalau kamu setuju.",
+      "private": "Privat. Cuma kalian berdua yang bisa lihat Blend ini."
+    },
+    "hideNames": "Sembunyikan username di kartu",
+    "hideNamesHint": "Langsung berlaku kalau salah satu dari kalian nyalain.",
+    "hideNamesPartner": "{name} udah nyalain ini, jadi nama udah disembunyikan.",
+    "neverRatings": "Kartu yang dibagikan bawa skor, tier, dan poster. Nilai nggak pernah ikut."
+  },
+  "deleteBlend": {
+    "title": "Hapus Blend ini",
+    "body": "Skor, cerita, rak, dan kartu publiknya hilang buat kamu dan {name}.",
+    "open": "Hapus Blend",
+    "confirmTitle": "Hapus Blend ini?",
+    "confirmBody": "Blend-nya hilang buat kamu dan {name}, termasuk kartu publiknya. Nggak bisa dibalikin.",
+    "confirm": "Hapus",
+    "deleting": "Lagi dihapus…"
+  },
+  "publicBlend": {
+    "metaTitle": "{a} × {b}: kecocokan selera {score}%",
+    "metaTitleAnon": "Kecocokan selera {score}% di MovieBlend",
+    "metaDescription": "{tier}. Dua diary Letterboxd, satu malam nonton.",
+    "anonDuo": "Dua diary Letterboxd",
+    "cardAlt": "{duo}: kecocokan selera {score}%, {tier}",
+    "lede": "MovieBlend ngebandingin dua diary Letterboxd, ngitung seberapa cocok selera kalian, dan nyariin film yang bakal kalian suka berdua.",
+    "cta": "Bikin Blend kamu sendiri",
+    "how": "Cara kerjanya",
+    "privacy": "Cuma kartu ini yang publik. Nilai dan rak tetap di antara mereka berdua."
   }
 }

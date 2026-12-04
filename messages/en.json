@@ -64,12 +64,17 @@
     "oneLoved": "{name} loved this. Show it to {other}",
     "similarTo": "Feels like {title}",
     "safePick": "Highly rated and easy to agree on",
-    "releaseIn": "In theaters {date}"
+    "releaseIn": "In theaters {date}",
+    "oneLovedForYou": "{name} loved this. Ask them to show you",
+    "oneLovedByYou": "You loved this. Show it to {other}"
   },
   "recCard": {
     "openInLetterboxd": "Open in Letterboxd",
     "forPerson": "{name}: {percent}% match",
-    "streamingSource": "Streaming data: JustWatch"
+    "streamingSource": "Streaming data: JustWatch",
+    "runtime": "{minutes} min",
+    "rank": "Number {rank}",
+    "opens": "Opens {date}"
   },
   "meta": {
     "title": "MovieBlend",
@@ -273,7 +278,7 @@
     },
     "differ": {
       "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
-      "genreSplit": "{fan, select, a {Your partner} other {You}} skip a lot of {genre}",
+      "genreSplit": "{fan, select, a {{name} skips} other {You skip}} a lot of {genre}",
       "fewShared": "Only {count} films in common so far"
     },
     "fun": {
@@ -659,7 +664,8 @@
   "blendResult": {
     "metaTitle": "Your Blend",
     "srTitle": "{score}% taste match",
-    "stageAlt": "{a} and {b}: {scene}"
+    "stageAlt": "{a} and {b}: {scene}",
+    "jumpShare": "Share"
   },
   "revealLab": {
     "metaTitle": "Reveal lab",
@@ -670,5 +676,143 @@
     "play": "Play reveal",
     "grid": "All 20 final poses",
     "cell": "{score}% · {mode}"
+  },
+  "shelves": {
+    "jump": "Shelves",
+    "prev": "Scroll back",
+    "next": "Scroll forward",
+    "loading": "Loading your shelves…",
+    "pending": "Picking films for you two. This takes a few seconds…",
+    "stalled": "Your shelves are taking longer than usual. Try again in a minute.",
+    "error": "We couldn't load your shelves.",
+    "notReady": "Not ready yet.",
+    "body": {
+      "watchTogether": "Films neither of you has seen, ranked so nobody has to sit through the night.",
+      "oneHasSeen": "One of you rated it 4 stars or more. The other hasn't seen it yet.",
+      "comingSoon": "Upcoming releases in both your regions, theaters first.",
+      "seenTogether": "Every film you've both logged: where you agreed, and where you didn't."
+    },
+    "empty": {
+      "watchTogether": "No picks yet. Log a few more films on Letterboxd and we'll find some.",
+      "oneHasSeen": "Neither of you has a 4-star favorite the other hasn't seen. Impressive.",
+      "comingSoon": "Nothing new is opening in your regions soon. This shelf refreshes every day.",
+      "seenTogether": "No films in common yet. Start with Watch Together Tonight."
+    },
+    "forYou": "{name} loved these. You haven't seen them",
+    "forThem": "You loved these. {name} hasn't seen them",
+    "emptyDirection": "Nothing here yet."
+  },
+  "seen": {
+    "inSyncHint": "You gave it the exact same rating",
+    "biggestFightHint": "Your ratings are furthest apart here",
+    "telepathyHint": "You both watched it in the same week, without planning it",
+    "more": "Show more ({count} left)",
+    "rated": "{name}: {rating} stars",
+    "notRated": "{name}: no rating"
+  },
+  "insights": {
+    "title": "Why you match",
+    "body": "Three things we noticed in your diaries.",
+    "match": "Where you meet",
+    "differ": "Where you split",
+    "fun": "Fun fact",
+    "personas": "Your viewing personas",
+    "together": "Together",
+    "howTitle": "How we scored it",
+    "howBody": "Your score mixes three signals from both diaries. Here are all three, straight from the engine.",
+    "sub": {
+      "R": {
+        "label": "Rating agreement",
+        "body": "How alike you rate the films you have both rated. The line in the middle means no pattern yet."
+      },
+      "O": {
+        "label": "Shared history",
+        "body": "Films you have both seen, out of everything either of you logged. Rare films count more than blockbusters, so this one runs low for everyone."
+      },
+      "D": {
+        "label": "Taste DNA",
+        "body": "How close your favorite genres, directors, decades, countries and languages are."
+      }
+    },
+    "confidenceBody": {
+      "high": "Plenty of shared films behind this score.",
+      "medium": "A fair amount of data. The score can still move as you both log more.",
+      "low": "Not much overlap yet, so treat this score as a first guess. Your shelves lean on safe, well-loved picks."
+    },
+    "mixNote": "With few films rated by both of you, rating agreement counts less and taste DNA counts more."
+  },
+  "story": {
+    "open": "Play your Blend story",
+    "label": "Your Blend story",
+    "progress": "Slide {current} of {total}",
+    "play": "Play",
+    "pause": "Pause",
+    "close": "Close story",
+    "prev": "Previous slide",
+    "next": "Next slide",
+    "scoreLead": "Your taste match is",
+    "scoreTail": "Based on both of your Letterboxd diaries.",
+    "tierLead": "That makes you",
+    "personasTitle": "On your own, you are…",
+    "togetherLead": "Together, you are",
+    "badgesTitle": "Films you both saw",
+    "tonightTitle": "Start tonight with",
+    "summaryTitle": "Your Blend.",
+    "duoLabel": "Duo persona",
+    "pickLabel": "Tonight",
+    "share": "Share this story",
+    "replay": "Watch again"
+  },
+  "sharePanel": {
+    "title": "Share your Blend",
+    "body": "Pick a size for your story, feed or link. Cards never show anyone's ratings.",
+    "format": "Card size",
+    "formats": {
+      "story": "Story",
+      "post": "Post",
+      "x": "X",
+      "og": "Link"
+    },
+    "previewAlt": "Preview of your {format} card",
+    "previewFailed": "We couldn't make the preview. Refresh the page to try again.",
+    "previewFixture": "The card preview appears here on a real Blend.",
+    "preparing": "Preparing…",
+    "shareTitle": "Our MovieBlend",
+    "shareFailed": "Sharing didn't work here. Use Download PNG instead.",
+    "downloadedInstead": "This browser can't share files, so we downloaded the card instead.",
+    "downloadFailed": "We couldn't make the download. Try again in a moment.",
+    "publicTitle": "Public link",
+    "publicToggle": "Let anyone with the link see the card",
+    "publicHint": "The link only works once you both turn this on.",
+    "status": {
+      "public": "Public. Anyone with the link can see your card, never your shelves or ratings.",
+      "waiting": "Waiting for {name}. The card stays private until you both say yes.",
+      "asked": "{name} wants to make the card public. Turn it on to agree.",
+      "private": "Private. Only you two can see this Blend."
+    },
+    "hideNames": "Hide usernames on the card",
+    "hideNamesHint": "Applies as soon as one of you turns it on.",
+    "hideNamesPartner": "{name} turned this on, so names are already hidden.",
+    "neverRatings": "Shared cards carry the score, tier and posters. Never ratings."
+  },
+  "deleteBlend": {
+    "title": "Delete this Blend",
+    "body": "Removes the score, story, shelves and any public card for you and {name}.",
+    "open": "Delete Blend",
+    "confirmTitle": "Delete this Blend?",
+    "confirmBody": "It disappears for you and {name}, including the public card. This can't be undone.",
+    "confirm": "Delete",
+    "deleting": "Deleting…"
+  },
+  "publicBlend": {
+    "metaTitle": "{a} × {b}: {score}% taste match",
+    "metaTitleAnon": "A {score}% taste match on MovieBlend",
+    "metaDescription": "{tier}. Two Letterboxd diaries, one movie night.",
+    "anonDuo": "Two Letterboxd diaries",
+    "cardAlt": "{duo}: {score}% taste match, {tier}",
+    "lede": "MovieBlend compares two Letterboxd diaries, scores how well your tastes match, and finds films you will both enjoy.",
+    "cta": "Make your own Blend",
+    "how": "How it works",
+    "privacy": "Only this card is public. Ratings and shelves stay between the two of them."
   }
 }

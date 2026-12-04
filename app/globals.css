@@ -834,3 +834,56 @@ body {
     transition: none !important;
   }
 }
+
+/* ---------- Cerita Blend (B4) ---------- */
+
+@keyframes mb-story-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Masuk bertahap ala pixel (4 langkah), dipakai elemen slide. --d = jeda. */
+@keyframes mb-story-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes mb-story-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mb-story-rise {
+  animation: mb-story-rise 360ms steps(4, end) var(--d, 0ms) both;
+}
+
+.mb-story-pop {
+  animation: mb-story-pop 420ms steps(5, end) var(--d, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-story-rise,
+  .mb-story-pop {
+    animation: none;
+  }
+}

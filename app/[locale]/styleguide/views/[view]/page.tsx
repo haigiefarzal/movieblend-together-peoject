@@ -11,7 +11,8 @@ import { Onboarding } from '@/components/onboarding/Onboarding';
 import { SettingsView } from '@/components/settings/SettingsView';
 import { Stripes } from '@/components/ui/Stripes';
 import { regionOptions, timeZoneOptions } from '../../../_lib/regions';
-import { TOKEN, blendPage, blends, iso, loadoutB, meNew, meVerified } from '../fixtures';
+import { TOKEN, blendPage, blendShelves, blends, emptyShelves, iso, loadoutB, meNew, meVerified } from '../fixtures';
+import { PublicBlendView } from '@/components/blend/PublicBlendView';
 
 export const metadata: Metadata = { title: 'Views', robots: { index: false } };
 
@@ -44,9 +45,40 @@ const VIEWS: Record<string, View> = {
   'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" />,
   'invite-films': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: null, verified: false, loadout: loadoutB }} viewer="needsFilms" />,
   'invite-expired': (l) => <InviteView locale={l} token={TOKEN} state="expired" expiresAt={iso(-1)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
-  blend: () => <App><BlendResultView data={blendPage} forcedReveal={false} /></App>,
-  'blend-reveal': () => <App><BlendResultView data={blendPage} forcedReveal /></App>,
-  'blend-low': () => <App><BlendResultView data={{ ...blendPage, score: 23, relationship: 'partner', result: { ...blendPage.result, score: 23, confidence: 'low', relationship: 'partner' } }} forcedReveal={false} /></App>,
+  blend: () => <App><BlendResultView data={blendPage} forcedReveal={false} fixture={{ status: 'ready', shelves: blendShelves }} /></App>,
+  'blend-reveal': () => <App><BlendResultView data={blendPage} forcedReveal fixture={{ status: 'ready', shelves: blendShelves }} /></App>,
+  'blend-pending': () => <App><BlendResultView data={blendPage} forcedReveal={false} fixture={{ status: 'pending', shelves: emptyShelves }} /></App>,
+  'blend-stalled': () => <App><BlendResultView data={blendPage} forcedReveal={false} fixture={{ status: 'stalled', shelves: emptyShelves }} /></App>,
+  'blend-low': () => (
+    <App>
+      <BlendResultView
+        data={{
+          ...blendPage,
+          you: 'a',
+          score: 23,
+          relationship: 'partner',
+          result: {
+            ...blendPage.result,
+            score: 23,
+            confidence: 'low',
+            relationship: 'partner',
+            sub: { R: 0.38, O: 0.06, D: 0.52 },
+            reasons: {
+              match: { key: 'reason.match.sharedGenre', params: { genre: 'horror' } },
+              differ: { key: 'reason.differ.genreSplit', params: { genre: 'romance', fan: 'a' } },
+              fun: { key: 'reason.fun.rareOverlap', params: { title: 'Static Bloom', votes: 312 } },
+            },
+            personas: { a: 'horrorGremlin', b: 'horrorGremlin', duo: 'same' },
+          },
+          members: { ...blendPage.members, a: { ...blendPage.members.a, name: null, verified: false } },
+          share: { public: true, hideRatings: true, hideUsernames: true, yours: { public: true, hideRatings: true, hideUsernames: true }, partnerPublic: true },
+        }}
+        forcedReveal={false}
+        fixture={{ status: 'ready', shelves: emptyShelves }}
+      />
+    </App>
+  ),
+  'blend-public': () => <PublicBlendView locale="en" score={82} relationship="bestie" names={{ a: 'reelrosa', b: 'popcornpilot' }} cardSrc={null} signedIn={false} />,
   settings: (l) => <App><SettingsView locale={l} me={meVerified} email="popcorn.pilot@example.com" /></App>,
 };
 
