@@ -10,6 +10,7 @@ import { sanitizeLoadout, type PublicLoadout } from '@/lib/profile/public';
 import { pfpPrefix } from '@/lib/profile/public.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Relationship } from '@/lib/types';
+import { verifiedRelationship } from '@/components/reveal/moments';
 
 /**
  * Data halaman hasil /blend/[id] (Orang B tiruan/haigie). Urutan cek sama persis dengan GET /api/blends/[id]:
@@ -49,6 +50,8 @@ export async function loadBlendPage(id: string, userId: string): Promise<BlendPa
     throw e;
   }
   if (blend.status !== 'accepted' || !blend.inviteeId || !blend.result || !blend.relationship) return null;
+  // Penjaga kedua `cheek-kiss` (docs/moments.md): partner cuma kalau pilihan dua anggota partner.
+  blend.relationship = verifiedRelationship(blend.relationship, blend.inviterRelationship, blend.inviteeRelationship);
 
   const cards = await memberCards([blend.inviterId, blend.inviteeId]);
   const a = cards.get(blend.inviterId);

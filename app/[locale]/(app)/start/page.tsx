@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Onboarding } from '@/components/onboarding/Onboarding';
 import { DEFAULT_LOADOUT } from '@/lib/profile/public';
-import { appNextPath } from '../../_lib/next-path';
+import { appNextPath } from '@/lib/next-path';
 import { regionOptions, timeZoneOptions } from '../../_lib/regions';
 import { getOwnProfile, requireUser } from '../../_lib/session';
 

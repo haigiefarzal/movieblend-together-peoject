@@ -52,7 +52,7 @@ Semua token ada di `app/globals.css` sebagai CSS variable `--mb-*`, lalu dipetak
 | `--mb-line` | gading 10% | Garis rambut, border |
 | `--mb-text` | `#F0EFED` gading | Teks utama |
 | `--mb-muted` | `#B7BBC2` abu wordmark | Teks sekunder |
-| `--mb-subtle` | `#8A9099` | Teks tersier, placeholder (kontras ≥ 4.5:1 di arang) |
+| `--mb-subtle` | `#99A0A8` | Teks tersier, placeholder (kontras ≥ 4.5:1 di arang, surface, dan surface-2; dulu `#8A9099`, gagal di kartu) |
 | `--mb-a` / `--mb-b` | default oranye `#ED7524` / teal `#198294` | **Aksen per orang** (warna selera A dan B) |
 | `--mb-blend` | gradasi A → magenta → ungu → B | Momen blend aja |
 
@@ -101,6 +101,6 @@ Semua teks komponen lewat `messages/<locale>.json`. Tanggal lewat `useFormatter(
 
 ## Aksesibilitas
 
-- Kontras teks ≥ 4.5:1 di `--mb-bg` (gading 12.9:1, abu 7.7:1, subtle 4.6:1). Teal `--mb-b` cuma buat elemen besar/dekoratif, bukan teks kecil.
+- Kontras teks ≥ 4.5:1 di `--mb-bg` (gading 12.9:1, abu 7.7:1, subtle 5.6:1; di `--mb-surface` subtle 5.1:1, di `--mb-surface-2` 4.5:1). Teal `--mb-b` cuma buat elemen besar/dekoratif, bukan teks kecil.
 - Fokus keliatan: `outline 2px` gading + offset 2 px di semua elemen interaktif.
 - Target sentuh ≥ 44 × 44 px.

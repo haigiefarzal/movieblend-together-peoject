@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { styleguideEnabled } from '../../gate';
 import { setRequestLocale } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { BlendResultView } from '@/components/blend/BlendResultView';
@@ -66,6 +67,6 @@ export default async function ViewPage({ params }: { params: Promise<{ locale: s
   const { locale, view } = await params;
   setRequestLocale(locale);
   const render = VIEWS[view];
-  if (!render) notFound();
+  if (!render || !styleguideEnabled()) notFound(); // fixture mati di produksi (gate.ts)
   return render(locale);
 }

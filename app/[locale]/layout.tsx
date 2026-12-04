@@ -3,6 +3,7 @@ import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { TimeZoneCookie } from '@/components/system/TimeZoneCookie';
 import { DEFAULT_DIRECTION } from '@/components/ui/direction';
 import { routing } from '@/i18n/routing';
 import { fontVariables } from '@/styles/fonts';
@@ -54,6 +55,7 @@ export default async function LocaleLayout({
     >
       <body className="mb-grain flex min-h-dvh flex-col antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <TimeZoneCookie />
       </body>
     </html>
   );

@@ -7,8 +7,11 @@ import { tierLabelKey } from '@/lib/engine/tier';
 import type { BlendListItem } from '@/lib/blend/list.server';
 import { CancelInviteButton } from './CancelInviteButton';
 
-/** Satu baris di dashboard: blend jadi (skor + tier) atau undangan terkirim (status + batal). */
-export async function BlendRow({ item, mySignature }: { item: BlendListItem; mySignature: string | null }) {
+/**
+ * Satu baris di dashboard: blend jadi (skor + tier) atau undangan terkirim (status + batal). Server component: tanggal
+ * diformat di zona pengguna (`timeZone`), bukan zona server.
+ */
+export async function BlendRow({ item, mySignature, timeZone }: { item: BlendListItem; mySignature: string | null; timeZone?: string }) {
   const t = await getTranslations();
   const format = await getFormatter();
   const name = item.partner?.username ?? t('dashboard.someone');
@@ -49,7 +52,7 @@ export async function BlendRow({ item, mySignature }: { item: BlendListItem; myS
               <span className="align-top text-sm">%</span>
             </span>
             <span className="mt-1 block font-mono text-[11px] text-subtle">
-              {format.dateTime(new Date(item.acceptedAt ?? item.createdAt), { day: 'numeric', month: 'short' })}
+              {format.dateTime(new Date(item.acceptedAt ?? item.createdAt), { day: 'numeric', month: 'short', timeZone })}
             </span>
           </span>
         </Link>
@@ -71,7 +74,7 @@ export async function BlendRow({ item, mySignature }: { item: BlendListItem; myS
           {item.status === 'pending' && !expired ? (
             <>
               {' · '}
-              {t('dashboard.expiresOn', { date: format.dateTime(new Date(item.expiresAt), { day: 'numeric', month: 'short' }) })}
+              {t('dashboard.expiresOn', { date: format.dateTime(new Date(item.expiresAt), { day: 'numeric', month: 'short', timeZone }) })}
             </>
           ) : null}
         </span>

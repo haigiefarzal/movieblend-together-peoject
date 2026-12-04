@@ -111,7 +111,7 @@ export function BasicsForm({
           <span className="font-mono text-xs text-muted">{color}</span>
         </legend>
         <div className="flex items-start gap-4">
-          <div className="grid flex-1 grid-cols-6 gap-2 sm:max-w-sm">
+          <div className="grid flex-1 grid-cols-4 gap-2 sm:max-w-sm sm:grid-cols-6">
             {SIGNATURE_SWATCHES.map((hex) => (
               <label key={hex} className="relative cursor-pointer">
                 <input

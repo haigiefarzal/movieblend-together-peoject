@@ -3,6 +3,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { NavIsland } from '@/components/nav/NavIsland';
 import { Stripes } from '@/components/ui/Stripes';
 import { getOwnProfile, getSessionUser } from '../_lib/session';
+import { viewerTimeZone } from '../_lib/timezone.server';
 
 /**
  * Halaman yang wajib login (Orang B tiruan/haigie). Halaman publik (landing, undangan, profil publik) nggak lewat sini
@@ -18,9 +19,11 @@ export default async function AppLayout({ children, params }: { children: React.
   const user = await getSessionUser();
   if (!user) return <>{children}</>;
   const me = await getOwnProfile(user.id).catch(() => null);
+  // Profile dulu, lalu zona browser (cookie `mb_tz`), biar jam di client nggak jatuh ke UTC server.
+  const timeZone = await viewerTimeZone(me?.timeZone);
 
   return (
-    <NextIntlClientProvider timeZone={me?.timeZone ?? undefined}>
+    <NextIntlClientProvider timeZone={timeZone}>
       <NavIsland
         user={{ email: user.email ?? null, username: me?.verified ? me.username : null, pfp: me?.loadout.pfp?.url ?? null }}
         lobby={process.env.LOBBY_ENABLED === 'true'}

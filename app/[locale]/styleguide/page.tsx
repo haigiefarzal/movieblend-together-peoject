@@ -13,6 +13,8 @@ import { Link } from '@/i18n/navigation';
 import { tierLabelKey } from '@/lib/engine/tier';
 import type { Relationship } from '@/lib/types';
 import { DirectionScope, RelationshipFilter, SheetDemo } from './demo-client';
+import { notFound } from 'next/navigation';
+import { styleguideEnabled } from './gate';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
@@ -118,6 +120,7 @@ function DirectionMockup({ direction, title, note }: { direction: string; title:
 }
 
 export default function StyleguidePage({ params }: { params: Promise<{ locale: string }> }) {
+  if (!styleguideEnabled()) notFound(); // lab mati di produksi (gate.ts)
   const { locale } = use(params);
   setRequestLocale(locale);
   const t = useTranslations();

@@ -26,7 +26,7 @@
   --mb-ink: #161b21;
   --mb-text: var(--mb-ivory);
   --mb-muted: var(--mb-wordmark);
-  --mb-subtle: #8a9099;
+  --mb-subtle: #99a0a8; /* ≥ 4.5:1 di bg, surface, surface-2 (QA axe, 4 Des) */
   --mb-line: rgb(240 239 237 / 0.1);
   --mb-line-strong: rgb(240 239 237 / 0.22);
   --mb-focus: var(--mb-ivory);
