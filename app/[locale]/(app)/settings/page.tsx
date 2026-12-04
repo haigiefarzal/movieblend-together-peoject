@@ -28,6 +28,8 @@ export default async function SettingsPage({ params }: { params: Promise<{ local
         films: me?.films ?? 0,
         privacy: me?.privacy ?? null,
         isAdult: me?.isAdult ?? false,
+        ageConfirmed: me?.ageConfirmed ?? false,
+        birthYear: me?.birthYear ?? null,
       }}
     />
   );

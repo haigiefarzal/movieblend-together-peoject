@@ -170,10 +170,27 @@ describe('Lobi: gerak avatar', () => {
     expect(a).toMatchObject({ x: 8.5, y: 6.5, moving: false, facing: 'n' });
   });
 
-  it('target jaringan jauh = loncat, dekat = jalan', () => {
+  it('target jaringan tanpa peta: jauh = loncat, dekat = jalan lurus', () => {
     const a = avatarAt('u', 1.5, 1.5);
     expect(retarget(a, { x: 12.5, y: 10.5, facing: 'w' })).toMatchObject({ x: 12.5, y: 10.5, path: [], facing: 'w' });
     expect(retarget(a, { x: 2.5, y: 1.5, facing: 'e' }).path).toEqual([{ x: 2.5, y: 1.5 }]);
+  });
+
+  it('target jaringan pakai peta: jalan lewat A*, nggak nembus kursi', () => {
+    const trailer = roomMap('trailer');
+    const a = avatarAt('u', 2.5, 1.5);
+    const r = retarget(a, { x: 2.5, y: 3.5, facing: 's' }, trailer);
+    expect(r.path.at(-1)).toEqual({ x: 2.5, y: 3.5 });
+    // Baris 2 (kursi) bisa diinjek, tapi tiap langkah tetap bertetangga.
+    let prev = { x: a.x, y: a.y };
+    for (const p of r.path) {
+      expect(Math.max(Math.abs(p.x - prev.x), Math.abs(p.y - prev.y))).toBe(1);
+      prev = p;
+    }
+    // Jauh tapi kejangkau = tetap jalan (nggak loncat).
+    expect(retarget(avatarAt('u', 0.5, 0.5), { x: 12.5, y: 10.5, facing: 'w' }, trailer).path.length).toBeGreaterThan(5);
+    // Diam di tempat = cuma ganti arah.
+    expect(retarget(a, { x: 2.5, y: 1.5, facing: 'w' }, trailer)).toMatchObject({ path: [], facing: 'w' });
   });
 
   it('klip: jalan / emote / duduk di kursi / diam', () => {

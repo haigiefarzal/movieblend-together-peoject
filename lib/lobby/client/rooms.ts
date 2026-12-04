@@ -5,7 +5,7 @@
  * Legenda tile:
  *   .  lantai            s  kursi (bisa diinjek; diam di kursi = duduk, ketebak semua orang dari peta)
  *   C  konter popcorn    P  pot tanaman       T  loket tiket      L  lampu/lilin
- *   E  kuda-kuda lukis   R  tali antre (tiang)
+ *   E  kuda-kuda lukis   R  tali antre (tiang + tali ke tetangga R)
  * Semua selain `.` dan `s` = nggak bisa dilewati. Desain original (bukan niru bioskop/film mana pun).
  */
 
@@ -41,7 +41,7 @@ const MAPS: Record<RoomTheme, { spawn: { x: number; y: number }; rows: string[] 
       'CCCCC......PP.',
       '..............',
       '..............',
-      '.R.R.R........',
+      '.RRRRR........',
       '.............s',
       '..ss......ss.s',
       '..............',

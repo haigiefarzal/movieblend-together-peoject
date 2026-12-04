@@ -1,0 +1,155 @@
+'use client';
+
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { LobbyWorld, seedOf } from '@/lib/lobby/client/engine';
+import { POSITION_THROTTLE_MS, type Emote, type PositionPayload } from '@/lib/lobby/client/presence';
+import type { LobbySession, LobbyTransport, RoomLink } from '@/lib/lobby/client/types';
+
+export type RoomStatus = 'joining' | 'connecting' | 'connected' | 'reconnecting';
+
+
+/** Batas ambil roster ulang (presence/posisi dari userId yang belum dikenal). */
+const ROSTER_MIN_MS = 2000;
+
+/**
+ * Satu ruang Lobi (B7, Orang B tiruan/haigie): masuk → roster → Realtime → heartbeat. `session_expired` = masuk lagi
+ * otomatis; error lain dikembaliin ke pemanggil (`onFail`). Posisi sendiri dikirim sebagai tujuan jalan (dibatasi 100 ms)
+ * dan presence di-`track` tiap sampai, biar yang baru masuk langsung lihat posisi terakhir.
+ */
+export function useLobbyRoom({
+  transport,
+  self,
+  roomId,
+  onFail,
+}: {
+  transport: LobbyTransport;
+  self: string;
+  roomId: string;
+  onFail: (code: string) => void;
+}) {
+  const [world, setWorld] = useState<LobbyWorld | null>(null);
+  const [session, setSession] = useState<LobbySession | null>(null);
+  const [status, setStatus] = useState<RoomStatus>('joining');
+  const [attempt, setAttempt] = useState(0);
+  const link = useRef<RoomLink | null>(null);
+  const fail = useEffectEvent(onFail);
+  /** Masuk lagi (sesi kedaluwarsa / dipindah instance): status balik ke "nyari tempat". */
+  const again = useCallback(() => {
+    setStatus('joining');
+    setAttempt((a) => a + 1);
+  }, []);
+  const sendQueue = useRef<{ last: number; pending: PositionPayload | null; timer: ReturnType<typeof setTimeout> | null }>({ last: 0, pending: null, timer: null });
+
+  useEffect(() => {
+    let alive = true;
+    let heartbeat: ReturnType<typeof setInterval> | null = null;
+    let rosterAt = 0;
+    let rosterTimer: ReturnType<typeof setTimeout> | null = null;
+    const q = sendQueue.current;
+
+    (async () => {
+      const joined = await transport.join(roomId);
+      if (!alive) return;
+      if (!joined.ok) return fail(joined.code);
+      const s = joined.data;
+      const w = new LobbyWorld(s.roomId, self, seedOf(self));
+
+      const loadRoster = async () => {
+        rosterAt = Date.now();
+        const r = await transport.roster();
+        if (alive && r.ok) w.setRoster(r.data.members);
+        else if (alive && !r.ok && r.code === 'session_expired') again();
+      };
+      const refreshRoster = () => {
+        if (rosterTimer) return;
+        const wait = Math.max(0, rosterAt + ROSTER_MIN_MS - Date.now());
+        rosterTimer = setTimeout(() => {
+          rosterTimer = null;
+          void loadRoster();
+        }, wait);
+      };
+      await loadRoster();
+      if (!alive) return;
+
+      const l = await transport.connectRoom(s, self, {
+        onSync: (present) => {
+          if (w.syncPresence(present)) refreshRoster();
+        },
+        onMove: (raw) => {
+          if (w.applyMove(raw)) refreshRoster();
+        },
+        onEmote: (raw) => {
+          w.applyEmote(raw, performance.now());
+        },
+        onStatus: (st) => {
+          if (!alive) return;
+          setStatus(st);
+          if (st === 'connected') {
+            const me = w.selfAvatar;
+            link.current?.track({ x: me.x, y: me.y, facing: me.facing });
+          }
+        },
+      });
+      if (!alive) return l.close();
+      link.current = l;
+      setSession(s);
+      setWorld(w);
+      heartbeat = setInterval(async () => {
+        const r = await transport.heartbeat();
+        if (alive && !r.ok && r.code === 'session_expired') again();
+      }, s.heartbeatSeconds * 1000);
+    })();
+
+    return () => {
+      alive = false;
+      if (heartbeat) clearInterval(heartbeat);
+      if (rosterTimer) clearTimeout(rosterTimer);
+      if (q.timer) clearTimeout(q.timer);
+      q.pending = null;
+      q.timer = null;
+      link.current?.close();
+      link.current = null;
+    };
+  }, [transport, self, roomId, attempt, again]);
+
+  // Tutup tab / pindah halaman: keluar ruang (sesi juga kedaluwarsa sendiri 2 menit).
+  useEffect(() => {
+    const bye = () => void transport.leave(true);
+    window.addEventListener('pagehide', bye);
+    return () => window.removeEventListener('pagehide', bye);
+  }, [transport]);
+
+  /** Kirim tujuan jalan; maks satu per 100 ms, yang terakhir menang. */
+  const sendMove = useCallback(
+    (p: PositionPayload) => {
+      const q = sendQueue.current;
+      const flush = () => {
+        q.timer = null;
+        if (!q.pending) return;
+        link.current?.move({ userId: self, ...q.pending });
+        q.pending = null;
+        q.last = Date.now();
+      };
+      q.pending = p;
+      const wait = q.last + POSITION_THROTTLE_MS - Date.now();
+      if (wait <= 0) flush();
+      else if (!q.timer) q.timer = setTimeout(flush, wait);
+    },
+    [self],
+  );
+
+  const track = useCallback((p: PositionPayload) => link.current?.track(p), []);
+
+  const emote = useCallback(
+    async (kind: Emote) => {
+      world?.emoteSelf(kind, performance.now());
+      return transport.emote(kind);
+    },
+    [transport, world],
+  );
+
+  /** Masuk ulang ruang yang sama (mis. setelah blokir: server mindahin instance). */
+  const rejoin = again;
+
+  return { world, session, status, sendMove, track, emote, rejoin };
+}

@@ -4,6 +4,7 @@ import { regionOptions, timeZoneOptions } from '@/app/[locale]/_lib/regions';
 import { BasicsForm, type BasicsInitial } from '@/components/onboarding/BasicsForm';
 import { buttonClass } from '@/components/ui/Button';
 import { Link } from '@/i18n/navigation';
+import { AgeSection } from './AgeSection';
 import { DataControls } from './DataControls';
 import { PrivacyForm } from './PrivacyForm';
 
@@ -13,6 +14,9 @@ export interface SettingsMe extends BasicsInitial {
   films: number;
   privacy: unknown;
   isAdult: boolean;
+  /** A7: tahun lahir udah dijawab (sekali). */
+  ageConfirmed: boolean;
+  birthYear: number | null;
 }
 
 /** Isi halaman Pengaturan (halaman asli + fixture /styleguide/views). */
@@ -35,6 +39,10 @@ export async function SettingsView({ locale, me, email }: { locale: string; me: 
             {t('settings.letterboxdManage')}
           </Link>
         </div>
+      </Section>
+
+      <Section title={t('settings.ageTitle')}>
+        <AgeSection confirmed={me.ageConfirmed} birthYear={me.birthYear} />
       </Section>
 
       <Section title={t('settings.privacyTitle')}>

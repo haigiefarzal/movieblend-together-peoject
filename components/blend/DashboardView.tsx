@@ -1,3 +1,4 @@
+import { RoomThumb } from '@/components/lobby/RoomPicker';
 import { getTranslations } from 'next-intl/server';
 import { BlendRow } from '@/components/blend/BlendRow';
 import { AvatarStage } from '@/components/identity/AvatarStage';
@@ -16,7 +17,18 @@ export interface DashboardMe {
 }
 
 /** Isi beranda setelah login (halaman asli + fixture /styleguide/views). */
-export async function DashboardView({ me, blends, timeZone }: { me: DashboardMe | null; blends: BlendListItem[]; timeZone?: string }) {
+export async function DashboardView({
+  me,
+  blends,
+  timeZone,
+  lobby = false,
+}: {
+  me: DashboardMe | null;
+  blends: BlendListItem[];
+  timeZone?: string;
+  /** `LOBBY_ENABLED`: kartu ajakan ke Lobi di kolom karakter. */
+  lobby?: boolean;
+}) {
   const t = await getTranslations();
   const done = blends.filter((b) => b.status === 'accepted');
   const sent = blends.filter((b) => b.status !== 'accepted');
@@ -100,6 +112,20 @@ export async function DashboardView({ me, blends, timeZone }: { me: DashboardMe 
             </Link>
           )}
         </div>
+        {lobby && (
+          <section aria-labelledby="lobby-h" className="mt-3 flex flex-col overflow-hidden rounded-card border border-line bg-surface">
+            <RoomThumb roomId="main" className="border-b border-line" />
+            <div className="flex flex-col gap-2 p-4">
+              <h2 id="lobby-h" className="font-display text-xl leading-tight">
+                {t('lobby.home.title')}
+              </h2>
+              <p className="text-sm leading-relaxed text-muted">{t('lobby.home.body')}</p>
+              <Link href="/lobby" className={buttonClass('secondary', 'mt-2 self-start')}>
+                <ButtonLabel chevron>{t('lobby.home.cta')}</ButtonLabel>
+              </Link>
+            </div>
+          </section>
+        )}
       </aside>
     </div>
   );

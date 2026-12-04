@@ -1,4 +1,5 @@
 import { clamp, facingOf, type Facing } from './iso';
+import { findPath } from './pathfind';
 import { onSeat, walkable, type RoomMap } from './rooms';
 
 /**
@@ -60,11 +61,21 @@ export function avatarAt(userId: string, x: number, y: number, facing: Facing = 
   return { userId, x, y, path: [], facing, moving: false, emote: null };
 }
 
-/** Target baru dari jaringan buat avatar orang lain: jauh = loncat, dekat = jalan ke sana. */
-export function retarget(a: AvatarState, p: PositionPayload): AvatarState {
+/** Jalur lebih panjang dari ini (langkah tile) = loncat aja, nggak usah dianimasiin. */
+const MAX_WALK_STEPS = 30;
+
+/**
+ * Target baru dari jaringan buat avatar orang lain. Ada peta → jalan lewat A* (nggak nembus meja/kursi); tujuan nggak
+ * kejangkau / kejauhan → loncat. Tanpa peta: dekat = jalan lurus, jauh = loncat.
+ */
+export function retarget(a: AvatarState, p: PositionPayload, map?: RoomMap): AvatarState {
   const d = Math.hypot(p.x - a.x, p.y - a.y);
-  if (d > SNAP_DISTANCE) return { ...a, x: p.x, y: p.y, path: [], facing: p.facing, moving: false };
-  return { ...a, path: [{ x: p.x, y: p.y }], facing: d < 0.01 ? p.facing : a.facing };
+  if (d < 0.01) return { ...a, path: [], moving: false, facing: p.facing };
+  const snap = { ...a, x: p.x, y: p.y, path: [], facing: p.facing, moving: false };
+  if (!map) return d > SNAP_DISTANCE ? snap : { ...a, path: [{ x: p.x, y: p.y }] };
+  const path = findPath(map, a, p);
+  if (!path.length || path.length > MAX_WALK_STEPS) return snap;
+  return { ...a, path };
 }
 
 /**

@@ -49,7 +49,175 @@
     "filmShelf": "Film Shelf",
     "estimatedMatch": "Estimated match ~{percent}%",
     "block": "Block",
-    "report": "Report"
+    "report": "Report",
+    "metaTitle": "Lobby",
+    "lede": "Walk around as your character, wave at people, and find someone to Blend with.",
+    "rooms": {
+      "main": "Main Lobby",
+      "trailer": "Trailer Room",
+      "horror": "Horror Lounge",
+      "animation": "Animation Lounge"
+    },
+    "roomBlurb": {
+      "main": "Popcorn counter, ticket booth, and a queue nobody admits to standing in.",
+      "trailer": "Rows of seats facing a screen that never stops rolling.",
+      "horror": "Candlelight, velvet sofas, and portraits that might be watching.",
+      "animation": "Easels, paint jars, and cushions in every color."
+    },
+    "roomOnline": "{online} of {capacity} here",
+    "pickRoom": "Pick a room",
+    "pickRoomLede": "Each room fits 30 people. When one fills up, we open another copy of it.",
+    "enterRoom": "Enter {room}",
+    "full": "Full right now",
+    "switchRoom": "Change room",
+    "leave": "Leave the Lobby",
+    "status": {
+      "joining": "Finding you a spot…",
+      "connecting": "Connecting…",
+      "connected": "Connected",
+      "reconnecting": "Reconnecting…"
+    },
+    "stageLabel": "{room} map",
+    "stageHelp": "Tap the floor to walk and tap someone to open their card. With a keyboard, arrow keys walk one step. Everyone in the room is also listed under People.",
+    "entered": "You're in the {room}.",
+    "emotes": {
+      "label": "Emotes",
+      "wave": "Wave",
+      "highFive": "High five",
+      "popcorn": "Share popcorn",
+      "sit": "Sit down",
+      "sent": "{emote} sent."
+    },
+    "people": {
+      "title": "People here",
+      "count": "{count, plural, one {# person} other {# people}}",
+      "you": "You",
+      "someone": "{hair} · {outfit}",
+      "openCard": "Open card",
+      "alone": "It's just you in here for now. Invite a friend to Blend while you wait."
+    },
+    "dock": {
+      "people": "People",
+      "chats": "Chats",
+      "unread": "{count, plural, one {# new} other {# new}}"
+    },
+    "inviteFriend": "Invite a friend to Blend",
+    "inviteFriendLede": "Blend is the main event. Send a friend your invite link and see your match.",
+    "age": {
+      "title": "One question before you go in",
+      "lede": "What year were you born? We keep only the year, and it can only be set once.",
+      "label": "Birth year",
+      "minorNote": "If you're under 18, you can wave and invite people to Blend. Chat stays off and your Film Shelf stays private.",
+      "submit": "Confirm birth year",
+      "confirm": "Set {year} as your birth year? You can't change it later.",
+      "confirmYes": "Yes, {year}",
+      "confirmNo": "Edit year",
+      "invalid": "Enter a year between 1900 and {year}.",
+      "done": "Thanks. Your birth year is saved."
+    },
+    "closed": {
+      "title": "The Lobby isn't open on your account",
+      "body": "You can still Blend with friends: send your invite link and see how your taste matches."
+    },
+    "verify": {
+      "title": "Verify your Letterboxd first",
+      "body": "Your card in the Lobby shows your taste and Film Shelf, so we need to know which Letterboxd account is yours.",
+      "cta": "Verify Letterboxd"
+    },
+    "muted": "You're muted until {time}. Emotes, invites, and chat are paused until then.",
+    "card": {
+      "you": "This is you",
+      "persona": "Taste",
+      "matchNote": "A guess from public picks. Blend to get your real score.",
+      "following": "Following",
+      "unfollow": "Unfollow",
+      "chatPending": "Chat request sent",
+      "chatAccept": "Accept chat request",
+      "chatOpen": "Open chat",
+      "chatDeclined": "Chat isn't available",
+      "shelfPrivate": "Film Shelf is private",
+      "minorNote": "Follow and chat open at 18.",
+      "safety": "Safety",
+      "changeLook": "Change your look",
+      "yourProfile": "Your public profile",
+      "privateTitle": "Private card",
+      "privateBody": "This person keeps their card private. You can still wave from where you are.",
+      "loadFailed": "Couldn't load this card."
+    },
+    "invite": {
+      "title": "Invite @{username} to Blend",
+      "lede": "They get the invite right here in the Lobby. Your score is only calculated after they accept.",
+      "send": "Send invite",
+      "sent": "Invite sent to @{username}.",
+      "sentOffline": "Invite created, but @{username} didn't get the ping. Send them the link yourself.",
+      "link": "Invite link"
+    },
+    "blockFlow": {
+      "confirm": "Block @{username}? You won't end up in the same room again, and any chat between you closes.",
+      "confirmAnon": "Block this person? You won't end up in the same room again.",
+      "yes": "Block",
+      "done": "Blocked. Moving you to a fresh copy of this room."
+    },
+    "reportFlow": {
+      "title": "Report @{username}",
+      "titleAnon": "Report this person",
+      "lede": "Reports go to the MovieBlend team. The person isn't told who reported them.",
+      "reasonLabel": "What's going on?",
+      "reasons": {
+        "spam": "Spam or scam",
+        "harassment": "Harassment or bullying",
+        "hate": "Hate speech",
+        "sexual": "Sexual content",
+        "minor_safety": "A child may be at risk",
+        "impersonation": "Pretending to be someone else",
+        "other": "Something else"
+      },
+      "noteLabel": "Anything we should know? (optional)",
+      "submit": "Send report",
+      "done": "Thanks for telling us. We'll take a look.",
+      "offerBlock": "Want to block them too?"
+    },
+    "chat": {
+      "title": "Chats",
+      "incoming": "Requests",
+      "active": "Conversations",
+      "outgoing": "Waiting for a reply",
+      "accept": "Accept",
+      "decline": "Decline",
+      "empty": "No chats yet. Open someone's card and ask to chat.",
+      "minor": "Chat opens when you're 18 or older.",
+      "back": "All chats",
+      "with": "Chat with @{username}",
+      "withAnon": "Chat",
+      "placeholder": "Write a message",
+      "send": "Send",
+      "counter": "{count}/500",
+      "filtered": "Part of this message was hidden by our filter.",
+      "loadOlder": "Load earlier messages",
+      "reportMessage": "Report this message",
+      "you": "You",
+      "them": "@{username}",
+      "themAnon": "Them",
+      "noMessages": "Say hi. Keep it about movies and be kind.",
+      "pendingOut": "Sent {time}"
+    },
+    "toast": {
+      "invite": "@{username} invited you to Blend.",
+      "inviteAnon": "Someone in the Lobby invited you to Blend.",
+      "inviteOpen": "Open invite",
+      "chatRequest": "@{username} wants to chat.",
+      "chatRequestAnon": "Someone wants to chat.",
+      "chatAccepted": "Your chat request was accepted.",
+      "message": "New message from @{username}.",
+      "messageAnon": "New message.",
+      "view": "View",
+      "dismiss": "Dismiss"
+    },
+    "home": {
+      "title": "The Lobby is open",
+      "body": "Walk around as your character, wave hello, and find someone new to Blend with.",
+      "cta": "Go to the Lobby"
+    }
   },
   "share": {
     "share": "Share",
@@ -565,8 +733,12 @@
     "letterboxdConnected": "Connected as {username} · {count, plural, one {# film} other {# films}}",
     "letterboxdNone": "Not connected yet.",
     "letterboxdManage": "Manage import",
+    "ageTitle": "Age",
+    "ageBody": "Your birth year decides what's on for you: under 18, your Film Shelf stays private and chat is off. We keep only the year, and it can only be set once.",
+    "ageSet": "Birth year {year}. It can't be changed.",
+    "ageClosed": "Your age is confirmed. The Lobby isn't available on your account, but Blend works as usual.",
     "privacyTitle": "Privacy",
-    "privacyMinor": "Until your age is confirmed as 18 or older, your Film Shelf stays private, you're hidden from the Lobby, and chat is off. Age confirmation arrives with the Lobby.",
+    "privacyMinor": "Under 18, or birth year not set yet: your Film Shelf stays private, you're hidden from the Lobby, and chat is off.",
     "showInLobby": "Show me in the Lobby",
     "showInLobbyHelp": "Others can see your character and invite you to blend.",
     "shelfLabel": "Who can see your Film Shelf",
