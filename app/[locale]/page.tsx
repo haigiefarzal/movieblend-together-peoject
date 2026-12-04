@@ -45,19 +45,26 @@ export default function LandingPage({ params }: { params: Promise<{ locale: stri
         </Link>
       </header>
 
+      {/*
+        Hero "Malam Nonton" (scripts/art/theater.ts). Pasangan di tengah-bawah adegan, jadi panel nggak boleh nutupin mereka:
+        < xl panel di bawah gambar (HP: gambar di-crop ke pasangan + layar), ≥ xl panel di sepertiga kiri (kursi kosong + tirai).
+        Tinggi ≥ xl = min(16:9, layar − header) biar crop cuma vertikal; crop dibagi atas (plafon) + bawah (lantai), tangan tetap keliatan.
+      */}
       <section className="relative isolate">
         <PixelArt
-          src={ART.city.src}
-          width={ART.city.width}
-          height={ART.city.height}
+          src={ART.theater.src}
+          stillSrc={ART.theater.still}
+          width={ART.theater.width}
+          height={ART.theater.height}
           alt={t('home.sceneAlt')}
           priority
-          className="h-[52svh] min-h-[340px] w-full object-cover object-[50%_62%] sm:h-[78svh] sm:max-h-[760px] sm:min-h-[520px]"
+          className="h-[50svh] max-h-[520px] min-h-[340px] w-full object-cover object-[54%_100%] sm:aspect-[16/9] sm:h-auto sm:max-h-none sm:min-h-0 xl:max-h-[calc(100svh-7rem)] xl:object-[50%_55%]"
         />
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg via-bg/50 to-transparent" />
-        <div className="relative mx-auto -mt-24 w-full max-w-6xl px-4 sm:absolute sm:inset-x-0 sm:bottom-0 sm:mt-0 sm:px-6 sm:pb-10">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-bg to-transparent" />
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-bg to-transparent" />
+        <div className="relative mx-auto -mt-6 w-full max-w-6xl px-4 sm:-mt-2 sm:px-6 xl:absolute xl:bottom-10 xl:left-[3.5vw] xl:mt-0 xl:w-[min(28rem,31vw)] xl:max-w-none xl:px-0">
           <GlassPanel className="max-w-[500px]">
-            <h1 className="font-display text-[clamp(2.1rem,4.6vw,3.4rem)] leading-[1.04] tracking-[-0.01em] text-balance">{t('home.tagline')}</h1>
+            <h1 className="font-display text-[clamp(2.1rem,4.6vw,3.4rem)] leading-[1.04] tracking-[-0.01em] text-balance xl:text-[clamp(2.4rem,3vw,3.2rem)]">{t('home.tagline')}</h1>
             <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-muted">{t('home.lede')}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href="/home" className={buttonClass('blend')}>

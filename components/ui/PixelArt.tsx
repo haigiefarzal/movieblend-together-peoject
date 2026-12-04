@@ -11,8 +11,11 @@ export function PixelArt({
   alt,
   className,
   priority,
+  stillSrc,
 }: {
   src: string;
+  /** Frame diam buat `prefers-reduced-motion` (kalau `src` = WebP animasi). */
+  stillSrc?: string;
   /** Ukuran asli file (piksel), buat rasio & cegah layout geser. */
   width: number;
   height: number;
@@ -20,7 +23,7 @@ export function PixelArt({
   className?: string;
   priority?: boolean;
 }) {
-  return (
+  const img = (
     // eslint-disable-next-line @next/next/no-img-element -- pixel art harus tampil apa adanya (lihat komentar di atas)
     <img
       src={src}
@@ -34,12 +37,21 @@ export function PixelArt({
       className={cx('mb-pixelated select-none', className)}
     />
   );
+  if (!stillSrc) return img;
+  return (
+    <picture className="contents">
+      <source media="(prefers-reduced-motion: reduce)" srcSet={stillSrc} />
+      {img}
+    </picture>
+  );
 }
 
-/** Ukuran asli aset adegan (scripts/art/scenes.ts). */
+/** Ukuran asli aset adegan (scripts/art/scenes.ts, theater.ts). */
 export const ART = {
   city: { src: '/art/city.png', width: 240, height: 150 },
   rooftop: { src: '/art/rooftop.png', width: 240, height: 120 },
+  /** scripts/art/theater.ts: dua orang nonton dari belakang (WebP animasi + frame diam). */
+  theater: { src: '/art/theater.webp', still: '/art/theater-still.webp', width: 384, height: 216 },
 } as const;
 
 export const BACKDROP = { width: 48, height: 60 } as const;
