@@ -58,6 +58,9 @@ create table realtime.messages (
 alter table realtime.messages enable row level security;
 grant select, insert on realtime.messages to authenticated;
 grant usage on sequence realtime.messages_id_seq to authenticated;
+-- service_role (bypassrls) cuma dipakai tes buat nyiapin baris contoh.
+grant all on realtime.messages to service_role;
+grant usage on sequence realtime.messages_id_seq to service_role;
 create or replace function realtime.topic()
 returns text
 language sql

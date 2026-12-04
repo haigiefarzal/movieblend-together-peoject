@@ -8,7 +8,7 @@ import { sanitizeLoadout } from '@/lib/profile/public';
 import { pfpPrefix } from '@/lib/profile/public.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Relationship } from '@/lib/types';
-import { assertInviteTarget } from './card.server';
+import { assertCardOpen, assertInviteTarget } from './card.server';
 import { broadcast, inboxTopic } from './realtime.server';
 
 type Status = { status?: string; [key: string]: unknown } | null;
@@ -20,6 +20,8 @@ function failFor(status: string | undefined): never {
       throw new HttpError('invalid_target', 400);
     case 'not_found':
       throw new HttpError('not_found', 404);
+    case 'needs_verification':
+      throw new HttpError('needs_verification', 403);
     case 'adults_only':
       throw new HttpError('adults_only', 403);
     case 'chat_closed':
@@ -33,7 +35,9 @@ function failFor(status: string | undefined): never {
   }
 }
 
+/** Follow: kartu target wajib kebuka buat lu dulu (assertCardOpen); sisanya (umur, verifikasi, blokir) dicek database. */
 export async function follow(viewer: string, target: string): Promise<{ follow: 'following' | 'mutual' }> {
+  await assertCardOpen(viewer, target);
   const { data, error } = await createAdminClient().rpc('social_follow', { p_follower: viewer, p_followee: target });
   if (error) throw error;
   const r = data as Status;

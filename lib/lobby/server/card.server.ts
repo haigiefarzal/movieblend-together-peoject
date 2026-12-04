@@ -28,10 +28,11 @@ const asPrivacy = (raw: unknown): Privacy => {
 };
 
 /**
- * Boleh buka kartu orang lain di Lobi kalau: kartu sendiri, ATAU udah ada hubungan (follow salah satu arah / obrolan
- * aktif), ATAU satu instance dan target milih `showInLobby`. Di bawah 18 dipaksa `showInLobby: false` (trigger), jadi
- * kartunya nggak bisa dibuka orang asing. Saling blokir / nggak memenuhi = 404 (alasannya nggak dibocorin).
- * `target` wajib uuid yang udah divalidasi zod (dipakai di filter PostgREST).
+ * Boleh buka kartu orang lain di Lobi kalau: kartu sendiri, ATAU target yang mulai duluan (target follow viewer / target
+ * minta chat ke viewer) atau obrolan udah aktif, ATAU satu instance dan target milih `showInLobby`. Viewer yang follow
+ * sepihak NGGAK cukup (kalau cukup, follow jadi jalan pintas nembus `showInLobby: false`). Di bawah 18 dipaksa
+ * `showInLobby: false` (trigger), jadi kartunya nggak bisa dibuka orang asing. Saling blokir / nggak memenuhi = 404
+ * (alasannya nggak dibocorin). `target` wajib uuid yang udah divalidasi zod (dipakai di filter PostgREST).
  */
 async function cardContext(viewer: string, target: string) {
   const db = createAdminClient();
@@ -51,7 +52,7 @@ async function cardContext(viewer: string, target: string) {
   const follow = rel ? followState(rel) : 'none';
   const chat = rel ? chatState(rel, viewer) : { status: 'none' as const, id: null };
   const sameInstance = Boolean(viewerSession && targetSession && viewerSession.topic === targetSession.topic);
-  const related = Boolean(rel && (rel.viewerFollows || rel.targetFollows || chat.status === 'accepted'));
+  const related = Boolean(rel && (rel.targetFollows || chat.status === 'accepted' || chat.status === 'pending_in'));
   if (!self && !related && !(sameInstance && privacy.showInLobby)) throw new HttpError('not_found', 404);
   return { db, self, p: { ...p, username: p.username }, viewerAdult: v?.is_adult === true, viewerSession, targetSession, viewerMuted, privacy, follow, chat, sameInstance };
 }
@@ -117,6 +118,15 @@ export async function lobbyCard(viewer: string, target: string): Promise<LobbyCa
     },
     next: { inviteToBlend: { method: 'POST', href: self ? '/api/blends' : `/api/lobby/invite/${target}` } },
   };
+}
+
+/**
+ * Follow & minta chat cuma ke orang yang kartunya kebuka buat lu (aturan cardContext), jadi uuid dari roster doang
+ * nggak cukup. Kartu yang nggak kebuka = 404, sama persis kayak orangnya nggak ada / ngeblokir lu.
+ */
+export async function assertCardOpen(viewer: string, target: string): Promise<void> {
+  if (viewer === target) throw new HttpError('invalid_target', 400);
+  await cardContext(viewer, target);
 }
 
 /** Ajak Blend dari Lobi: kartu target wajib kebuka DAN dua-duanya satu instance. Balik username target. */

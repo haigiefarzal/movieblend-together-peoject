@@ -245,7 +245,9 @@ describe.skipIf(!url)('lobi (A7)', () => {
       expect(await probe(ADULT_A, `user:${ADULT_B}`)).toEqual({ send: false, receive: false });
     });
 
-    it('sesi kedaluwarsa = akses Realtime ikut hilang', async () => {
+    // Cuma kebijakannya: Realtime ngecek pas join channel / refresh token, jadi channel yang udah join baru putus
+    // pas token di-refresh (risiko yang diterima, docs/security.md).
+    it('sesi kedaluwarsa = join channel baru ditolak', async () => {
       const [{ topic }] = await sql('select topic from public.lobby_sessions where user_id = $1', [ADULT_A]);
       await db.query("update public.lobby_sessions set expires_at = now() - interval '1 second' where user_id = $1", [ADULT_A]);
       expect(await probe(ADULT_A, topic)).toEqual({ send: false, receive: false });
@@ -265,14 +267,15 @@ describe.skipIf(!url)('lobi (A7)', () => {
       expect(await rpc('public.social_follow($1, $2)', [ADULT_A, ADULT_B])).toEqual({ status: 'ok', follow: 'mutual' });
     });
 
-    it('di bawah 18 nggak bisa follow / di-follow', async () => {
+    it('di bawah 18 nggak bisa follow / di-follow; target anak = not_found (umur nggak bocor)', async () => {
       expect(await rpc('public.social_follow($1, $2)', [MINOR, ADULT_A])).toEqual({ status: 'adults_only' });
-      expect(await rpc('public.social_follow($1, $2)', [ADULT_A, MINOR])).toEqual({ status: 'adults_only' });
+      expect(await rpc('public.social_follow($1, $2)', [ADULT_A, MINOR])).toEqual({ status: 'not_found' });
     });
 
-    it('diri sendiri / belum terverifikasi', async () => {
+    it('diri sendiri / belum terverifikasi (dua arah)', async () => {
       expect(await rpc('public.social_follow($1, $2)', [ADULT_A, ADULT_A])).toEqual({ status: 'invalid_target' });
       expect(await rpc('public.social_follow($1, $2)', [ADULT_A, UNVERIFIED])).toEqual({ status: 'not_found' });
+      expect(await rpc('public.social_follow($1, $2)', [UNVERIFIED, ADULT_A])).toEqual({ status: 'needs_verification' });
     });
 
     it('RLS: kebaca dua pihak, nggak kebaca orang ketiga', async () => {
@@ -297,9 +300,10 @@ describe.skipIf(!url)('lobi (A7)', () => {
       expect(await rpc('public.chat_request_create($1, $2)', [ADULT_D, ADULT_C])).toEqual({ status: 'chat_closed' });
     });
 
-    it('di bawah 18 nggak bisa minta / diminta chat', async () => {
+    it('di bawah 18 nggak bisa minta / diminta chat; penerima anak = not_found; peminta wajib terverifikasi', async () => {
       expect(await rpc('public.chat_request_create($1, $2)', [MINOR, ADULT_B])).toEqual({ status: 'adults_only' });
-      expect(await rpc('public.chat_request_create($1, $2)', [ADULT_B, MINOR])).toEqual({ status: 'adults_only' });
+      expect(await rpc('public.chat_request_create($1, $2)', [ADULT_B, MINOR])).toEqual({ status: 'not_found' });
+      expect(await rpc('public.chat_request_create($1, $2)', [UNVERIFIED, ADULT_B])).toEqual({ status: 'needs_verification' });
     });
 
     it('minta -> pending; minta lagi = id sama; nggak bisa kirim pesan sebelum diterima', async () => {
@@ -377,7 +381,17 @@ describe.skipIf(!url)('lobi (A7)', () => {
   describe('lapor + auto-mute', () => {
     const target = ADULT_E;
 
-    it('3 pelapor berbeda dalam 24 jam -> mute 24 jam; pelapor yang sama nggak dihitung dua kali', async () => {
+    it('pelapor yang nggak pernah kontak sama target nggak dihitung buat auto-mute', async () => {
+      // A, B, C beda ruang sama target dan nggak punya obrolan sama dia.
+      for (const reporter of [ADULT_A, ADULT_B, ADULT_C])
+        expect(await rpc('public.report_create($1, $2, $3, $4, null, null)', [reporter, target, 'lobby', 'spam'])).toMatchObject({ status: 'ok', muted: false });
+      expect(await sql('select contact from public.reports where target_id = $1', [target])).toEqual([{ contact: false }, { contact: false }, { contact: false }]);
+      expect(await sql('select 1 from public.lobby_mutes where user_id = $1', [target])).toEqual([]);
+    });
+
+    it('3 pelapor berbeda yang satu instance dalam 24 jam -> mute 24 jam; pelapor yang sama nggak dihitung dua kali', async () => {
+      const [{ room_id: room, topic }] = await sql('select room_id, topic from public.lobby_sessions where user_id = $1', [target]);
+      for (const id of [ADULT_A, ADULT_B, ADULT_C]) expect(await rpc('public.lobby_join($1, $2, null, 120)', [id, room])).toMatchObject({ status: 'ok', topic });
       expect(await rpc('public.report_create($1, $2, $3, $4, null, null)', [ADULT_A, target, 'lobby', 'spam'])).toMatchObject({ status: 'ok', muted: false });
       expect(await rpc('public.report_create($1, $2, $3, $4, null, null)', [ADULT_A, target, 'lobby', 'spam'])).toMatchObject({ muted: false });
       expect(await rpc('public.report_create($1, $2, $3, $4, null, $5)', [ADULT_B, target, 'lobby', 'harassment', 'ganggu'])).toMatchObject({ muted: false });

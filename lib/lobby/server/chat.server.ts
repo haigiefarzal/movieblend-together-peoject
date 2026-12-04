@@ -5,6 +5,7 @@ import { sanitizeLoadout } from '@/lib/profile/public';
 import { pfpPrefix } from '@/lib/profile/public.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { ChatRequest } from '@/lib/types';
+import { assertCardOpen } from './card.server';
 import { filterMessage } from './filter';
 import { broadcast, inboxTopic } from './realtime.server';
 
@@ -23,6 +24,8 @@ function chatFail(status: string | undefined): never {
       throw new HttpError('invalid_target', 400);
     case 'not_found':
       throw new HttpError('not_found', 404);
+    case 'needs_verification':
+      throw new HttpError('needs_verification', 403);
     case 'adults_only':
       throw new HttpError('adults_only', 403);
     case 'chat_closed':
@@ -37,10 +40,12 @@ function chatFail(status: string | undefined): never {
 }
 
 /**
- * Minta chat (dua-duanya 18+, privacy.chat penerima, nggak saling blokir, nggak di-mute; dicek di database).
+ * Minta chat: kartu penerima wajib kebuka buat lu (assertCardOpen); sisanya (dua-duanya terverifikasi + 18+,
+ * privacy.chat penerima, nggak saling blokir, nggak di-mute) dicek di database.
  * Kalau pihak sana udah minta duluan -> langsung 'accepted'. Penerima dikabarin lewat kotak masuk.
  */
 export async function requestChat(from: string, to: string): Promise<{ id: string; status: 'pending' | 'accepted' }> {
+  await assertCardOpen(from, to);
   const { data, error } = await createAdminClient().rpc('chat_request_create', { p_from: from, p_to: to });
   if (error) throw error;
   const r = data as Status;

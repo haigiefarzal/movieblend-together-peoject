@@ -7,6 +7,10 @@
  * (`nigger` butuh dua g, jadi `Nigeria` aman). Huruf tunggal yang dipisah titik/spasi (`f.u.c.k`) digabung dulu.
  * Akar pendek yang rawan salah tangkap (`asu`, `fag`) cuma dicocokin utuh, bukan awalan: `asumsi`, `Scunthorpe`,
  * `assistant`, `Moby Dick` lolos.
+ *
+ * Sebelum itu teks dibersihin (`cleanText`): NFKC (huruf fullwidth `ｆｕｃｋ` jadi biasa), karakter format tak kelihatan
+ * dibuang (zero-width, pembalik arah teks; ZWJ di antara emoji dipertahankan), dan huruf Kiril/Yunani yang mirip
+ * Latin (`fuсk` pakai `с` Kiril) dipetakan ke Latin waktu dicocokin.
  */
 
 type Mode = 'exact' | 'prefix' | 'suffix' | 'contains';
@@ -54,17 +58,40 @@ const ALLOW = new Set(['shiitake', 'shitake', 'scunthorpe']);
 
 const LEET: Readonly<Record<string, string>> = { '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't', '8': 'b', '@': 'a', $: 's', '!': 'i', '|': 'i' };
 
-const escapeRe = (c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** Huruf Kiril/Yunani (huruf kecil) yang bentuknya kayak huruf Latin. */
+const CONFUSABLE: Readonly<Record<string, string>> = {
+  // Kiril
+  а: 'a', в: 'b', е: 'e', ё: 'e', к: 'k', м: 'm', н: 'h', о: 'o', р: 'p', с: 'c', т: 't', у: 'y', х: 'x',
+  ѕ: 's', і: 'i', ї: 'i', ј: 'j', һ: 'h', ӏ: 'l', ԁ: 'd', ԛ: 'q', ԝ: 'w', ү: 'y',
+  // Yunani
+  α: 'a', β: 'b', ε: 'e', η: 'n', ι: 'i', κ: 'k', ν: 'v', ο: 'o', ρ: 'p', τ: 't', υ: 'u', χ: 'x', ω: 'w',
+};
+
+const PICTO_BEFORE = /(?:\p{Extended_Pictographic}|\p{Emoji_Modifier})️?$/u;
+const PICTO_AFTER = /^\p{Extended_Pictographic}/u;
+
+/**
+ * Bersihin teks sebelum disaring & disimpan: NFKC, buang semua karakter format (`\p{Cf}`: zero-width, pembalik arah,
+ * tag tak kelihatan). ZWJ (U+200D) cuma dipertahankan di antara emoji (👩‍💻), biar emoji gabungan nggak pecah.
+ */
+export function cleanText(input: string): string {
+  const s = input.normalize('NFKC');
+  return s.replace(/\p{Cf}/gu, (ch: string, offset: number) =>
+    ch === '‍' && PICTO_BEFORE.test(s.slice(Math.max(0, offset - 4), offset)) && PICTO_AFTER.test(s.slice(offset + 1, offset + 3)) ? ch : '',
+  );
+}
+
+const escapeRe =(c: string) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const MATCHERS = RULES.map(([root, mode]) => {
   const body = [...root].map((c) => `${escapeRe(c)}+`).join('');
   return new RegExp(mode === 'exact' ? `^${body}$` : mode === 'prefix' ? `^${body}` : mode === 'suffix' ? `${body}$` : body);
 });
 
-/** Bentuk buat dicocokin: huruf kecil a-z aja, leetspeak dibalikin. */
+/** Bentuk buat dicocokin: huruf kecil a-z aja, leetspeak & huruf mirip (Kiril/Yunani) dibalikin. */
 export function normalizeWord(word: string): string {
   return [...word.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()]
-    .map((c) => LEET[c] ?? c)
+    .map((c) => CONFUSABLE[c] ?? LEET[c] ?? c)
     .join('')
     .replace(/[^a-z]/g, '');
 }
@@ -121,11 +148,15 @@ function mergeSpelledOut(text: string, spans: Span[]): Span[] {
   return out;
 }
 
+/** Titik, termasuk yang disamarin: `。`, ` dot `, `(dot)`, `[.]`. */
+const DOT = String.raw`(?:\s*[([]\s*(?:\.|dot)\s*[)\]]\s*|\s+dot\s+|[.。])`;
+const TLD = '(?:com|net|org|io|gg|ly|me|co|id|xyz|app|link|site|tk|ru|info|biz|to|cc|in|us|uk|tv|live|online|shop|store|click|top)';
+
 const LINK = new RegExp(
   [
     String.raw`\b(?:https?:\/\/|www\.)\S+`,
     String.raw`\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+`,
-    String.raw`\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|io|gg|ly|me|co|id|xyz|app|link|site|tk|ru|info|biz|to|cc|in|us|uk|tv|live|online|shop|store|click|top)\b(?:\/\S*)?`,
+    String.raw`\b[a-z0-9-]+(?:${DOT}[a-z0-9-]+)*${DOT}${TLD}\b(?:\/\S*)?`,
   ].join('|'),
   'gi',
 );
@@ -139,7 +170,7 @@ export interface FilterResult {
 export function filterMessage(input: string): FilterResult {
   let flagged = false;
   // Link dulu (biar domain nggak kepotong jadi kata-kata).
-  let text = input.trim().replace(LINK, () => {
+  let text = cleanText(input).trim().replace(LINK, () => {
     flagged = true;
     return '***';
   });

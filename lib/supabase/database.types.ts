@@ -242,6 +242,7 @@ export type ReportRow = {
   message_id: number | null;
   message_snapshot: string | null;
   note: string | null;
+  contact: boolean;
   status: 'open' | 'closed';
   created_at: string;
   closed_at: string | null;

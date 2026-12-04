@@ -145,6 +145,9 @@ create table public.reports (
   -- Salinan pesan yang dilaporin (buat moderasi; pesan aslinya kehapus 90 hari).
   message_snapshot text check (char_length(message_snapshot) <= 500),
   note text check (char_length(note) <= 500),
+  -- Pelapor pernah kontak sama target (satu instance / obrolan / pesan) waktu lapor: cuma ini yang dihitung auto-mute,
+  -- biar akun yang nggak pernah ketemu target nggak bisa keroyokan nge-mute.
+  contact boolean not null default false,
   status text not null default 'open' check (status in ('open', 'closed')),
   created_at timestamptz not null default now(),
   closed_at timestamptz,
@@ -306,7 +309,10 @@ grant execute on function public.lobby_join(uuid, text, text, integer) to servic
 -- 5. Follow & blokir
 -- ---------------------------------------------------------------------------
 
-/** Follow: dua-duanya 18+, followee terverifikasi, nggak saling blokir. Balik { status: 'ok', follow } / alasan gagal. */
+/**
+ * Follow: dua-duanya terverifikasi + 18+, nggak saling blokir. Balik { status: 'ok', follow } / alasan gagal.
+ * Target di bawah 18 dibalikin 'not_found' (sama kayak nggak ada), biar orang dewasa nggak bisa nebak siapa yang anak.
+ */
 create or replace function public.social_follow(p_follower uuid, p_followee uuid)
 returns jsonb
 language plpgsql
@@ -317,13 +323,15 @@ begin
   if p_follower = p_followee then
     return jsonb_build_object('status', 'invalid_target');
   end if;
-  if public.is_blocked_pair(p_follower, p_followee)
-     or not exists (select 1 from public.profiles where id = p_followee and verified) then
-    return jsonb_build_object('status', 'not_found');
+  if not exists (select 1 from public.profiles where id = p_follower and verified) then
+    return jsonb_build_object('status', 'needs_verification');
   end if;
-  if not (select is_adult from public.profiles where id = p_follower)
-     or not (select is_adult from public.profiles where id = p_followee) then
+  if not (select is_adult from public.profiles where id = p_follower) then
     return jsonb_build_object('status', 'adults_only');
+  end if;
+  if public.is_blocked_pair(p_follower, p_followee)
+     or not exists (select 1 from public.profiles where id = p_followee and verified and is_adult) then
+    return jsonb_build_object('status', 'not_found');
   end if;
   insert into public.follows (follower_id, followee_id) values (p_follower, p_followee) on conflict do nothing;
   return jsonb_build_object(
@@ -352,6 +360,10 @@ begin
   if not exists (select 1 from public.profiles where id = p_blocked) then
     return jsonb_build_object('status', 'not_found');
   end if;
+  -- Kunci ruang yang sama dengan lobby_join (urut biar nggak deadlock), biar blokir + masuk ruang barengan
+  -- nggak naruh dua orang ini di satu instance.
+  perform pg_advisory_xact_lock(hashtext('lobby:' || r.room_id))
+  from (select distinct room_id from public.lobby_sessions where user_id in (p_blocker, p_blocked) order by room_id) r;
   insert into public.blocks (blocker_id, blocked_id) values (p_blocker, p_blocked) on conflict do nothing;
   delete from public.follows
   where (follower_id = p_blocker and followee_id = p_blocked) or (follower_id = p_blocked and followee_id = p_blocker);
@@ -403,7 +415,8 @@ grant execute on function public.social_unblock(uuid, uuid) to service_role;
 /**
  * Minta chat. Balik { status, id? }:
  *   'pending' (baru / udah pernah minta), 'accepted' (pihak sana udah minta duluan -> langsung diterima, atau udah aktif),
- *   'not_found' (diblokir / nggak ada), 'adults_only', 'chat_closed' (privacy.chat penerima / pernah ditolak),
+ *   'not_found' (diblokir / nggak ada / penerima di bawah 18), 'needs_verification' (peminta belum terverifikasi),
+ *   'adults_only' (peminta di bawah 18), 'chat_closed' (privacy.chat penerima / pernah ditolak),
  *   'muted', 'too_many_requests' (maks 20 permintaan yang belum dijawab), 'invalid_target'.
  */
 create or replace function public.chat_request_create(p_from uuid, p_to uuid)
@@ -421,12 +434,16 @@ begin
   if p_from = p_to then
     return jsonb_build_object('status', 'invalid_target');
   end if;
-  select is_adult, verified, privacy into v_to from public.profiles where id = p_to;
-  if not found or not v_to.verified or public.is_blocked_pair(p_from, p_to) then
-    return jsonb_build_object('status', 'not_found');
+  if not exists (select 1 from public.profiles where id = p_from and verified) then
+    return jsonb_build_object('status', 'needs_verification');
   end if;
-  if not v_to.is_adult or not (select is_adult from public.profiles where id = p_from) then
+  if not (select is_adult from public.profiles where id = p_from) then
     return jsonb_build_object('status', 'adults_only');
+  end if;
+  select is_adult, verified, privacy into v_to from public.profiles where id = p_to;
+  -- Penerima di bawah 18 = 'not_found' (bukan 'adults_only'), biar nggak bisa dipakai nebak umur orang.
+  if not found or not v_to.verified or not v_to.is_adult or public.is_blocked_pair(p_from, p_to) then
+    return jsonb_build_object('status', 'not_found');
   end if;
   if public.is_muted(p_from) then
     return jsonb_build_object('status', 'muted');
@@ -513,7 +530,7 @@ declare
 begin
   select * into v_req from public.chat_requests
   where id = p_request and status = 'accepted' and (from_id = p_user or to_id = p_user)
-  for share;
+  for no key update; -- bukan `for share`: baris ini di-update di bawah, dua kiriman barengan bakal deadlock
   if not found then
     return jsonb_build_object('status', 'not_found');
   end if;
@@ -544,7 +561,8 @@ grant execute on function public.chat_send(uuid, uuid, text, boolean) to service
 
 /**
  * Lapor. Kalau ada message_id, pesan itu wajib dari target di obrolan pelapor (disalin buat moderasi).
- * Auto-mute: >= 3 pelapor berbeda dalam 24 jam (dihitung dari mute terakhir) -> mute 24 jam; strike lagi dalam 30 hari -> 7 hari.
+ * Auto-mute: >= 3 pelapor berbeda yang pernah kontak sama target (satu instance aktif / ada obrolan / lapor pesan)
+ * dalam 24 jam (dihitung dari mute terakhir) -> mute 24 jam; strike lagi dalam 30 hari -> 7 hari.
  * Balik { status: 'ok', id, muted } / { status: 'not_found' | 'invalid_target' }.
  */
 create or replace function public.report_create(
@@ -561,6 +579,7 @@ declare
   v_mute record;
   v_since timestamptz;
   v_reporters integer;
+  v_contact boolean;
   v_muted boolean := false;
 begin
   if p_reporter = p_target then
@@ -581,8 +600,18 @@ begin
     end if;
   end if;
 
-  insert into public.reports (reporter_id, target_id, context, reason, message_id, message_snapshot, note)
-  values (p_reporter, p_target, p_context, p_reason, p_message_id, v_snapshot, nullif(p_note, ''))
+  v_contact := p_message_id is not null
+    or exists (
+      select 1 from public.chat_requests
+      where least(from_id, to_id) = least(p_reporter, p_target) and greatest(from_id, to_id) = greatest(p_reporter, p_target)
+    )
+    or exists (
+      select 1 from public.lobby_sessions a join public.lobby_sessions b on a.topic = b.topic
+      where a.user_id = p_reporter and b.user_id = p_target and a.expires_at > now() and b.expires_at > now()
+    );
+
+  insert into public.reports (reporter_id, target_id, context, reason, message_id, message_snapshot, note, contact)
+  values (p_reporter, p_target, p_context, p_reason, p_message_id, v_snapshot, nullif(p_note, ''), v_contact)
   returning id into v_id;
 
   -- Satu-satu per target biar dua laporan barengan nggak bikin dua strike.
@@ -591,7 +620,7 @@ begin
   if not found or v_mute.muted_until <= now() then
     v_since := greatest(now() - interval '24 hours', coalesce(v_mute.last_strike_at, '-infinity'::timestamptz));
     select count(distinct reporter_id) into v_reporters
-    from public.reports where target_id = p_target and created_at > v_since;
+    from public.reports where target_id = p_target and created_at > v_since and contact;
     if v_reporters >= 3 then
       if v_mute.user_id is not null and v_mute.last_strike_at > now() - interval '30 days' then
         update public.lobby_mutes

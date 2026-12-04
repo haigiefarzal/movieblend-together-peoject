@@ -47,6 +47,28 @@ describe('filter chat Lobi', () => {
     expect(filterMessage('freefilms.xyz gratis').flagged).toBe(true);
   });
 
+  it('trik nyamarin: zero-width, huruf Kiril, fullwidth, pembalik arah', () => {
+    expect(filterMessage('fu​ck you')).toEqual({ text: '**** you', flagged: true });
+    expect(filterMessage('fuсk')).toEqual({ text: '****', flagged: true }); // с Kiril
+    expect(filterMessage('ｆｕｃｋ')).toEqual({ text: '****', flagged: true });
+    expect(filterMessage('‮halo‬')).toEqual({ text: 'halo', flagged: false });
+    expect(filterMessage('k⁠o⁠n⁠t⁠o⁠l').flagged).toBe(true);
+  });
+
+  it('link yang titiknya disamarin', () => {
+    expect(filterMessage('go to evil．com now').text).toBe('go to *** now');
+    expect(filterMessage('evil。com').text).toBe('***');
+    expect(filterMessage('cek freefilms dot com ya').text).toBe('cek *** ya');
+    expect(filterMessage('freefilms(dot)xyz').text).toBe('***');
+    expect(filterMessage('freefilms [.] xyz').text).toBe('***');
+    expect(filterMessage('the dot matrix printer').flagged).toBe(false);
+  });
+
+  it('emoji gabungan (ZWJ) tetap utuh', () => {
+    expect(filterMessage('👩‍💻 nonton bareng 👨‍👩‍👧')).toEqual({ text: '👩‍💻 nonton bareng 👨‍👩‍👧', flagged: false });
+    expect(filterMessage('👍🏽 mantap')).toEqual({ text: '👍🏽 mantap', flagged: false });
+  });
+
   it('spasi di ujung dibuang', () => {
     expect(filterMessage('  halo  ')).toEqual({ text: 'halo', flagged: false });
   });

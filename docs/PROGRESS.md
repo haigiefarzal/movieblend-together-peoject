@@ -148,6 +148,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - Tes: `tests/db/lobby.test.ts` (umur, RLS 8 tabel, fungsi ditolak buat client, kapasitas 30/instance, blokir beda instance, Realtime
     Authorization lewat shim, follow/chat/blokir/lapor/mute, retensi, cascade), `lobby-filter.test.ts`, `lobby-estimate.test.ts`,
     `api-routes.test.ts` (assertLobby + Turnstile), `pnpm attack` + skenario Lobi/Realtime. Tes struktural route dibenerin biar lolos di Windows
+  - Audit keamanan (subagent `security`, 4 Des): nggak ada temuan tinggi. 2 sedang dibenerin (follow nembus `showInLobby: false`;
+    umur anak bisa ditebak lewat `adults_only`), plus rendah: deadlock `chat_send`, balapan blokir vs masuk ruang, peminta wajib
+    terverifikasi, filter (zero-width, Kiril, fullwidth, titik disamarin), auto-mute cuma pelapor yang pernah kontak. Sisanya dicatat
+    di docs/security.md › risiko (Realtime nggak langsung dicabut, yang diblokir bisa curiga)
 - [x] **A · Template email login baru** (permintaan owner 4 Des): `supabase/templates/magic_link.html` + `confirm_signup.html`, bahasa Inggris
   natural ("Hi there," → tombol → masa berlaku → abaikan kalau bukan kamu), garis 6 warna logo, link cadangan. Tempel di dashboard: docs/launch.md H-3 langkah 6
 - [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
@@ -212,7 +216,12 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (A7) Masuk Lobi butuh umur dikonfirmasi (13+) **dan username Letterboxd terverifikasi** (persona/top 4/perkiraan cocok butuh data, plus
   ngerem akun bodong). Satu user = satu sesi; instance maks 30, diisi yang paling rame dulu, pasangan yang saling blokir nggak satu instance.
 - (A7) `showInLobby` = boleh nggak kartu lu dibuka orang asing yang satu instance. Avatar tetap kelihatan di ruangan. Kartu juga kebuka
-  kalau udah ada hubungan (follow salah satu arah / obrolan aktif). Anak 13–17 dipaksa `false` → kartunya nggak bisa dibuka orang asing.
+  kalau pihak sana yang mulai (dia follow lu / dia minta chat ke lu) atau obrolan udah aktif. Follow sepihak dari lu **nggak** buka
+  kartu (audit 4 Des: kalau buka, follow jadi jalan pintas nembus `showInLobby: false`). Anak 13–17 dipaksa `false` → kartunya nggak bisa
+  dibuka orang asing.
+- (A7, audit 4 Des) Follow & minta chat wajib kartu target kebuka buat lu dulu; peminta wajib terverifikasi. Target di bawah 18 dibalikin
+  `not_found` (bukan `adults_only`), biar orang dewasa nggak bisa nebak avatar mana yang anak. Auto-mute cuma ngitung pelapor yang pernah
+  kontak (satu instance / obrolan / lapor pesan).
 - (A7) Di bawah 18: emote, Ajak Blend (ke orang yang kartunya kebuka), blokir, lapor. Follow & chat cuma 18+ ke 18+.
 - (A7) Chat: privacy.chat penerima (`nobody` / `mutuals` = saling follow / `requests` = semua 18+). Dua-duanya minta = langsung diterima.
   Ditolak = yang minta nggak bisa minta lagi 30 hari (yang nolak bisa minta balik). Penolakan nggak dinotifikasi. Turnstile di minta chat,
@@ -296,6 +305,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   di browser pane, lalu dicoba login email sekali.
 - [ ] **Lobi beta**: migration A7 ke produksi (backup + dry-run), Realtime → matiin "Allow public access", `LOBBY_ENABLED=true` pas B7 siap
   (docs/launch.md › Lobi beta). Moderasi laporan lewat SQL Editor (docs/launch.md › Moderasi).
+- [ ] **Owner/hukum: akun di bawah 13.** Sekarang Lobi tertutup & tahun lahir nggak disimpan, tapi tontonan tetap disimpan dan Blend jalan.
+  Produk global → cek COPPA (AS) / GDPR-K (EU) / UU PDP: mungkin perlu nolak daftar di bawah 13 sama sekali. Keputusan owner.
 - [ ] Aset item: bingkai 2D `/items/frames/<slug>.webp` (+ `-still`) dan aset premium di bucket `premium/<slug>/frame*.webp` (B5/B6).
 
 ## Buat Orang B (baca ini dulu)
@@ -319,11 +330,11 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   | Emote | `POST /api/lobby/emote { emote: wave/high-five/popcorn/sit }` → 204 | Muncul sebagai event `emote` `{ userId, emote, at }` di `sysTopic` (termasuk ke pengirim). Semua umur |
   | Kartu | `GET /api/lobby/card/<userId>` | `{ card: MiniProfileCard (loadout.pfp boleh null), avatar, chat: { status: none/pending_out/pending_in/accepted/declined, id }, actions: { follow, chat, invite, block, report }, next }`. 404 = kartu nggak boleh dibuka (tampilin "profil privat" + emote aja). Tombol ikut `actions` |
   | Ajak Blend dari Lobi | `POST /api/lobby/invite/<userId> { relationship, locale }` + `x-turnstile-token` | `{ id, url, token, expiresAt, delivered }`. Target dapat event `blend_invite` `{ from: { userId, username }, url, relationship, expiresAt }` di inbox |
-  | Follow | `POST` / `DELETE /api/lobby/follow/<userId>` | `{ follow: following/mutual/none }`. 403 `adults_only` |
+  | Follow | `POST` / `DELETE /api/lobby/follow/<userId>` | `{ follow: following/mutual/none }`. 403 `adults_only` (lu di bawah 18) / `needs_verification`, 404 = kartu nggak kebuka. Tombol cuma muncul kalau `actions.follow` |
   | Blokir | `POST /api/lobby/block/<userId>` → `{ rejoin }` · `DELETE` → 204 · `GET /api/lobby/blocks` | `rejoin: true` → langsung `/join` lagi (pindah instance) |
   | Lapor | `POST /api/lobby/report { userId, context: lobby/chat/profile, reason: spam/harassment/hate/sexual/minor_safety/impersonation/other, messageId?, note? }` + `x-turnstile-token` → 201 | Abis lapor, tawarin blokir |
   | Daftar chat | `GET /api/lobby/chat` | `{ incoming, outgoing, active }` (ChatRequest + `with: { userId, username, pfp }`, `lastMessageAt`) |
-  | Minta chat | `POST /api/lobby/chat/requests { userId }` + `x-turnstile-token` | `{ id, status: pending/accepted }`. Error: `adults_only`, `chat_closed`, `muted`, `too_many_requests`, `not_found` |
+  | Minta chat | `POST /api/lobby/chat/requests { userId }` + `x-turnstile-token` | `{ id, status: pending/accepted }`. Error: `adults_only`, `needs_verification`, `chat_closed`, `muted`, `too_many_requests`, `not_found` (kartu nggak kebuka / orangnya nggak ada) |
   | Jawab | `POST /api/lobby/chat/requests/<id> { accept }` | `{ status }`. Penolakan nggak dikabarin ke peminta |
   | Pesan | `GET /api/lobby/chat/<id>/messages?before=<id>` · `POST … { body }` (≤ 500) → 201 `{ message }` | `{ id, from: me/them, body, flagged, createdAt }`. 30/menit, 1.000/hari |
 
