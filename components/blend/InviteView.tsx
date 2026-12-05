@@ -5,6 +5,7 @@ import { SiteFooter } from '@/components/nav/SiteFooter';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
 import { MotifSprite } from '@/components/ui/MotifSprite';
+import { SceneBackdrop } from '@/components/ui/SceneBackdrop';
 import { Link } from '@/i18n/navigation';
 import type { PublicLoadout } from '@/lib/profile/public';
 import { InviteResponse } from './InviteResponse';
@@ -107,9 +108,21 @@ async function Closed({ state, signedIn }: { state: Exclude<InviteState, 'pendin
   );
 }
 
-export function InviteShell({ children, next, signedIn = false }: { children: React.ReactNode; next: string; signedIn?: boolean }) {
+export function InviteShell({
+  children,
+  next,
+  signedIn = false,
+  scene = false,
+}: {
+  children: React.ReactNode;
+  next: string;
+  signedIn?: boolean;
+  /** Latar adegan bioskop di atas halaman (profil publik). */
+  scene?: boolean;
+}) {
   return (
-    <main className="flex min-h-dvh flex-col">
+    <main className="relative isolate flex min-h-dvh flex-col">
+      {scene && <SceneBackdrop />}
       <PublicHeader signedIn={signedIn} next={next} />
       <div className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-6 sm:px-6 sm:pt-12">{children}</div>
       <SiteFooter />

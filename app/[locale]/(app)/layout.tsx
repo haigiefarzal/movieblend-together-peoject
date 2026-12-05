@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
+import { AppScene } from '@/components/nav/AppScene';
 import { NavIsland } from '@/components/nav/NavIsland';
 import { Stripes } from '@/components/ui/Stripes';
 import { getOwnProfile, getSessionUser } from '../_lib/session';
@@ -24,14 +25,18 @@ export default async function AppLayout({ children, params }: { children: React.
 
   return (
     <NextIntlClientProvider timeZone={timeZone}>
-      <NavIsland
-        user={{ email: user.email ?? null, username: me?.verified ? me.username : null, pfp: me?.loadout.pfp?.url ?? null }}
-        lobby={process.env.LOBBY_ENABLED === 'true'}
-      />
-      <div id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-        {children}
+      {/* Stacking context sendiri biar latar adegan (-z-10) ada di atas warna body tapi di bawah semua isi. */}
+      <div className="relative isolate flex flex-1 flex-col">
+        <AppScene />
+        <NavIsland
+          user={{ email: user.email ?? null, username: me?.verified ? me.username : null, pfp: me?.loadout.pfp?.url ?? null }}
+          lobby={process.env.LOBBY_ENABLED === 'true'}
+        />
+        <div id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+          {children}
+        </div>
+        <Stripes className="mt-auto opacity-80" />
       </div>
-      <Stripes className="mt-auto opacity-80" />
     </NextIntlClientProvider>
   );
 }

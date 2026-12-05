@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { SiteFooter } from '@/components/nav/SiteFooter';
 import { Logo } from '@/components/ui/Logo';
 import { MotifSprite } from '@/components/ui/MotifSprite';
+import { SceneBackdrop } from '@/components/ui/SceneBackdrop';
 import { Link } from '@/i18n/navigation';
 import { appNextPath } from '@/lib/next-path';
 import { LoginForm, type LoginNotice } from './login-form';
@@ -30,21 +31,26 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-dvh flex-col">
-      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-5 py-12">
-        <Link href="/" className="self-center rounded-control">
-          <Logo variant="mark" width={64} />
-        </Link>
-        <div className="flex items-center justify-center gap-3">
-          <MotifSprite motif="popcorn" className="w-9" />
-          <h1 className="font-display text-display-sm text-balance">{t('title')}</h1>
+      {/* Latar adegan cuma di area isi (footer punya gambar sendiri). */}
+      <div className="relative isolate flex flex-1 flex-col">
+        <SceneBackdrop fill />
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-5 py-12">
+          {/* Di atas adegan: logo di kotak arang bersudut bulat (docs/brand.md), bukan kotak tajam latar gambarnya. */}
+          <Link href="/" className="self-center rounded-card bg-bg p-2.5">
+            <Logo variant="mark" width={64} />
+          </Link>
+          <div className="flex items-center justify-center gap-3">
+            <MotifSprite motif="popcorn" className="w-9" />
+            <h1 className="font-display text-display-sm text-balance">{t('title')}</h1>
+          </div>
+          <LoginForm
+            locale={locale}
+            next={next}
+            google={process.env.AUTH_GOOGLE_ENABLED === 'true'}
+            turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined}
+            notice={notice}
+          />
         </div>
-        <LoginForm
-          locale={locale}
-          next={next}
-          google={process.env.AUTH_GOOGLE_ENABLED === 'true'}
-          turnstileSiteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined}
-          notice={notice}
-        />
       </div>
       <SiteFooter />
     </main>
