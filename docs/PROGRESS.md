@@ -301,8 +301,11 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Dari owner (sisa)**: secret GitHub `OPS_URL`/`OPS_SECRET` (pas produksi), font display + bukti lisensi (web + embed).
 - [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
   Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).
-- [ ] **Polar**: bikin akun + produk di sandbox, isi tabel `products` (sku, polar_product_id, item_id), webhook ke `/api/billing/webhook`
-  (event `order.paid`, `order.refunded`), env `POLAR_*`. Baru nyala setelah izin komersial TMDB beres.
+- [ ] **Polar** (panduan lengkap: `docs/polar.md`, dicek ke docs Polar 5 Des): yang dijual cuma **paket koin** (`coins-120/650/1400`,
+  konsep koin di `b/kostum-film`). Sandbox: akun + org + 3 produk one-time → token `checkouts:write` → webhook (Raw, `order.paid` +
+  `order.refunded`) ke staging → SQL `polar_product_id`. Produksi: akun payout Stripe Connect Express (rekening bank Indonesia, IDR) +
+  review akun Polar. Nyala setelah: izin komersial TMDB, kostum film versi tanpa logo studio (kebijakan HAKI Polar), top-up cuma 18+.
+  Fee Starter 5% + $0,50 (+1,5% kartu non-AS): paket $1,99 kepotong ±32%, saran paket termurah ≥ $4,99 (keputusan owner).
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
 - [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
