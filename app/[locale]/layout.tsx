@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { TimeZoneCookie } from '@/components/system/TimeZoneCookie';
 import { DEFAULT_DIRECTION } from '@/components/ui/direction';
 import { routing } from '@/i18n/routing';
+import { siteVerification } from '@/lib/seo/site';
 import { fontVariables } from '@/styles/fonts';
 import '../globals.css';
 
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       images: [{ url: '/og/movieblend-og.png', width: 1200, height: 630, alt: t('ogAlt') }],
     },
     twitter: { card: 'summary_large_image' },
+    verification: siteVerification(),
   };
 }
 

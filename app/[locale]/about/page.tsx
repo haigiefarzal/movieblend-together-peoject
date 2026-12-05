@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { ProsePage, ProseSection, proseLink } from '@/components/nav/ProsePage';
 import { MotifSprite } from '@/components/ui/MotifSprite';
+import { pageAlternates } from '@/lib/seo/site';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const t = await getTranslations({ locale: (await params).locale, namespace: 'about' });
-  return { title: t('metaTitle') };
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'about' });
+  return { title: t('metaTitle'), alternates: pageAlternates(locale, '/about') };
 }
 
 /** About: atribusi TMDB + label JustWatch (CLAUDE.md), bukan afiliasi Letterboxd. Statis. */

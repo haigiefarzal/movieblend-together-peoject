@@ -249,7 +249,8 @@
   "meta": {
     "title": "MovieBlend",
     "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen kecil antara karakter kalian, dan film buat ditonton bareng.",
-    "ogAlt": "Logo MovieBlend"
+    "ogAlt": "Logo MovieBlend",
+    "homeTitle": "MovieBlend: Blend Letterboxd, cek kecocokan selera film"
   },
   "home": {
     "tagline": "Dua diary Letterboxd. Satu malam nonton.",

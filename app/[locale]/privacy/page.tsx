@@ -3,6 +3,7 @@ import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/serve
 import { ProsePage, ProseSection, proseLink } from '@/components/nav/ProsePage';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
 import { Link } from '@/i18n/navigation';
+import { pageAlternates } from '@/lib/seo/site';
 
 /** Email proyek (boleh publik, udah dipakai di consent screen Google). Owner bisa ganti pas ada domain. */
 const CONTACT = 'movieblendproject@gmail.com';
@@ -10,8 +11,9 @@ const CONTACT = 'movieblendproject@gmail.com';
 const UPDATED = '2026-12-04';
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const t = await getTranslations({ locale: (await params).locale, namespace: 'privacyPage' });
-  return { title: t('metaTitle') };
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'privacyPage' });
+  return { title: t('metaTitle'), alternates: pageAlternates(locale, '/privacy') };
 }
 
 /** Privasi: ringkasan docs/privacy.md dalam bahasa sehari-hari. Statis; tombol ekspor/hapus ada di /settings. */

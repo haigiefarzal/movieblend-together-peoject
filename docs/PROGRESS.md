@@ -493,6 +493,16 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - **Live Sab 5 Des** (owner OK): backup `pre-film-saya-2026-12-05.dump` (di luar repo) → dry-run (cuma `20261217000000`) →
     migration produksi (dicek: fungsi cuma bisa dipanggil service role) → merge PR #13 (`main` = `cf09787`) → deploy Vercel prod →
     `pnpm smoke` 23/23. "Juga nonton" + "Nonton film yang sama" masih kosong sampai ada user lain yang terverifikasi + Rak Film "Semua orang".
+- [x] **A · Min 6 Des — SEO dasar** (branch `a/seo`, permintaan owner: "biar muncul di Google"; halaman B ditandai di PR). Domain nggak
+  wajib: `*.vercel.app` produksi boleh diindex (nggak ada `noindex`). `app/robots.ts` (blokir `/api/` + `/auth/`, kartu share
+  `/api/share/` tetap boleh; halaman privat sengaja nggak diblokir biar `noindex`-nya kebaca), `app/sitemap.ts` (cuma `INDEXABLE_PATHS`
+  di `lib/seo/site.ts`: `/`, `/about`, `/privacy` × en/id + hreflang). Halaman depan: judul `meta.homeTitle` ("Letterboxd blend"),
+  canonical + hreflang (`pageAlternates`, juga di About/Privasi), JSON-LD `WebSite` (nama situs "MovieBlend"). Tag verifikasi dari env
+  `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` (bukan rahasia, kosong = nggak ada tag). Profil, kartu blend, undangan tetap
+  `noindex`. Tes `tests/unit/seo.test.ts` (6, termasuk: tiap halaman wajib `noindex` atau terdaftar di sitemap).
+  **Owner, setelah deploy:** Google Search Console → "URL prefix" `https://movieblend.vercel.app` → metode HTML tag → isi `content`
+  ke env Vercel Production `GOOGLE_SITE_VERIFICATION` → deploy ulang → Verify → Sitemaps: `sitemap.xml` → URL Inspection
+  `/en` + `/id` → Request indexing. Opsional Bing Webmaster Tools (bisa import dari Search Console).
 
 ## Keputusan
 

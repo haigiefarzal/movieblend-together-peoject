@@ -249,7 +249,8 @@
   "meta": {
     "title": "MovieBlend",
     "description": "Blend two Letterboxd profiles into one match score, a little moment between your characters, and films to watch together.",
-    "ogAlt": "MovieBlend logo"
+    "ogAlt": "MovieBlend logo",
+    "homeTitle": "MovieBlend: Letterboxd blend & taste match with a friend"
   },
   "home": {
     "tagline": "Two Letterboxd diaries. One movie night.",
