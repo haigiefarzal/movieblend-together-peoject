@@ -4,7 +4,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 
 ## Status sekarang
 
-- Tanggal: Jum 4 Des 2026. Launch v1: Sen 14 Des 2026. Lobi beta: 15–21 Des 2026.
+- Tanggal: Sab 5 Des 2026. Launch v1: target **Sel 8 / Rab 9 Des** (cadangan Sen 14 Des). Lobi beta: 15–21 Des 2026.
+- **Urutan merge sekarang: #10 → #1 → #2 → #3 → #4 → #5 → #6 → #7 → #9 → #8.** PR #10 (`b/review-a-fix`, base `a/hari-15-21`) =
+  perbaikan hasil review B atas PR #1–#5, jadi masuk ke #5 duluan.
 - Orang A: hari 1–3 di `a/hari-1-3` (PR #1), hari 4–11 di `a/hari-4-11` (PR #3), **hari 12–14 selesai** di `a/hari-12-14`
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
@@ -23,6 +25,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   **Kostum film + trial 14 hari + koin ✅ (5 Des)** di `b/kostum-film` (dari `b/hari-15-21`): 41 item dari 21 film, tab Film di
   Ruang Ganti, koin + paket koin (nonaktif sampai billing nyala). Plus **kontak developer** di kepala halaman publik (permintaan owner).
   Spesifikasi: `docs/film-costumes.md`. PR kostum film dibuka (base `b/hari-15-21`).
+  **Review PR A #1–#5 ✅ (5 Des)**: temuan #23–#38 di docs/security.md, perbaikan server + Lobi di PR #10. **Perbaikan launch sisi B ✅**
+  di `b/kostum-film`: halaman "Lanjut masuk" (link email tahan pemindai), petunjuk Google di browser dalam aplikasi, foto profil
+  dikecilin di browser, baris akun "Bukan kamu?", cek origin form (#39–#40). Daftar tes HP: `docs/tes-manual.md`.
   **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
@@ -415,6 +420,36 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
       gagal = `trialItemsReleased: null` + baris `ops_events`, hapus retensi chat/laporan tetap jalan.
     - Tes baru: 5 DB (refund sebagian kumulatif, refund sebagian nyabut kostum, sebelum paid + item tetap, kunci order, cron) + 9 unit
       (event `partially_refunded`, sheet 3 keadaan en/id, checkout cuma satu cek umur, kunci + grant di migration, cron).
+- [x] **B tiruan (haigie) · Review PR A #1–#5 + perbaikan** (`b/review-a-fix` → PR #10, base `a/hari-15-21`, 5 Des). Tiga review
+  paralel (audit keamanan, PR #5 Lobi + umur, alur launch di Vercel/Supabase asli). Nggak ada yang ngeblok launch. Tabel lengkap:
+  docs/security.md › Review B tiruan (#23–#38). Yang dibenerin:
+  - **Import / TMDB:** pengayaan cuma buat film yang beneran disimpan, judul `adult` dilewati, tahun di luar 1870..2100 = `null`;
+    `enrichMissing` simpan per 50 baris, concurrency 8, tenggat (sisa = `skipped`); "Setuju" nunggu pengayaan maks 15 detik lalu hitung
+    dari yang ada (dulu bisa 504 di Vercel). `saveWatches` cek ID per 300; ekspor tanpa indent (batas respons 4,5 MB).
+  - **Profil publik API:** query apa pun / beda huruf besar-kecil = 404 (cache CDN nggak bisa dibobol `?r=acak`).
+  - **Lobi:** blokir → buka blokir balikin tolakan chat (`status_before_block`); pesan dicek panjang lagi setelah filter (NFKC);
+    minta chat dua arah barengan dikunci per pasangan; hitung online lewat `lobby_room_online()` (dulu kepotong 1000 baris).
+    Migration `20261215000003_lobby_review_fix.sql`.
+  - **PFP:** batas 4 MiB (body Vercel 4,5 MB). RSS non-200 dicatat (`import.rss.status`).
+  - **docs/launch.md:** `localhost` dihapus dari Redirect URLs, kapasitas login (Auth Rate Limits), cek RSS dari Vercel, cek broadcast
+    Realtime sebelum Lobi, SQL reset tahun lahir (dicoba di transaksi yang di-rollback).
+  - **Simulasi migration produksi:** DB cuma `init` + data mirip produksi, lalu semua migration jalan bersih, satu transaksi per file.
+  - Tes baru: enrich (skipped, adult, batch, tenggat, tahun), `compute.server`, `chat.server`, struktur route, 4 tes DB Lobi (mutasi dicek).
+- [x] **B tiruan (haigie) · Perbaikan launch sisi B** (`b/kostum-film`, 5 Des, dari review alur launch):
+  - **Baris akun** (`AccountLine`): "Masuk sebagai <email>" + "Bukan kamu?" (form POST `/auth/signout` bawa `next`) di `/start` dan
+    halaman undangan (yang udah login). Pagar login CSRF.
+  - **Link email tahan pemindai:** GET `/auth/confirm?token_hash=…` nggak langsung masukin, tapi 303 ke `/<locale>/login/continue`
+    (noindex, referrer `same-origin`, satu tombol) yang POST balik. Outlook Safe Links / gateway kantor nggak makan token lagi.
+    Balikan Google (`code`) tetap langsung.
+  - **Cek origin buat form** (`isSameOriginForm`, lib/security/origin.ts): POST `/auth/confirm` + `/auth/signout` cuma dari situs sendiri.
+    Ketemu pas dites di Chromium: halaman undangan (header `no-referrer`) bikin form POST ngirim `Origin: null`, jadi cek biasa nolak
+    "Bukan kamu?". `null` sekarang lolos cuma kalau `Sec-Fetch-Site: same-origin`. Dicek: browser asli (303) + curl 5 kombinasi header.
+  - **Browser dalam aplikasi** (Instagram, TikTok, Facebook, LINE, WebView Android/iOS): tombol Google diganti petunjuk buka di Chrome /
+    Safari + tombol salin link (Google nolak OAuth di sana). Deteksi `isInAppBrowser(ua)` client-only (server = tombol biasa).
+  - **Foto profil dikecilin di browser:** > 1,5 MB → maks sisi 1024 px, JPEG 0,9, latar arang (`shrink.ts`), "Lagi nyiapin fotonya…".
+    Dicek: foto 10,5 MB 4000 × 3000 → draf 1024 × 768 dalam ±0,3 detik. Teks bantuan nggak nyebut MB lagi.
+  - `docs/tes-manual.md` (baru): daftar tes HP 2 akun (email + Google, ZIP, undangan, reveal, hasil, Ruang Ganti, Lobi) + format lapor bug.
+  - Tes: `launch-review-b` (13) + `origin` (1) + `contact-developers` (baris akun).
 - [x] **B tiruan (haigie) · Kontak developer** (`b/kostum-film`, 5 Des, permintaan owner): tombol logo GitHub + TikTok satu warna di kiri
   Sign in (landing + `PublicHeader`: undangan, About, Privasi, profil publik) → panel Developer 1 / Developer 2, tiap orang GitHub + TikTok
   (`components/nav/developers.ts`). TikTok = link https ke profil (universal link / app link → langsung buka aplikasi TikTok kalau ada).
@@ -752,6 +787,15 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   `lib/ops/track.server.ts` (`item_bought_coins`). File bareng: CLAUDE.md (pengecualian Koleksi Film), `docs/naming.md`,
   `docs/characters.md`, `docs/launch.md` (runbook paket koin), `docs/film-costumes.md`.
 
+- **Review PR #1–#5 (PR #10, base `a/hari-15-21`, merge duluan), file wilayah A yang diubah, tolong cek:** `app/api/import/watches`,
+  `lib/tmdb/{client,enrich,details.server}.ts`, `lib/blend/compute.server.ts`, `lib/profile/public.server.ts` + `app/api/u/[username]`,
+  `lib/import/{save,rss}.server.ts`, `app/api/me/export`, `lib/profile/pfp.ts`, `lib/lobby/server/{schemas,chat.server,lobby.server}.ts`,
+  `lib/supabase/database.types.ts`, migration `20261215000003_lobby_review_fix.sql`. File bareng: `docs/launch.md`, `docs/security.md`.
+- **Perbaikan launch sisi B (`b/kostum-film`), file wilayah A yang diubah, tolong cek:**
+  - `app/auth/confirm/route.ts`: GET `token_hash` → 303 ke halaman "Lanjut masuk" (B); POST baru (cek origin form → `verifyOtp`).
+    `code` (Google) nggak berubah. **Template email nggak perlu diubah** (link tetap ke `/auth/confirm`).
+  - `app/auth/signout/route.ts`: baca `next` (dari baris akun) + cek origin form.
+  - `lib/security/origin.ts`: `isSameOriginForm` baru (cuma dipakai dua route form di atas; `isSameOrigin` buat API nggak berubah).
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
 - **Usul** (belum diubah): `lib/types.ts` → `Item.mesh3d` jadi `rig2d?: { socket: Socket; value: string }` (value = nilai enum di .riv). Kepake pas A5 (katalog item).
@@ -762,6 +806,9 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 ## TODO berikutnya
 
 - Owner: ganti App Password Gmail ±11 Des (lihat Open items).
+- Owner (urut): merge PR sesuai urutan di Status sekarang (setelah review A + Fadli) → izinin A jalanin H-2 → hapus `localhost` dari
+  Redirect URLs Supabase + cek Auth Rate Limits (docs/launch.md) → **tes HP 2 akun pakai `docs/tes-manual.md`** (Sen 7) → lapor bug
+  pakai format di bawah file itu → B tiruan + A benerin.
 - Orang A: H-3 beres (4 Des), **A7 kode selesai** (PR #5 nunggu review B). Lanjut staging Supabase asli (`movieblend-staging`, owner bikin
   di dashboard → `pnpm flow` + `pnpm attack` + `pnpm load` ke sana, termasuk cek Realtime Lobi), lalu **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
   lalu CAPTCHA Supabase; setelah B review & izin owner), H-1 `pnpm smoke` + tes login email/Google, hari H pantau.
@@ -791,5 +838,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
     `useLobbyRoom`; channel dobel di `http.ts`; `useMediaQuery` pakai `64rem`; timer buka mute pas `mutedUntil`; toast: timer ulang pas
     key sama + pause pas hover/fokus; kalimat umur netral (`doneMinor`, `settings.ageBody`, pisah `privacyMinor`); lapor chat bisa pilih
     pesan; catat batasan spoof broadcast. Lalu PROGRESS + PR B-3 (base `b/hari-8-13`).
-  - [ ] Permintaan A (doc 4 Des): email yang login di layar import `/start`; rapihin kalimat `error.*`; review PR #1/#3/#4/#5 +
-    approve `Rec.genreIds` + review kartu "Marquee".
+  - [x] Permintaan A (doc 4 Des): email yang login di layar import `/start` (baris akun); rapihin kalimat `error.*`; review PR
+    #1/#3/#4/#5 (PR #10) + approve `Rec.genreIds` + review kartu "Marquee".
+  - [x] Perbaikan launch sisi B (5 Des): "Lanjut masuk", Google di browser dalam aplikasi, foto dikecilin, cek origin form.
+  - [ ] Setelah deploy H-2: benerin bug dari tes HP (`docs/tes-manual.md`). Cek broadcast Realtime Lobi (#36) bareng A sebelum Lobi dibuka.

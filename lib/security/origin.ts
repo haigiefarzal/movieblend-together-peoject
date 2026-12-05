@@ -10,6 +10,18 @@ export function isSameOrigin(request: Request, allowed: readonly string[]): bool
   return !site || site === 'same-origin' || site === 'none';
 }
 
+/**
+ * Versi buat form HTML biasa (POST navigasi, bukan fetch). Halaman yang pasang `Referrer-Policy: no-referrer`
+ * (halaman undangan) bikin browser ngirim `Origin: null` buat form POST-nya, walau ke situs sendiri (spec Fetch:
+ * mode bukan cors → Origin ikut kebijakan referrer). Di kasus itu yang dipercaya `Sec-Fetch-Site: same-origin`:
+ * header itu nggak bisa dipalsuin script dan nggak kena kebijakan referrer. `null` dari situs lain / iframe sandbox /
+ * data: URL tetap ditolak (Sec-Fetch-Site-nya `cross-site`), begitu juga `null` tanpa Sec-Fetch-Site (browser lama).
+ */
+export function isSameOriginForm(request: Request, allowed: readonly string[]): boolean {
+  if (request.headers.get('origin') === 'null') return request.headers.get('sec-fetch-site') === 'same-origin';
+  return isSameOrigin(request, allowed);
+}
+
 /** Origin yang sah: URL situs resmi + origin request itu sendiri (preview Vercel punya domain sendiri). */
 export function allowedOrigins(request: Request, siteUrl: string): string[] {
   const out = new Set<string>();

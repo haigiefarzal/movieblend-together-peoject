@@ -304,7 +304,16 @@
     "limited": "Kebanyakan percobaan. Coba lagi {minutes} menit lagi.",
     "paused": "Pendaftaran baru lagi ditutup sebentar. Kalau udah punya akun, cek email kamu buat link masuknya.",
     "linkError": "Link masuknya udah kedaluwarsa atau udah dipakai. Kirim yang baru.",
-    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email."
+    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email.",
+    "inAppGoogle": "Masuk pakai Google nggak bisa di browser dalam aplikasi kayak Instagram atau TikTok. Buka halaman ini di Chrome atau Safari, atau pakai email di bawah.",
+    "copyPageLink": "Salin link halaman ini",
+    "pageLinkCopied": "Disalin. Tempel di Chrome atau Safari.",
+    "continue": {
+      "title": "Selesai masuk",
+      "body": "Pencet tombol di bawah buat masuk ke MovieBlend di perangkat ini.",
+      "button": "Masuk",
+      "why": "Satu pencetan ini biar link masuk kamu nggak kepakai duluan sama pemindai link email."
+    }
   },
   "common": {
     "close": "Tutup",
@@ -1175,8 +1184,9 @@
       },
       "fromCharacterHelp": "Headshot pixel dari tampilan kamu sekarang.",
       "upload": "Upload foto",
-      "uploadHelp": "JPG, PNG, atau WebP, maksimal 4 MB.",
-      "tooLarge": "Fotonya lebih dari 4 MB. Coba yang lebih kecil.",
+      "uploadHelp": "JPG, PNG, atau WebP. Foto besar otomatis dikecilin sebelum diupload.",
+      "tooLarge": "Fotonya kegedean buat diupload, walau udah dikecilin. Coba foto lain.",
+      "preparing": "Lagi nyiapin fotonya…",
       "draftTitle": "Pakai gambar ini?",
       "draftUpload": "Kami crop jadi persegi di bagian yang paling menarik.",
       "draftHeadshot": "Dibikin dari karakter kamu yang sekarang.",

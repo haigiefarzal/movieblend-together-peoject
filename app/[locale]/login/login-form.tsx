@@ -1,10 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useActionState, useState } from 'react';
+import { useActionState, useState, useSyncExternalStore } from 'react';
 import { TurnstileField } from '@/components/security/TurnstileField';
 import { Button } from '@/components/ui/Button';
+import { CopyButton } from '@/components/ui/CopyButton';
 import { sendMagicLink, signInWithGoogle, type MagicLinkState } from './actions';
+import { isInAppBrowser } from './in-app';
+
+const noSubscribe = () => () => {};
+/** Dibaca setelah hydrate (server selalu `false`), biar HTML server = HTML client. */
+const useInAppBrowser = () => useSyncExternalStore(noSubscribe, () => isInAppBrowser(navigator.userAgent), () => false);
 
 export type LoginNotice = 'link' | 'limited' | 'oauth';
 
@@ -26,6 +32,7 @@ export function LoginForm({
   const t = useTranslations('auth');
   const [state, action, pending] = useActionState<MagicLinkState, FormData>(sendMagicLink, { status: 'idle' });
   const [token, setToken] = useState<string | null>(null);
+  const inApp = useInAppBrowser();
 
   if (state.status === 'sent' || state.status === 'paused') {
     return (
@@ -56,14 +63,22 @@ export function LoginForm({
     <div className="flex flex-col gap-5">
       {google && (
         <>
-          <form action={signInWithGoogle}>
-            <input type="hidden" name="locale" value={locale} />
-            <input type="hidden" name="next" value={next} />
-            <Button type="submit" variant="secondary" className="h-12 w-full">
-              <GoogleMark />
-              {t('google')}
-            </Button>
-          </form>
+          {inApp ? (
+            // Google nolak OAuth di browser dalam aplikasi (`disallowed_useragent`): kasih jalan keluar, bukan tombol yang pasti gagal.
+            <div className="flex flex-col gap-3 rounded-card border border-line bg-surface px-4 py-4">
+              <p className="text-sm text-muted text-pretty">{t('inAppGoogle')}</p>
+              <CopyButton value={window.location.href} label={t('copyPageLink')} doneLabel={t('pageLinkCopied')} className="h-11 w-full" />
+            </div>
+          ) : (
+            <form action={signInWithGoogle}>
+              <input type="hidden" name="locale" value={locale} />
+              <input type="hidden" name="next" value={next} />
+              <Button type="submit" variant="secondary" className="h-12 w-full">
+                <GoogleMark />
+                {t('google')}
+              </Button>
+            </form>
+          )}
           <div className="flex items-center gap-3 text-xs text-subtle" aria-hidden>
             <span className="h-px flex-1 bg-line" />
             {t('or')}

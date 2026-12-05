@@ -264,13 +264,28 @@ export function suggestedPack(packs: readonly CoinPack[], missing: number): Coin
 /** Warna kulit preset (original, rentang terang → gelap). Default sama dengan DEFAULT_LOADOUT.skinTone. */
 export const SKIN_TONES = ['#F3D2B6', '#E8BC97', '#D9A27A', '#C68863', '#A86B47', '#8A5233', '#6B3E26', '#4B2B1B'] as const;
 
-/** Batas upload PFP di client (cermin `PFP_MAX_BYTES` di lib/profile/pfp.ts; server tetap ngecek). */
-export const PFP_UPLOAD = { maxBytes: 4 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp'] } as const;
+/**
+ * Upload PFP di client. `maxBytes` = cermin `PFP_MAX_BYTES` (lib/profile/pfp.ts, 4 MiB: body fungsi Vercel maks 4,5 MB);
+ * server tetap ngecek. Foto di atas `shrinkAbove` dikecilin dulu di browser ke sisi terpanjang `maxSide` px (JPEG),
+ * jadi foto HP 5–12 MB tetap bisa dipakai. Server tetap crop 512 px + buang EXIF.
+ */
+export const PFP_UPLOAD = {
+  maxBytes: 4 * 1024 * 1024,
+  shrinkAbove: 1.5 * 1024 * 1024,
+  maxSide: 1024,
+  types: ['image/jpeg', 'image/png', 'image/webp'],
+} as const;
 
 export function pfpFileProblem(file: { size: number; type: string }): 'too_large' | 'not_image' | null {
   if (!(PFP_UPLOAD.types as readonly string[]).includes(file.type)) return 'not_image';
   if (file.size > PFP_UPLOAD.maxBytes) return 'too_large';
   return null;
+}
+
+/** Ukuran gambar setelah dikecilin biar sisi terpanjang <= `maxSide` (nggak pernah dibesarin, minimal 1 px). */
+export function fitWithin(width: number, height: number, maxSide: number): { width: number; height: number } {
+  const scale = Math.min(1, maxSide / Math.max(width, height, 1));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
 
 /**

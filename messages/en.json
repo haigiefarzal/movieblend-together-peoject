@@ -304,7 +304,16 @@
     "limited": "Too many tries. Try again in {minutes} min.",
     "paused": "New sign-ups are paused for a moment. If you already have an account, check your email for the link.",
     "linkError": "That sign-in link expired or was already used. Send a new one.",
-    "oauthError": "Google sign-in didn't go through. Try again, or use your email."
+    "oauthError": "Google sign-in didn't go through. Try again, or use your email.",
+    "inAppGoogle": "Google sign-in doesn't work inside app browsers like Instagram or TikTok. Open this page in Chrome or Safari, or use your email below.",
+    "copyPageLink": "Copy this page link",
+    "pageLinkCopied": "Copied. Paste it in Chrome or Safari.",
+    "continue": {
+      "title": "Finish signing in",
+      "body": "Tap the button to sign in to MovieBlend on this device.",
+      "button": "Sign in",
+      "why": "This extra tap stops email link scanners from using up your sign-in link."
+    }
   },
   "common": {
     "close": "Close",
@@ -1175,8 +1184,9 @@
       },
       "fromCharacterHelp": "A pixel headshot of how you look right now.",
       "upload": "Upload a photo",
-      "uploadHelp": "JPG, PNG or WebP, up to 4 MB.",
-      "tooLarge": "That photo is over 4 MB. Try a smaller one.",
+      "uploadHelp": "JPG, PNG or WebP. Big photos are made smaller before upload.",
+      "tooLarge": "That photo is too big to upload, even after shrinking. Try another one.",
+      "preparing": "Preparing your photo…",
       "draftTitle": "Use this picture?",
       "draftUpload": "We'll crop it to a square around the most interesting part.",
       "draftHeadshot": "Made from your character as it looks right now.",
