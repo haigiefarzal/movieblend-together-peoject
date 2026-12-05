@@ -69,5 +69,23 @@
     "openInLetterboxd": "Open in Letterboxd",
     "forPerson": "{name}: {percent}% match",
     "streamingSource": "Streaming data: JustWatch"
+  },
+  "meta": {
+    "title": "MovieBlend",
+    "description": "Blend two Letterboxd profiles into one match score, a 3D moment, and films to watch together."
+  },
+  "home": {
+    "tagline": "Spotify Blend for movies. Coming soon.",
+    "signIn": "Sign in"
+  },
+  "auth": {
+    "title": "Sign in to MovieBlend",
+    "emailLabel": "Email",
+    "sendLink": "Send magic link",
+    "sending": "Sending…",
+    "checkEmail": "Check your email. We sent you a sign-in link.",
+    "invalidEmail": "Enter a valid email address.",
+    "error": "Something went wrong. Try again in a minute.",
+    "signOut": "Sign out"
   }
 }

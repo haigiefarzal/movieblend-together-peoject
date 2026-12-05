@@ -69,5 +69,23 @@
     "openInLetterboxd": "Buka di Letterboxd",
     "forPerson": "{name}: cocok {percent}%",
     "streamingSource": "Data streaming: JustWatch"
+  },
+  "meta": {
+    "title": "MovieBlend",
+    "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen 3D, dan film buat ditonton bareng."
+  },
+  "home": {
+    "tagline": "Spotify Blend versi film. Segera hadir.",
+    "signIn": "Masuk"
+  },
+  "auth": {
+    "title": "Masuk ke MovieBlend",
+    "emailLabel": "Email",
+    "sendLink": "Kirim magic link",
+    "sending": "Mengirim…",
+    "checkEmail": "Cek email kamu. Link buat masuk udah dikirim.",
+    "invalidEmail": "Masukin alamat email yang valid.",
+    "error": "Ada yang salah. Coba lagi sebentar lagi.",
+    "signOut": "Keluar"
   }
 }

@@ -1,0 +1,9 @@
+# Jangan ikut ke-upload ke Vercel
+.env
+.env.*
+!.env.example
+node_modules
+.next
+coverage
+*.zip
+.claude/settings.local.json

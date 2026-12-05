@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+/*
+ * Placeholder sampai design system "Midnight Premiere" (prompt B1, punya Orang B).
+ * Warna diambil dari docs/brand.md: arang = latar logo, gading = teks utama.
+ */
+@theme {
+  --color-charcoal: #212830;
+  --color-ivory: #f0efed;
+  --color-wordmark: #b7bbc2;
+}
+
+html,
+body {
+  background-color: var(--color-charcoal);
+  color: var(--color-ivory);
+}
