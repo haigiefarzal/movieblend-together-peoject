@@ -209,7 +209,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - [x] **A · Sab 5 Des — perbaikan dari tes HP owner** (PR #12, `a/tes-hp-fix`; file B ditandai di PR):
   - Bikin undangan selalu 403 "Verifikasi anti-bot gagal" di produksi, tanpa jejak di log. `verifyTurnstile` sekarang balikin
     `reason` (kode Cloudflare / action / hostname / nggak kejangkau / token kosong), `route()` nyatet lewat `logWarn` (cuma di log
-    server). Penyebab pasti dibaca dari log setelah deploy; dugaan: `TURNSTILE_SECRET_KEY` di Vercel nggak cocok dengan widget.
+    server). **Penyebab (dari `ops_events`): `siteverify:invalid-input-secret`** = `TURNSTILE_SECRET_KEY` di Vercel bukan secret
+    yang valid. Owner tempel ulang Secret key widget (format dicek tanpa baca nilai) → deploy ulang → bikin undangan 201 (14:15 UTC).
+    PR #12 di-merge (`main` = `ce78fee`), live, smoke 23/23.
   - `/start` langkah 3: riwayat ZIP yang udah kesimpan tampil ("N film tersimpan di akun kamu" + tanggal), langsung Beres, tombol
     upload export yang lebih baru (`ownProfile.zip`). File ZIP tetap nggak pernah ke server.
   - Latar adegan bioskop gerak (`SceneBackdrop`, theater.webp landing) di login, beranda, profil publik.
