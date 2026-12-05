@@ -17,7 +17,7 @@ const CHAT = ['requests', 'mutuals', 'nobody'] as const;
  * Setelan privasi (objek penuh tiap simpan). Selama umur belum dikonfirmasi 18+, kontrolnya dikunci dan nilainya
  * ditampilkan apa adanya (database juga maksa lewat trigger), plus penjelasan kenapa.
  */
-export function PrivacyForm({ initial, isAdult }: { initial: Privacy; isAdult: boolean }) {
+export function PrivacyForm({ initial, isAdult, ageConfirmed }: { initial: Privacy; isAdult: boolean; ageConfirmed: boolean }) {
   const t = useTranslations();
   const router = useRouter();
   const id = useId();
@@ -42,7 +42,7 @@ export function PrivacyForm({ initial, isAdult }: { initial: Privacy; isAdult: b
       {locked && (
         <p className="flex gap-2.5 rounded-control border border-line bg-surface-2 p-4 text-sm leading-relaxed text-muted">
           <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-[1px] bg-accent-b" />
-          {t('settings.privacyMinor')}
+          {ageConfirmed ? t('settings.privacyMinor') : t('settings.privacyAgeUnset')}
         </p>
       )}
       <fieldset disabled={locked} className="flex flex-col gap-6 disabled:opacity-60">

@@ -49,7 +49,177 @@
     "filmShelf": "Rak Film",
     "estimatedMatch": "Perkiraan cocok ~{percent}%",
     "block": "Blokir",
-    "report": "Laporkan"
+    "report": "Laporkan",
+    "metaTitle": "Lobi",
+    "lede": "Jalan-jalan pakai karaktermu, sapa orang, dan cari teman buat nge-Blend.",
+    "rooms": {
+      "main": "Lobi Utama",
+      "trailer": "Ruang Trailer",
+      "horror": "Lounge Horor",
+      "animation": "Lounge Animasi"
+    },
+    "roomBlurb": {
+      "main": "Konter popcorn, loket tiket, dan antrean yang nggak ada yang ngaku ikut ngantre.",
+      "trailer": "Deretan kursi menghadap layar yang nggak pernah berhenti muter.",
+      "horror": "Cahaya lilin, sofa beludru, dan lukisan yang kayaknya ngelihatin.",
+      "animation": "Kuda-kuda lukis, toples cat, dan bantal duduk warna-warni."
+    },
+    "roomOnline": "{online, plural, =0 {Belum ada orang} other {# orang di sini}}",
+    "pickRoom": "Pilih ruang",
+    "pickRoomLede": "Tiap ruang muat {capacity} orang. Kalau penuh, kami buka salinan ruang yang sama.",
+    "enterRoom": "Masuk {room}",
+    "switchRoom": "Ganti ruang",
+    "leave": "Keluar dari Lobi",
+    "status": {
+      "joining": "Lagi nyariin tempat…",
+      "connecting": "Menyambungkan…",
+      "connected": "Tersambung",
+      "reconnecting": "Menyambungkan ulang…"
+    },
+    "stageLabel": "Peta {room}",
+    "stageHelp": "Ketuk lantai buat jalan, ketuk orang buat buka kartunya. Pakai keyboard: tombol panah jalan satu langkah. Semua orang di ruang ini juga ada di daftar Orang.",
+    "entered": "Kamu ada di {room}.",
+    "emotes": {
+      "label": "Emote",
+      "wave": "Lambai",
+      "highFive": "Tos",
+      "popcorn": "Bagi popcorn",
+      "sit": "Duduk",
+      "sent": "{emote} terkirim."
+    },
+    "people": {
+      "title": "Orang di sini",
+      "count": "{count} orang",
+      "you": "Kamu",
+      "someone": "{hair} · {outfit}",
+      "openCard": "Buka kartu",
+      "alone": "Baru kamu doang di sini. Sambil nunggu, ajak teman nge-Blend."
+    },
+    "dock": {
+      "people": "Orang",
+      "chats": "Obrolan",
+      "unread": "{count} baru"
+    },
+    "inviteFriend": "Ajak teman nge-Blend",
+    "inviteFriendLede": "Blend itu acara utamanya. Kirim link undangan ke teman dan lihat seberapa cocok selera kalian.",
+    "age": {
+      "title": "Satu pertanyaan dulu sebelum masuk",
+      "lede": "Kamu lahir tahun berapa? Kami cuma nyimpen tahunnya, dan cuma bisa diisi sekali.",
+      "label": "Tahun lahir",
+      "help": "Cuma dipakai buat nyesuaiin pengaturan dengan umurmu.",
+      "submit": "Konfirmasi tahun lahir",
+      "confirm": "Simpan {year} sebagai tahun lahirmu? Nanti nggak bisa diubah.",
+      "confirmYes": "Ya, {year}",
+      "confirmNo": "Ubah tahun",
+      "invalid": "Isi tahun antara 1900 sampai {year}.",
+      "done": "Makasih. Tahun lahirmu udah disimpan.",
+      "doneMinor": "Tersimpan. Di sini kamu bisa lambai dan ngajak orang nge-Blend. Obrolan dan Rak Film publik kebuka pas umurmu 18."
+    },
+    "closed": {
+      "title": "Lobi nggak tersedia buat akunmu",
+      "body": "Kamu tetap bisa nge-Blend sama teman: kirim link undangan dan lihat seberapa cocok selera kalian."
+    },
+    "verify": {
+      "title": "Verifikasi Letterboxd dulu",
+      "body": "Kartumu di Lobi nampilin selera dan Rak Film, jadi kami perlu tahu akun Letterboxd mana yang punyamu.",
+      "cta": "Verifikasi Letterboxd"
+    },
+    "muted": "Kamu dibisukan sampai {time}. Emote, undangan, dan obrolan dijeda sampai saat itu.",
+    "card": {
+      "you": "Ini kamu",
+      "persona": "Selera",
+      "matchNote": "Tebakan dari pilihan yang publik. Nge-Blend buat dapet skor aslinya.",
+      "following": "Diikuti",
+      "unfollow": "Berhenti ikuti",
+      "chatPending": "Ajakan ngobrol terkirim",
+      "chatAccept": "Terima ajakan ngobrol",
+      "chatOpen": "Buka obrolan",
+      "chatDeclined": "Belum bisa ngobrol",
+      "shelfPrivate": "Rak Film privat",
+      "minorNote": "Ikuti dan ngobrol kebuka di umur 18.",
+      "safety": "Keamanan",
+      "changeLook": "Ganti tampilan",
+      "yourProfile": "Profil publikmu",
+      "privateTitle": "Kartu privat",
+      "privateBody": "Orang ini nyimpen kartunya privat. Kamu tetap bisa lambai dari tempatmu.",
+      "loadFailed": "Kartu ini gagal dimuat."
+    },
+    "invite": {
+      "title": "Ajak @{username} nge-Blend",
+      "lede": "Undangannya nyampe langsung di Lobi. Skor kalian baru dihitung setelah dia setuju.",
+      "send": "Kirim undangan",
+      "sent": "Undangan terkirim ke @{username}.",
+      "sentOffline": "Undangan udah jadi, tapi @{username} belum dapet notifikasinya. Kirim link-nya sendiri ya.",
+      "link": "Link undangan"
+    },
+    "blockFlow": {
+      "confirm": "Blokir @{username}? Kalian nggak bakal satu ruang lagi, dan obrolan kalian ditutup.",
+      "confirmAnon": "Blokir orang ini? Kalian nggak bakal satu ruang lagi.",
+      "yes": "Blokir",
+      "done": "Diblokir. Kamu dipindah ke salinan baru ruang ini."
+    },
+    "reportFlow": {
+      "title": "Laporkan @{username}",
+      "titleAnon": "Laporkan orang ini",
+      "lede": "Laporan masuk ke tim MovieBlend. Orangnya nggak dikasih tahu siapa yang ngelaporin.",
+      "reasonLabel": "Ada apa?",
+      "reasons": {
+        "spam": "Spam atau penipuan",
+        "harassment": "Pelecehan atau perundungan",
+        "hate": "Ujaran kebencian",
+        "sexual": "Konten seksual",
+        "minor_safety": "Ada anak yang mungkin dalam bahaya",
+        "impersonation": "Ngaku-ngaku jadi orang lain",
+        "other": "Hal lain"
+      },
+      "messageLabel": "Pesan yang mana?",
+      "messageNone": "Nggak ada yang khusus, obrolannya secara umum",
+      "noteLabel": "Ada yang perlu kami tahu? (opsional)",
+      "submit": "Kirim laporan",
+      "done": "Makasih udah ngasih tahu. Kami cek ya.",
+      "offerBlock": "Mau blokir juga?"
+    },
+    "chat": {
+      "title": "Obrolan",
+      "incoming": "Ajakan",
+      "active": "Percakapan",
+      "outgoing": "Nunggu dibalas",
+      "accept": "Terima",
+      "decline": "Tolak",
+      "empty": "Belum ada obrolan. Buka kartu seseorang lalu ajak ngobrol.",
+      "minor": "Obrolan kebuka kalau umurmu 18 atau lebih.",
+      "back": "Semua obrolan",
+      "with": "Ngobrol sama @{username}",
+      "withAnon": "Obrolan",
+      "placeholder": "Tulis pesan",
+      "send": "Kirim",
+      "counter": "{count}/500",
+      "filtered": "Sebagian pesan ini disembunyikan filter kami.",
+      "loadOlder": "Muat pesan sebelumnya",
+      "reportMessage": "Laporkan pesan ini",
+      "you": "Kamu",
+      "them": "@{username}",
+      "themAnon": "Dia",
+      "noMessages": "Sapa duluan. Ngobrolin film, dan tetap baik ya.",
+      "pendingOut": "Dikirim {time}"
+    },
+    "toast": {
+      "invite": "@{username} ngajak kamu nge-Blend.",
+      "inviteAnon": "Ada yang ngajak kamu nge-Blend dari Lobi.",
+      "inviteOpen": "Buka undangan",
+      "chatRequest": "@{username} ngajak ngobrol.",
+      "chatRequestAnon": "Ada yang ngajak ngobrol.",
+      "chatAccepted": "Ajakan ngobrolmu diterima.",
+      "message": "Pesan baru dari @{username}.",
+      "messageAnon": "Pesan baru.",
+      "view": "Lihat",
+      "dismiss": "Tutup"
+    },
+    "home": {
+      "title": "Lobi udah buka",
+      "body": "Jalan-jalan pakai karaktermu, sapa orang, dan cari teman baru buat nge-Blend.",
+      "cta": "Ke Lobi"
+    }
   },
   "share": {
     "share": "Bagikan",
@@ -376,7 +546,21 @@
     "billing_disabled": "Tokonya belum buka.",
     "already_owned": "Kamu udah punya ini.",
     "invalid_signature": "Tanda tangan nggak valid.",
-    "too_many_watches": "Udah mentok batas 20.000 film per akun."
+    "too_many_watches": "Udah mentok batas 20.000 film per akun.",
+    "age_already_set": "Tahun lahir kamu udah diisi. Hubungi kami kalau salah.",
+    "too_young": "Lobi cuma buat umur 13 tahun ke atas. Kamu tetap bisa Blend bareng teman.",
+    "lobby_disabled": "Lobi belum dibuka.",
+    "age_required": "Isi tahun lahir dulu buat masuk Lobi.",
+    "lobby_closed": "Lobi nggak tersedia buat akun kamu. Kamu tetap bisa Blend bareng teman.",
+    "room_not_found": "Ruangan itu lagi nggak buka.",
+    "room_full": "Semua ruangan lagi penuh. Coba lagi sebentar lagi.",
+    "session_expired": "Kamu kelempar dari ruangan. Lagi masuk lagi…",
+    "not_in_lobby": "Kalian harus ada di ruangan yang sama dulu.",
+    "muted": "Kamu lagi di-mute, jadi chat sama emote dijeda dulu.",
+    "adults_only": "Fitur ini cuma buat sesama anggota umur 18 tahun ke atas.",
+    "chat_closed": "Orang ini lagi nggak nerima ajakan ngobrol.",
+    "too_many_requests": "Ajakan ngobrol kamu masih banyak yang nunggu. Kasih waktu buat dibales dulu.",
+    "invalid_target": "Nggak bisa ke diri sendiri."
   },
   "nav": {
     "main": "Utama",
@@ -551,8 +735,13 @@
     "letterboxdConnected": "Tersambung sebagai {username} · {count, plural, other {# film}}",
     "letterboxdNone": "Belum tersambung.",
     "letterboxdManage": "Atur impor",
+    "ageTitle": "Umur",
+    "ageBody": "Kami nanya tahun lahir sekali, buat nyesuaiin pengaturan dengan umurmu. Kami cuma nyimpen tahunnya, dan nggak bisa diubah nanti.",
+    "ageSet": "Tahun lahir {year}. Nggak bisa diubah.",
+    "ageClosed": "Umur kamu udah dikonfirmasi. Lobi nggak tersedia di akunmu, tapi Blend tetap jalan seperti biasa.",
     "privacyTitle": "Privasi",
-    "privacyMinor": "Sampai umur kamu dikonfirmasi 18 tahun ke atas, Rak Film tetap privat, kamu nggak muncul di Lobi, dan chat mati. Konfirmasi umur hadir bareng Lobi.",
+    "privacyMinor": "Di bawah 18: Rak Film tetap privat, kamu nggak tampil di Lobi, dan chat mati.",
+    "privacyAgeUnset": "Konfirmasi tahun lahirmu di atas buat ngubah pengaturan ini. Sampai itu, Rak Film tetap privat, kamu nggak tampil di Lobi, dan chat mati.",
     "showInLobby": "Tampilkan saya di Lobi",
     "showInLobbyHelp": "Orang lain bisa lihat karakter kamu dan ngajak Blend.",
     "shelfLabel": "Siapa yang bisa lihat Rak Film kamu",

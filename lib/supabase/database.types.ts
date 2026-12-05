@@ -22,6 +22,8 @@ export type ProfileRow = {
   locale: string | null;
   time_zone: string | null;
   is_adult: boolean;
+  birth_year: number | null;
+  age_confirmed_at: string | null;
   signature_color: string | null;
   privacy: Json;
   loadout: Json;
@@ -190,13 +192,71 @@ export type EventRow = {
   props: Json;
 };
 
+export type LobbyRoomRow = {
+  id: string;
+  kind: 'main' | 'trailer' | 'genre' | 'duo';
+  genre_id: number | null;
+  capacity: number;
+  sort: number;
+  active: boolean;
+};
+
+export type LobbySessionRow = {
+  user_id: string;
+  room_id: string;
+  instance: number;
+  topic: string;
+  persona: string | null;
+  joined_at: string;
+  expires_at: string;
+};
+
+export type FollowRow = { follower_id: string; followee_id: string; created_at: string };
+export type BlockRow = { blocker_id: string; blocked_id: string; created_at: string };
+
+export type ChatRequestRow = {
+  id: string;
+  from_id: string;
+  to_id: string;
+  status: 'pending' | 'accepted' | 'declined' | 'blocked';
+  created_at: string;
+  responded_at: string | null;
+  last_message_at: string | null;
+};
+
+export type ChatMessageRow = {
+  id: number;
+  request_id: string;
+  sender_id: string;
+  body: string;
+  flagged: boolean;
+  created_at: string;
+};
+
+export type ReportRow = {
+  id: string;
+  reporter_id: string;
+  target_id: string;
+  context: 'lobby' | 'chat' | 'profile';
+  reason: 'spam' | 'harassment' | 'hate' | 'sexual' | 'minor_safety' | 'impersonation' | 'other';
+  message_id: number | null;
+  message_snapshot: string | null;
+  note: string | null;
+  contact: boolean;
+  status: 'open' | 'closed';
+  created_at: string;
+  closed_at: string | null;
+};
+
+export type LobbyMuteRow = { user_id: string; muted_until: string; strikes: number; last_strike_at: string };
+
 export type Database = {
   public: {
     Tables: {
       profiles: Table<
         ProfileRow,
         Partial<ProfileRow> & { id: string },
-        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'verified_at' | 'username' | 'created_at' | 'loadout'>> & { loadout?: Json }
+        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'birth_year' | 'age_confirmed_at' | 'verified' | 'verified_at' | 'username' | 'created_at' | 'loadout'>> & { loadout?: Json }
       >;
       films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
@@ -215,6 +275,15 @@ export type Database = {
       billing_refunded_orders: Table<BillingRefundedOrderRow, never>;
       ops_events: Table<OpsEventRow, Pick<OpsEventRow, 'level' | 'source'> & Partial<Omit<OpsEventRow, 'id'>>>;
       events: Table<EventRow, Pick<EventRow, 'name'> & Partial<Omit<EventRow, 'id'>>>;
+      // Lobi: semua tulis lewat fungsi di bawah (service role). Update cuma heartbeat sesi.
+      lobby_rooms: Table<LobbyRoomRow, never>;
+      lobby_sessions: Table<LobbySessionRow, never, Pick<LobbySessionRow, 'expires_at'>>;
+      follows: Table<FollowRow, never>;
+      blocks: Table<BlockRow, never>;
+      chat_requests: Table<ChatRequestRow, never>;
+      chat_messages: Table<ChatMessageRow, never>;
+      reports: Table<ReportRow, never>;
+      lobby_mutes: Table<LobbyMuteRow, never>;
     };
     Views: Record<never, never>;
     Functions: {
@@ -234,6 +303,23 @@ export type Database = {
       claim_letterboxd_username: { Args: { p_user: string; p_username: string }; Returns: undefined };
       ops_summary: { Args: { p_minutes?: number }; Returns: Json };
       cleanup_expired: { Args: Record<string, never>; Returns: Json };
+      /** { status: 'ok' | 'already_set' | 'too_young', isAdult? } */
+      set_birth_year: { Args: { p_user: string; p_year: number }; Returns: Json };
+      refresh_adults: { Args: Record<string, never>; Returns: number };
+      lobby_join: { Args: { p_user: string; p_room: string; p_persona: string | null; p_ttl_seconds?: number }; Returns: Json };
+      social_follow: { Args: { p_follower: string; p_followee: string }; Returns: Json };
+      social_block: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };
+      social_unblock: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };
+      chat_request_create: { Args: { p_from: string; p_to: string }; Returns: Json };
+      chat_request_respond: { Args: { p_user: string; p_id: string; p_accept: boolean }; Returns: Json };
+      chat_send: { Args: { p_user: string; p_request: string; p_body: string; p_flagged: boolean }; Returns: Json };
+      report_create: {
+        Args: { p_reporter: string; p_target: string; p_context: string; p_reason: string; p_message_id: number | null; p_note: string | null };
+        Returns: Json;
+      };
+      is_blocked_pair: { Args: { p_a: string; p_b: string }; Returns: boolean };
+      is_muted: { Args: { p_user: string }; Returns: boolean };
+      is_mutual: { Args: { p_a: string; p_b: string }; Returns: boolean };
     };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;

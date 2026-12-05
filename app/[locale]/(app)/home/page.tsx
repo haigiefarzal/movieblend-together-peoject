@@ -16,5 +16,5 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   const user = await requireUser(locale, `/${locale}/home`);
   const [me, blends] = await Promise.all([getOwnProfile(user.id), listBlends(user.id)]);
   // Server component format tanggal pakai zona server kalau nggak dikasih; kirim zona pengguna eksplisit.
-  return <DashboardView me={me} blends={blends} timeZone={await viewerTimeZone(me?.timeZone)} />;
+  return <DashboardView me={me} blends={blends} timeZone={await viewerTimeZone(me?.timeZone)} lobby={process.env.LOBBY_ENABLED === 'true'} />;
 }

@@ -14,7 +14,7 @@ export async function ownProfile(userId: string) {
   const [{ data: profile, error }, { count: films, error: filmsError }, { data: claim, error: claimError }] = await Promise.all([
     supabase
       .from('profiles')
-      .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, is_adult, created_at')
+      .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, is_adult, birth_year, age_confirmed_at, created_at')
       .eq('id', userId)
       .maybeSingle(),
     supabase.from('watches').select('tmdb_id', { count: 'exact', head: true }).eq('user_id', userId),
@@ -35,6 +35,9 @@ export async function ownProfile(userId: string) {
     privacy: profile.privacy,
     loadout: sanitizeLoadout(profile.loadout, pfpPrefix()),
     isAdult: profile.is_adult,
+    // A7: tahun lahir udah dijawab (sekali). ageConfirmed && birthYear === null = di bawah 13 (Lobi tertutup).
+    ageConfirmed: profile.age_confirmed_at !== null,
+    birthYear: profile.birth_year,
     films: films ?? 0,
     claim: pendingClaim,
     createdAt: profile.created_at,
@@ -61,7 +64,11 @@ export async function exportData(userId: string) {
     if ((data ?? []).length < 1000) break;
   }
   const [profile, blends, inventory, entitlements] = await Promise.all([
-    supabase.from('profiles').select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, created_at').eq('id', userId).maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, birth_year, age_confirmed_at, created_at')
+      .eq('id', userId)
+      .maybeSingle(),
     supabase.from('blends').select('id, inviter_id, invitee_id, status, relationship, score, confidence, reasons, personas, share, created_at, accepted_at'),
     supabase.from('inventory').select('acquired_at, items(slug)').eq('user_id', userId),
     supabase.from('entitlements').select('sku, status, granted_at'),
@@ -86,6 +93,54 @@ export async function exportData(userId: string) {
     })),
     items: (inventory.data ?? []).map((i) => ({ slug: (i.items as unknown as { slug: string } | null)?.slug ?? null, acquiredAt: i.acquired_at })),
     purchases: entitlements.data ?? [],
+    lobby: await exportLobby(userId),
+  };
+}
+
+/**
+ * Data Lobi milik sendiri (A7): follow, blokiran, obrolan, pesan yang DIKIRIM sendiri (pesan orang lain = data mereka),
+ * laporan yang dibikin sendiri (tanpa salinan pesan orang yang dilaporin), status mute.
+ */
+async function exportLobby(userId: string) {
+  const db = createAdminClient();
+  const [following, followers, blocks, chats, sent, reports, mute] = await Promise.all([
+    db.from('follows').select('followee_id, created_at').eq('follower_id', userId),
+    db.from('follows').select('follower_id, created_at').eq('followee_id', userId),
+    db.from('blocks').select('blocked_id, created_at').eq('blocker_id', userId),
+    db.from('chat_requests').select('id, from_id, to_id, status, created_at, responded_at').or(`from_id.eq.${userId},to_id.eq.${userId}`).neq('status', 'blocked'),
+    db.from('chat_messages').select('request_id, body, flagged, created_at').eq('sender_id', userId).order('created_at').limit(20000),
+    db.from('reports').select('target_id, context, reason, note, status, created_at').eq('reporter_id', userId),
+    db.from('lobby_mutes').select('muted_until, strikes').eq('user_id', userId).maybeSingle(),
+  ]);
+  for (const r of [following, followers, blocks, chats, sent, reports, mute]) if (r.error) throw r.error;
+
+  const ids = new Set<string>([
+    ...(following.data ?? []).map((f) => f.followee_id),
+    ...(followers.data ?? []).map((f) => f.follower_id),
+    ...(blocks.data ?? []).map((b) => b.blocked_id),
+    ...(chats.data ?? []).map((c) => (c.from_id === userId ? c.to_id : c.from_id)),
+    ...(reports.data ?? []).map((r) => r.target_id),
+  ]);
+  const { data: people, error } = ids.size ? await db.from('profiles').select('id, username').in('id', [...ids]) : { data: [], error: null };
+  if (error) throw error;
+  const nameOf = new Map((people ?? []).map((p) => [p.id, p.username]));
+  const name = (id: string) => nameOf.get(id) ?? null;
+  const chatWith = new Map((chats.data ?? []).map((c) => [c.id, name(c.from_id === userId ? c.to_id : c.from_id)]));
+
+  return {
+    following: (following.data ?? []).map((f) => ({ username: name(f.followee_id), since: f.created_at })),
+    followers: (followers.data ?? []).map((f) => ({ username: name(f.follower_id), since: f.created_at })),
+    blocked: (blocks.data ?? []).map((b) => ({ username: name(b.blocked_id), since: b.created_at })),
+    chats: (chats.data ?? []).map((c) => ({
+      with: name(c.from_id === userId ? c.to_id : c.from_id),
+      role: c.from_id === userId ? 'requester' : 'recipient',
+      status: c.status,
+      createdAt: c.created_at,
+      respondedAt: c.responded_at,
+    })),
+    messagesSent: (sent.data ?? []).map((m) => ({ to: chatWith.get(m.request_id) ?? null, body: m.body, filtered: m.flagged, sentAt: m.created_at })),
+    reportsFiled: (reports.data ?? []).map((r) => ({ about: name(r.target_id), context: r.context, reason: r.reason, note: r.note, status: r.status, createdAt: r.created_at })),
+    mute: mute.data ? { mutedUntil: mute.data.muted_until, strikes: mute.data.strikes } : null,
   };
 }
 

@@ -27,6 +27,8 @@ export const meVerified = {
   claim: null,
   privacy: { showInLobby: false, shelf: 'private', chat: 'nobody' },
   isAdult: false,
+  ageConfirmed: false,
+  birthYear: null as number | null,
 };
 
 export const meNew = {

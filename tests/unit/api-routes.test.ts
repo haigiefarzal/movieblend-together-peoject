@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -13,7 +13,8 @@ function routeFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) return routeFiles(path);
-    return /^route\.tsx?$/.test(name) ? [relative(root, path)] : [];
+    // Pemisah path disamain ke `/` biar tes ini juga lolos di Windows.
+    return /^route\.tsx?$/.test(name) ? [relative(root, path).split(sep).join('/')] : [];
   });
 }
 
@@ -48,6 +49,23 @@ describe('route API', () => {
     expect(src('app/api/me/export/route.ts')).toMatch(/sameSiteOnly: true/);
     expect(src('app/api/me/export/route.ts')).toMatch(/limit: 'accountExport'/);
     expect(src('app/api/me/route.ts')).toMatch(/limit: 'accountDelete'/);
+    // Lobi (A7): Turnstile di minta chat, lapor, dan Ajak Blend dari Lobi; kirim pesan punya batas per menit + per hari.
+    expect(src('app/api/lobby/chat/requests/route.ts')).toMatch(/turnstile: 'chat'/);
+    expect(src('app/api/lobby/report/route.ts')).toMatch(/turnstile: 'report'/);
+    expect(src('app/api/lobby/invite/[userId]/route.ts')).toMatch(/turnstile: 'invite'/);
+    expect(src('app/api/lobby/invite/[userId]/route.ts')).toMatch(/pause: 'invites'/);
+    expect(src('app/api/lobby/chat/[id]/messages/route.ts')).toMatch(/limit: \['chatSend', 'chatSendDaily'\]/);
+  });
+
+  it('semua route Lobi di belakang LOBBY_ENABLED (assertLobby di tiap handler)', () => {
+    const lobby = files.filter((f) => f.startsWith('app/api/lobby/'));
+    expect(lobby.length).toBeGreaterThanOrEqual(16);
+    for (const file of lobby) {
+      const src = readFileSync(join(root, file), 'utf8');
+      const handlers = src.match(/export const (GET|POST|PUT|PATCH|DELETE) = route\(/g) ?? [];
+      const guards = src.match(/^\s+assertLobby\(\);/gm) ?? [];
+      expect(guards.length, file).toBe(handlers.length);
+    }
   });
 
   it('nggak ada route yang pakai service role buat baca data user tanpa cek login', () => {

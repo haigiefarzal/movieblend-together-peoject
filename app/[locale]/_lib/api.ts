@@ -10,6 +10,9 @@ export const KNOWN_ERRORS = new Set([
   'inviter_needs_letterboxd', 'too_many_invites', 'not_member', 'needs_verification', 'invalid_username', 'no_claim',
   'claim_expired', 'too_many_attempts', 'code_not_found', 'not_image', 'too_many_pixels', 'not_owned', 'item_not_found',
   'wrong_slot', 'billing_disabled', 'already_owned', 'invalid_signature', 'too_many_watches',
+  // Lobi (A7)
+  'age_already_set', 'too_young', 'lobby_disabled', 'age_required', 'lobby_closed', 'room_not_found', 'room_full',
+  'session_expired', 'not_in_lobby', 'muted', 'adults_only', 'chat_closed', 'too_many_requests', 'invalid_target',
 ]);
 
 export function errorKey(code: string): `error.${string}` {

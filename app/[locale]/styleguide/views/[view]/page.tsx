@@ -33,6 +33,7 @@ import { WardrobeView } from '@/components/identity/WardrobeView';
 import type { WardrobeTab } from '@/components/identity/wardrobe';
 import { DEFAULT_LOADOUT } from '@/lib/profile/public';
 import { PublicBlendView } from '@/components/blend/PublicBlendView';
+import { LobbyFixture } from '@/components/lobby/LobbyFixture';
 
 export const metadata: Metadata = { title: 'Views', robots: { index: false } };
 
@@ -42,6 +43,7 @@ type View = (locale: string) => ReactNode | Promise<ReactNode>;
 const VIEWS: Record<string, View> = {
   home: () => <App><DashboardView me={meVerified} blends={blends} /></App>,
   'home-new': () => <App><DashboardView me={meNew} blends={[]} /></App>,
+  'home-lobby': () => <App><DashboardView me={meVerified} blends={blends} lobby /></App>,
   'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} /></App>,
   'start-code': (l) => (
     <App>
@@ -100,6 +102,11 @@ const VIEWS: Record<string, View> = {
   ),
   'blend-public': () => <PublicBlendView locale="en" score={82} relationship="bestie" names={{ a: 'reelrosa', b: 'popcornpilot' }} cardSrc={null} signedIn={false} />,
   settings: (l) => <App><SettingsView locale={l} me={meVerified} email="popcorn.pilot@example.com" /></App>,
+  'settings-adult': (l) => (
+    <App>
+      <SettingsView locale={l} me={{ ...meVerified, isAdult: true, ageConfirmed: true, birthYear: 1996, privacy: { showInLobby: true, shelf: 'public', chat: 'requests' } }} email="popcorn.pilot@example.com" />
+    </App>
+  ),
   wardrobe: () => <Wardrobe tab="hair" />,
   'wardrobe-outfit': () => <Wardrobe tab="outfit" />,
   'wardrobe-accessory': () => <Wardrobe tab="accessory" />,
@@ -114,6 +121,24 @@ const VIEWS: Record<string, View> = {
   profile: (l) => <Profile locale={l} viewer="anon" />,
   'profile-own': (l) => <Profile locale={l} viewer="owner" />,
   'profile-private': (l) => <Profile locale={l} viewer="member" hidden />,
+  // Lobi (B7): transport tiruan, bot diam kecuali `lobby-live`.
+  'lobby-age': (l) => <App><LobbyFixture scenario="age" locale={l} /></App>,
+  'lobby-closed': (l) => <App><LobbyFixture scenario="closed" locale={l} /></App>,
+  'lobby-verify': (l) => <App><LobbyFixture scenario="verify" locale={l} /></App>,
+  lobby: (l) => <App><LobbyFixture locale={l} /></App>,
+  'lobby-room': (l) => <App><LobbyFixture demo={{ room: 'main' }} locale={l} /></App>,
+  'lobby-live': (l) => <App><LobbyFixture demo={{ room: 'trailer' }} wander inboxDemo locale={l} /></App>,
+  'lobby-horror': (l) => <App><LobbyFixture demo={{ room: 'horror' }} locale={l} /></App>,
+  'lobby-animation': (l) => <App><LobbyFixture demo={{ room: 'animation' }} locale={l} /></App>,
+  'lobby-minor': (l) => <App><LobbyFixture scenario="minor" demo={{ room: 'main' }} locale={l} /></App>,
+  'lobby-muted': (l) => <App><LobbyFixture scenario="muted" demo={{ room: 'main' }} locale={l} /></App>,
+  'lobby-card': (l) => <App><LobbyFixture demo={{ room: 'main', card: '00000000-0000-4000-8000-000000000101' }} locale={l} /></App>,
+  'lobby-card-chat': (l) => <App><LobbyFixture demo={{ room: 'main', card: '00000000-0000-4000-8000-000000000103' }} locale={l} /></App>,
+  'lobby-card-private': (l) => <App><LobbyFixture demo={{ room: 'main', card: '00000000-0000-4000-8000-000000000105' }} locale={l} /></App>,
+  'lobby-card-minor': (l) => <App><LobbyFixture scenario="minor" demo={{ room: 'main', card: '00000000-0000-4000-8000-000000000101' }} locale={l} /></App>,
+  'lobby-chats': (l) => <App><LobbyFixture demo={{ room: 'main', panel: { tab: 'chats', sheet: true } }} locale={l} /></App>,
+  'lobby-thread': (l) => <App><LobbyFixture demo={{ room: 'main', panel: { tab: 'chats', sheet: true, thread: '00000000-0000-4000-8000-0000000000c1' } }} locale={l} /></App>,
+  'lobby-inbox': (l) => <App><LobbyFixture inboxDemo locale={l} /></App>,
 };
 
 function Wardrobe({ tab, checkout = false }: { tab: WardrobeTab; checkout?: boolean }) {
