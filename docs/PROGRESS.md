@@ -206,6 +206,15 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   beda dari yang disimpan, `POST /auth/confirm` + tukar kode Google belum di-rate-limit (bisa ngabisin batas verifikasi Supabase
   per IP Vercel), cek `chat_request_create` vs blokir pas balapan, regex tes struktural import gagal di checkout Windows (CRLF),
   komentar PFP "5 MB"
+- [x] **A · Sab 5 Des — perbaikan dari tes HP owner** (PR #12, `a/tes-hp-fix`; file B ditandai di PR):
+  - Bikin undangan selalu 403 "Verifikasi anti-bot gagal" di produksi, tanpa jejak di log. `verifyTurnstile` sekarang balikin
+    `reason` (kode Cloudflare / action / hostname / nggak kejangkau / token kosong), `route()` nyatet lewat `logWarn` (cuma di log
+    server). Penyebab pasti dibaca dari log setelah deploy; dugaan: `TURNSTILE_SECRET_KEY` di Vercel nggak cocok dengan widget.
+  - `/start` langkah 3: riwayat ZIP yang udah kesimpan tampil ("N film tersimpan di akun kamu" + tanggal), langsung Beres, tombol
+    upload export yang lebih baru (`ownProfile.zip`). File ZIP tetap nggak pernah ke server.
+  - Latar adegan bioskop gerak (`SceneBackdrop`, theater.webp landing) di login, beranda, profil publik.
+  - Logo web transparan + HD (owner): `logo-clear.webp` / `mark-clear.webp` dari `pnpm brand:assets` (color-to-alpha, file asli utuh).
+  - Regex tes struktural route di Windows (CRLF) dibenerin.
 - [x] Total test A+B (`b/kostum-film` `cc2c948` + merge PR #10): **792 unit** (60 file) + **232 tes DB** (Postgres lokal), semua lolos
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
