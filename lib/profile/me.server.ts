@@ -11,7 +11,7 @@ import { removeFolder } from './storage.server';
  */
 export async function ownProfile(userId: string) {
   const supabase = await createClient();
-  const [{ data: profile, error }, { count: films, error: filmsError }, { data: claim, error: claimError }] = await Promise.all([
+  const [{ data: profile, error }, { count: films, error: filmsError }, { data: claim, error: claimError }, zipRows] = await Promise.all([
     supabase
       .from('profiles')
       .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, is_adult, birth_year, age_confirmed_at, created_at')
@@ -19,9 +19,18 @@ export async function ownProfile(userId: string) {
       .maybeSingle(),
     supabase.from('watches').select('tmdb_id', { count: 'exact', head: true }).eq('user_id', userId),
     supabase.from('letterboxd_claims').select('username, code, expires_at').eq('user_id', userId).maybeSingle(),
+    // Riwayat dari export ZIP yang udah kesimpan (tontonan ber-source `zip`): jumlah + kapan terakhir diimpor.
+    // RSS nggak pernah nimpa baris ZIP, jadi `updated_at` terbaru = import ZIP terakhir.
+    supabase
+      .from('watches')
+      .select('updated_at', { count: 'exact' })
+      .eq('user_id', userId)
+      .eq('source', 'zip')
+      .order('updated_at', { ascending: false })
+      .limit(1),
   ]);
   // Jangan diam-diam balik "0 film" / "belum ada klaim" kalau sebenarnya database lagi gangguan.
-  if (error ?? filmsError ?? claimError) throw error ?? filmsError ?? claimError;
+  if (error ?? filmsError ?? claimError ?? zipRows.error) throw error ?? filmsError ?? claimError ?? zipRows.error;
   if (!profile) return null;
   const pendingClaim = claim && new Date(claim.expires_at) > new Date() ? { username: claim.username, code: claim.code, expiresAt: claim.expires_at } : null;
   return {
@@ -39,6 +48,7 @@ export async function ownProfile(userId: string) {
     ageConfirmed: profile.age_confirmed_at !== null,
     birthYear: profile.birth_year,
     films: films ?? 0,
+    zip: { films: zipRows.count ?? 0, importedAt: zipRows.data?.[0]?.updated_at ?? null },
     claim: pendingClaim,
     createdAt: profile.created_at,
   };

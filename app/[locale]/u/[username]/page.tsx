@@ -39,7 +39,7 @@ export default async function PublicProfilePage({ params }: { params: Params }) 
   const path = `/${locale}/u/${profile.username}`;
 
   return (
-    <InviteShell next={path} signedIn={Boolean(user)}>
+    <InviteShell next={path} signedIn={Boolean(user)} scene>
       <ProfileView
         profile={profile}
         frame={profile.frame}

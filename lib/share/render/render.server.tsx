@@ -21,7 +21,8 @@ function loadAssets() {
     const root = process.cwd();
     const [fonts, logo] = await Promise.all([
       Promise.all(SHARE_FONT_FILES.map(async (f) => ({ name: f.name, weight: f.weight, style: 'normal' as const, data: await readFile(join(root, 'assets/fonts', f.file)) }))),
-      sharp(join(root, 'public/brand/derived/mark.webp')).png().toBuffer(),
+      // Mark web sekarang HD (960 px): kecilin dulu biar data URL di kartu tetap ringan.
+      sharp(join(root, 'public/brand/derived/mark-clear.webp')).resize({ width: 480 }).png().toBuffer(),
     ]);
     return { fonts, logo: `data:image/png;base64,${logo.toString('base64')}` };
   })();

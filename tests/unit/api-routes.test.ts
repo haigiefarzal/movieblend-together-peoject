@@ -40,7 +40,8 @@ describe('route API', () => {
   });
 
   it('pengaman yang diwajibkan checklist kepasang di route-nya', () => {
-    const src = (f: string) => readFileSync(join(root, f), 'utf8');
+    // CRLF (checkout Windows) disamain ke LF: beberapa regex di bawah nyocokin baris kosong (`\n\n`).
+    const src = (f: string) => readFileSync(join(root, f), 'utf8').replace(/\r\n/g, '\n');
     // Rate limit + Turnstile di undangan (CLAUDE.md); kill switch di bikin & terima undangan (docs/launch.md).
     expect(src('app/api/blends/route.ts')).toMatch(/turnstile: 'invite'/);
     expect(src('app/api/blends/route.ts')).toMatch(/pause: 'invites'/);

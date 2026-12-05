@@ -18,6 +18,8 @@ export interface OnboardingMe extends BasicsInitial {
   username: string | null;
   verified: boolean;
   films: number;
+  /** Riwayat dari export ZIP yang udah kesimpan di akun (bukan file-nya: cuma isi tontonan). */
+  zip: { films: number; importedAt: string | null };
   claim: { username: string; code: string; expiresAt: string } | null;
   loadout: PublicLoadout;
 }
@@ -48,7 +50,7 @@ export function Onboarding({
 }) {
   const t = useTranslations();
   const youDone = Boolean(me.region && me.timeZone && me.signatureColor);
-  const [open, setOpen] = useState<Step | null>(!youDone ? 1 : !me.verified ? 2 : 3);
+  const [open, setOpen] = useState<Step | null>(!youDone ? 1 : me.zip.films > 0 ? null : !me.verified ? 2 : 3);
   const [color, setColor] = useState(me.signatureColor);
   const [zipDone, setZipDone] = useState(false);
   const ready = me.films > 0;
@@ -138,12 +140,12 @@ export function Onboarding({
           <StepCard
             n={3}
             title={t('start.stepZip')}
-            done={zipDone}
+            done={zipDone || me.zip.films > 0}
             optional
             open={open === 3}
             onToggle={() => setOpen(open === 3 ? null : 3)}
           >
-            <ZipStep onImported={() => setZipDone(true)} />
+            <ZipStep saved={me.zip} onImported={() => setZipDone(true)} />
           </StepCard>
         </ol>
 

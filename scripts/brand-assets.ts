@@ -8,7 +8,8 @@
  *   app/icon.png, app/apple-icon.png             favicon & apple-touch-icon (konvensi file Next)
  *   public/icons/icon-192.png, icon-512.png       ikon PWA
  *   public/icons/icon-maskable-512.png            ikon PWA maskable (zona aman 80%)
- *   public/brand/derived/logo.webp, mark.webp     logo terpotong buat tampil di web (ringan)
+ *   public/brand/derived/logo-clear.webp,         logo terpotong buat tampil di web (transparan, HD; nama baru 5 Des
+ *     mark-clear.webp                             biar cache browser/CDN versi berlatar arang nggak kepakai lagi)
  *   public/brand/derived/logo-email.png           logo buat email login (PNG transparan, 2× dari 128 px; supabase/templates/)
  *   public/og/movieblend-og.png                   OG image default 1200×630
  */
@@ -113,9 +114,13 @@ async function main() {
   // Maskable: launcher bisa motong jadi lingkaran; isi harus di dalam 80% tengah.
   await out('public/icons/icon-maskable-512.png', await onCanvas('mark', 512, 512, 320));
 
-  // Logo buat web: lebar 2× tampilan terbesar (~400 px) biar tajam di layar retina.
-  await out('public/brand/derived/logo.webp', cropped('logo').resize({ width: 800 }).webp({ quality: 90 }));
-  await out('public/brand/derived/mark.webp', cropped('mark').resize({ width: 480 }).webp({ quality: 90 }));
+  // Logo buat web: latar arang dibuang (transparan, permintaan owner 5 Des) biar nggak keliatan kotak di atas latar
+  // adegan / layar HP & PC mana pun; di atas arang tampil sama persis dengan aslinya (color-to-alpha). HD: hampir
+  // resolusi kotak asli (logo 1308 px, mark 1216 px), next/image yang ngecilin sesuai layar.
+  const webLogo = await (await withoutCharcoal(cropped('logo'))).png().toBuffer();
+  const webMark = await (await withoutCharcoal(cropped('mark'))).png().toBuffer();
+  await out('public/brand/derived/logo-clear.webp', sharp(webLogo).resize({ width: 1200 }).webp({ quality: 92, alphaQuality: 100 }));
+  await out('public/brand/derived/mark-clear.webp', sharp(webMark).resize({ width: 960 }).webp({ quality: 92, alphaQuality: 100 }));
   // Logo buat email: PNG (WebP belum aman di semua klien email), 2× dari lebar tampil 128 px. Latar arang dibuang
   // (transparan, permintaan owner 4 Des): di kartu #212830 tampil sama persis, di latar lain nggak ada kotak.
   // Latar dibuang di resolusi asli dulu, baru di-resize (sharp nge-resize dengan alpha premultiplied).

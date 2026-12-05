@@ -11,6 +11,7 @@ import { NavIsland } from '@/components/nav/NavIsland';
 import { Onboarding } from '@/components/onboarding/Onboarding';
 import { SettingsView } from '@/components/settings/SettingsView';
 import { Stripes } from '@/components/ui/Stripes';
+import { SceneBackdrop } from '@/components/ui/SceneBackdrop';
 import { regionOptions, timeZoneOptions } from '../../../_lib/regions';
 import {
   TOKEN,
@@ -44,9 +45,9 @@ type View = (locale: string) => ReactNode | Promise<ReactNode>;
 
 /** Tampilan halaman pakai data contoh (QA visual & screenshot tanpa Supabase). Bukan halaman produk. */
 const VIEWS: Record<string, View> = {
-  home: () => <App><DashboardView me={meVerified} blends={blends} /></App>,
-  'home-new': () => <App><DashboardView me={meNew} blends={[]} /></App>,
-  'home-lobby': () => <App><DashboardView me={meVerified} blends={blends} lobby /></App>,
+  home: () => <App scene><DashboardView me={meVerified} blends={blends} /></App>,
+  'home-new': () => <App scene><DashboardView me={meNew} blends={[]} /></App>,
+  'home-lobby': () => <App scene><DashboardView me={meVerified} blends={blends} lobby /></App>,
   'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} email="rafi.fixture@example.com" self={`/${l}/start`} /></App>,
   'start-code': (l) => (
     <App>
@@ -190,7 +191,7 @@ function Wardrobe({ tab, checkout = false }: { tab: WardrobeTab; checkout?: bool
 function Profile({ locale, viewer, hidden = false }: { locale: string; viewer: 'owner' | 'member' | 'anon'; hidden?: boolean }) {
   const profile = hidden ? { ...profileFixture, username: 'reelrosa', signatureColor: '#198294', loadout: { ...loadoutB, pose: 'thinker' }, persona: 'eclectic' as const, top4: [] } : profileFixture;
   return (
-    <InviteShell next={`/${locale}/u/${profile.username}`} signedIn={viewer !== 'anon'}>
+    <InviteShell next={`/${locale}/u/${profile.username}`} signedIn={viewer !== 'anon'} scene>
       <ProfileView
         profile={profile}
         frame={hidden ? null : { animated: '/items/frames/film-strip.webp', still: '/items/frames/film-strip-still.webp' }}
@@ -203,15 +204,16 @@ function Profile({ locale, viewer, hidden = false }: { locale: string; viewer: '
   );
 }
 
-function App({ children }: { children: ReactNode }) {
+function App({ children, scene = false }: { children: ReactNode; scene?: boolean }) {
   return (
-    <>
+    <div className="relative isolate flex flex-1 flex-col">
+      {scene && <SceneBackdrop />}
       <NavIsland user={{ email: 'popcorn.pilot@example.com', username: 'popcornpilot', pfp: null }} />
       <div id="main" className="mx-auto w-full max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
         {children}
       </div>
       <Stripes className="mt-auto opacity-80" />
-    </>
+    </div>
   );
 }
 

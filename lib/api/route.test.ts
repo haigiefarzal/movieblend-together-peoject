@@ -4,8 +4,12 @@ import { z } from 'zod';
 
 const getUser = vi.fn();
 const logError = vi.fn();
+const logWarn = vi.fn();
 vi.mock('@/lib/supabase/server', () => ({ getUser: () => getUser() }));
-vi.mock('@/lib/ops/log.server', () => ({ logError: (...args: unknown[]) => logError(...args) }));
+vi.mock('@/lib/ops/log.server', () => ({
+  logError: (...args: unknown[]) => logError(...args),
+  logWarn: (...args: unknown[]) => logWarn(...args),
+}));
 
 const { route } = await import('./route');
 const { HttpError } = await import('./errors');
@@ -133,6 +137,8 @@ describe('route()', () => {
     vi.stubGlobal('fetch', fetchMock);
     const h = route({ name: 't', auth: 'user', limit: 'inviteCreate', turnstile: 'invite' }, ok);
     expect((await h(req('POST'), noParams)).status).toBe(403);
+    // Alasan gagal masuk log server (buat ngelacak salah secret/domain), bukan ke client.
+    expect(logWarn).toHaveBeenCalledWith('t', expect.objectContaining({ message: 'turnstile no-token' }), { status: 403, code: 'captcha_missing' });
     expect((await h(req('POST', { headers: { 'x-turnstile-token': 'tok' } }), noParams)).status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

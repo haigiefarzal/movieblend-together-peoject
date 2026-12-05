@@ -37,6 +37,7 @@ export default async function StartPage({
         username: me?.username ?? null,
         verified: me?.verified ?? false,
         films: me?.films ?? 0,
+        zip: me?.zip ?? { films: 0, importedAt: null },
         claim: me?.claim ?? null,
         loadout: me?.loadout ?? DEFAULT_LOADOUT,
       }}
