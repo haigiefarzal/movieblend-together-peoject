@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import type { DiaryFilm } from '@/lib/films/diary';
 import type { TasteNeighbor } from '@/lib/films/social.server';
-import { FilmPoster, PersonLink } from './bits';
+import { FilmPoster, PersonLink, VerifyHint } from './bits';
 
 /** Beranda: tontonan terakhir sendiri + link ke Film Saya. */
 export async function DiaryStrip({ films, total }: { films: DiaryFilm[]; total: number }) {
@@ -42,7 +42,7 @@ export async function DiaryStrip({ films, total }: { films: DiaryFilm[]; total: 
  * Beranda: orang (Rak Film publik) yang nonton film yang sama, tanpa blend dulu. Cuma jumlah + contoh film; rating
  * mereka nggak pernah ada di sini. Dari sini ke profil publik orangnya (tempat tombol Ajak Blend).
  */
-export async function NeighborsCard({ neighbors, shelfPublic }: { neighbors: TasteNeighbor[]; shelfPublic: boolean }) {
+export async function NeighborsCard({ neighbors, shelfPublic }: { neighbors: TasteNeighbor[] | 'verify'; shelfPublic: boolean }) {
   const t = await getTranslations();
   return (
     <section aria-labelledby="neighbors-h" className="rounded-card border border-line bg-surface p-5">
@@ -50,7 +50,9 @@ export async function NeighborsCard({ neighbors, shelfPublic }: { neighbors: Tas
         {t('dashboard.neighbors.title')}
       </h2>
       <p className="mt-1 max-w-md text-sm text-muted">{t('dashboard.neighbors.body')}</p>
-      {neighbors.length ? (
+      {neighbors === 'verify' ? (
+        <VerifyHint />
+      ) : neighbors.length ? (
         <ul className="mt-4 flex flex-col gap-1">
           {neighbors.map((n) => (
             <li key={n.username} className="flex items-center gap-3">
@@ -66,7 +68,7 @@ export async function NeighborsCard({ neighbors, shelfPublic }: { neighbors: Tas
       ) : (
         <p className="mt-4 rounded-card border border-dashed border-line p-4 text-sm text-muted">{t('dashboard.neighbors.empty')}</p>
       )}
-      {!shelfPublic && (
+      {neighbors !== 'verify' && !shelfPublic && (
         <p className="mt-4 text-xs text-subtle">
           {t.rich('films.also.youHidden', {
             link: (chunks) => (

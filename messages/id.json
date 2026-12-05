@@ -1347,7 +1347,8 @@
       "seeProfile": "Lihat profil",
       "empty": "Belum ada orang dengan Rak Film publik yang nonton film ini.",
       "more": "+{count} lainnya",
-      "youHidden": "Kamu nggak muncul di sini karena Rak Film kamu nggak publik. <link>Ubah di Pengaturan</link>."
+      "youHidden": "Kamu nggak muncul di sini karena Rak Film kamu nggak publik. <link>Ubah di Pengaturan</link>.",
+      "verify": "Verifikasi username Letterboxd kamu dulu buat lihat siapa lagi yang nonton film yang sama. <link>Verifikasi sekarang</link>"
     }
   }
 }

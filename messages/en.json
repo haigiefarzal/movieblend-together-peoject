@@ -1347,7 +1347,8 @@
       "seeProfile": "View profile",
       "empty": "No one with a public Film Shelf has logged this yet.",
       "more": "+{count} more",
-      "youHidden": "You don't show up here because your Film Shelf isn't public. <link>Change it in Settings</link>."
+      "youHidden": "You don't show up here because your Film Shelf isn't public. <link>Change it in Settings</link>.",
+      "verify": "Verify your Letterboxd username to see who else watched the same films. <link>Verify now</link>"
     }
   }
 }

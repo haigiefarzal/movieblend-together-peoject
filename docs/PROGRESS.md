@@ -477,12 +477,19 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - **Juga nonton** (detail film) + **"Nonton film yang sama"** (Beranda, urut film sama terbanyak, 3 contoh poster): migration
     `20261217000000_film_social.sql`, fungsi `film_also_watched` + `film_taste_neighbors` (security definer, cuma service role).
     Syarat orang yang muncul = syarat top 4 profil publik: Rak Film "Semua orang" + 18+ + terverifikasi. Blokir dua arah disaring,
-    penonton < 18 / umur belum dikonfirmasi dapat kosong (dan bagiannya disembunyiin). Yang keluar cuma username, warna, loadout,
+    penonton wajib 18+ **dan terverifikasi** (belum verifikasi = ajakan verifikasi; < 18 = bagiannya disembunyiin), "Juga nonton"
+    cuma buat film yang penonton sendiri udah tonton (nggak bisa nyapu katalog), rate limit `filmSocial` 120/10 menit per akun,
+    Beranda cuma bandingin 1.000 film penonton. Yang keluar cuma username, warna, loadout,
     jumlah film sama; **rating/like/tanggal orang lain nggak pernah keluar**. Dari sini ke profil publik (Ajak Blend).
     Fitur sampingan: fungsi gagal (mis. migration belum jalan) = kosong + `logError`, Beranda tetap jalan.
   - Pengaturan: teks bantuan di bawah pilihan Rak Film ("Semua orang" = ikut muncul di Juga nonton, tanpa rating). `docs/privacy.md` diupdate.
-  - Tes: `lib/films/diary.test.ts` (8) + `tests/db/films.test.ts` (privasi, blokir, umur, kolom, limit, client ditolak). Fixture
-    `/styleguide/views/{home,films,films-rating,films-empty,film,film-unwatched,film-teen}`.
+  - Tes: `lib/films/diary.test.ts` (8) + `tests/db/films.test.ts` (privasi, blokir dua arah, umur, verifikasi, film harus udah
+    ditonton, kolom tanpa rating, limit 50/24 dengan 55 orang, client ditolak). Fixture
+    `/styleguide/views/{home,home-verify,home-shelf-public,films,films-rating,films-empty,film,film-unwatched,film-verify,film-teen}`.
+  - Audit keamanan (subagent `security`, 5 Des): 0 tinggi. Dibenerin: penonton wajib terverifikasi + wajib udah nonton filmnya +
+    rate limit (dulu akun bodong 18+ bisa nyapu katalog), query Beranda dibatasi, tes limit/persiapan bermakna. Sisa buat owner:
+    arti "Semua orang" ikut melebar ke Juga nonton (produksi 5 Des: 2 dari 6 profil publik, cuma 1 yang lolos syarat tampil),
+    blokir belum ada UI selama Lobi mati (cara keluar: Rak Film jadi privat).
   - **Produksi belum disentuh.** Urutan pas owner OK: backup + dry-run → migration `20261217000000` → merge → deploy.
 
 ## Keputusan

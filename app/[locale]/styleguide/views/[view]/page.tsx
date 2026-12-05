@@ -73,7 +73,9 @@ const VIEWS: Record<string, View> = {
   'films-empty': () => <App><DiaryView data={{ films: [], sort: 'recent', page: 1, pages: 1, stats: diaryStats([]) }} /></App>,
   film: () => <App><FilmDetailView film={filmDetailFixture} also={alsoFixture} shelfPublic={false} /></App>,
   'film-unwatched': () => <App><FilmDetailView film={{ ...filmDetailFixture, watch: null, overview: null, originalTitle: null }} also={{ people: [], total: 0 }} shelfPublic /></App>,
-  'film-teen': () => <App><FilmDetailView film={filmDetailFixture} also={null} shelfPublic={false} /></App>,
+  'film-verify': () => <App><FilmDetailView film={filmDetailFixture} also="verify" shelfPublic={false} /></App>,
+  'home-verify': () => <App scene><DashboardView me={meVerified} blends={blends} diary={diaryFixture.slice(0, 8)} neighbors="verify" /></App>,
+  'film-teen': () => <App><FilmDetailView film={filmDetailFixture} also="hidden" shelfPublic={false} /></App>,
   'home-lobby': () => <App scene><DashboardView me={meVerified} blends={blends} lobby /></App>,
   'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} email="rafi.fixture@example.com" self={`/${l}/start`} /></App>,
   'start-code': (l) => (

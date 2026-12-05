@@ -7,7 +7,7 @@ import type { FilmDetail } from '@/lib/films/diary.server';
 import type { FilmPerson } from '@/lib/films/social.server';
 import { letterboxdUrl } from '@/lib/recs/together';
 import { genreSlug } from '@/lib/tmdb/genres';
-import { FilmPoster, Heart, PersonLink, Stars } from './bits';
+import { FilmPoster, Heart, PersonLink, Stars, VerifyHint } from './bits';
 
 export interface AlsoWatched {
   people: FilmPerson[];
@@ -25,9 +25,14 @@ function displayName(locale: string, type: 'region' | 'language', code: string):
 
 /**
  * Detail satu film (Film Saya, privat): data katalog TMDB + sinopsis sesuai bahasa + tontonan sendiri, plus "Juga nonton"
- * (orang dengan Rak Film publik). `also` null = bagian sosial disembunyiin (penonton di bawah 18).
+ * (orang dengan Rak Film publik). `also`: 'hidden' = bagian sosial nggak tampil (penonton di bawah 18 / film belum ditonton),
+ * 'verify' = ajak verifikasi username dulu.
  */
-export async function FilmDetailView({ film, also, shelfPublic }: { film: FilmDetail; also: AlsoWatched | null; shelfPublic: boolean }) {
+export async function FilmDetailView({ film, also, shelfPublic }: {
+  film: FilmDetail;
+  also: AlsoWatched | 'verify' | 'hidden';
+  shelfPublic: boolean;
+}) {
   const t = await getTranslations();
   const format = await getFormatter();
   const locale = await getLocale();
@@ -153,13 +158,15 @@ export async function FilmDetailView({ film, also, shelfPublic }: { film: FilmDe
           </Link>
         </section>
 
-        {also && (
+        {also !== 'hidden' && (
           <section aria-labelledby="also-h" className="rounded-card border border-line bg-surface p-5">
             <h2 id="also-h" className="font-display text-xl leading-tight">
               {t('films.also.title')}
             </h2>
             <p className="mt-1 text-sm text-muted">{t('films.also.body')}</p>
-            {also.people.length ? (
+            {also === 'verify' ? (
+              <VerifyHint />
+            ) : also.people.length ? (
               <ul className="mt-4 grid gap-1 sm:grid-cols-2">
                 {also.people.map((p) => (
                   <li key={p.username} className="min-w-0">
@@ -170,10 +177,10 @@ export async function FilmDetailView({ film, also, shelfPublic }: { film: FilmDe
             ) : (
               <p className="mt-4 rounded-card border border-dashed border-line p-4 text-sm text-muted">{t('films.also.empty')}</p>
             )}
-            {also.total > also.people.length && (
+            {also !== 'verify' && also.total > also.people.length && (
               <p className="mt-3 font-mono text-xs text-subtle">{t('films.also.more', { count: also.total - also.people.length })}</p>
             )}
-            {!shelfPublic && (
+            {also !== 'verify' && !shelfPublic && (
               <p className="mt-4 text-xs text-subtle">
                 {t.rich('films.also.youHidden', {
                   link: (chunks) => (

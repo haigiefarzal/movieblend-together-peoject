@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /**
  * Detail film (privat): katalog TMDB + sinopsis + tontonan sendiri, plus "Juga nonton" (cuma orang dengan Rak Film
- * publik, lihat lib/films/social.server.ts). Penonton di bawah 18 nggak dapat bagian sosial sama sekali.
+ * publik, lihat lib/films/social.server.ts). Penonton di bawah 18 / film yang belum dia tonton: bagian sosial nggak tampil.
  */
 export default async function FilmPage({ params }: { params: Params }) {
   const { locale, tmdbId } = await params;
@@ -25,8 +25,10 @@ export default async function FilmPage({ params }: { params: Params }) {
   if (!ID.test(tmdbId)) notFound();
   const user = await requireUser(locale, `/${locale}/films/${tmdbId}`);
   const id = Number(tmdbId);
-  const [film, me, also] = await Promise.all([filmDetail(user.id, id, locale), getOwnProfile(user.id), alsoWatched(user.id, id)]);
+  const [film, me] = await Promise.all([filmDetail(user.id, id, locale), getOwnProfile(user.id)]);
   if (!film) notFound();
   const shelf = (me?.privacy as { shelf?: string } | null)?.shelf;
-  return <FilmDetailView film={film} also={me?.isAdult ? also : null} shelfPublic={shelf === 'public'} />;
+  // Syarat sama dengan database (film_also_watched): 18+, terverifikasi, film ini ada di diary sendiri.
+  const social = !me?.isAdult || !film.watch ? 'hidden' : !me.verified ? 'verify' : await alsoWatched(user.id, id);
+  return <FilmDetailView film={film} also={social} shelfPublic={shelf === 'public'} />;
 }

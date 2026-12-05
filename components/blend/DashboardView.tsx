@@ -36,8 +36,8 @@ export async function DashboardView({
   lobby?: boolean;
   /** Film Saya: tontonan terakhir (yang ada posternya). */
   diary?: DiaryFilm[];
-  /** Juga nonton: orang dengan Rak Film publik + film sama. null = disembunyiin (penonton di bawah 18). */
-  neighbors?: TasteNeighbor[] | null;
+  /** Juga nonton: orang dengan Rak Film publik + film sama. null = disembunyiin (penonton di bawah 18), 'verify' = ajak verifikasi. */
+  neighbors?: TasteNeighbor[] | 'verify' | null;
   /** Rak Film sendiri publik (kalau nggak, kasih tahu dia nggak muncul buat orang lain). */
   shelfPublic?: boolean;
 }) {

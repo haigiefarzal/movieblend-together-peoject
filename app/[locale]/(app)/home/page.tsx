@@ -18,15 +18,16 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
   setRequestLocale(locale);
   const user = await requireUser(locale, `/${locale}/home`);
   // Film Saya + "Juga nonton" itu sampingan: tasteNeighbors gagal = kosong (dicatat), Beranda tetap jalan.
-  const [me, blends, diary, neighbors] = await Promise.all([
+  const [me, blends, diary] = await Promise.all([
     getOwnProfile(user.id),
     listBlends(user.id),
     recentDiary(user.id).catch((e: unknown) => {
       logError('home.diary', e);
       return [];
     }),
-    tasteNeighbors(user.id),
   ]);
+  // Syarat sama dengan database (film_taste_neighbors): 18+ dan terverifikasi. Di bawah 18: bagiannya nggak tampil.
+  const neighbors = !me?.isAdult ? null : me.verified ? await tasteNeighbors(user.id) : 'verify';
   const shelf = (me?.privacy as { shelf?: string } | null)?.shelf;
   // Server component format tanggal pakai zona server kalau nggak dikasih; kirim zona pengguna eksplisit.
   return (
@@ -36,8 +37,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
       timeZone={await viewerTimeZone(me?.timeZone)}
       lobby={process.env.LOBBY_ENABLED === 'true'}
       diary={diary}
-      // Di bawah 18: bagian orang asing nggak tampil sama sekali (database juga balikin kosong).
-      neighbors={me?.isAdult ? neighbors : null}
+      neighbors={neighbors}
       shelfPublic={shelf === 'public'}
     />
   );

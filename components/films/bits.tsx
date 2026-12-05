@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import { cx } from '@/components/ui/cx';
 import { tmdbPoster } from '@/components/ui/PosterCard';
@@ -51,6 +52,22 @@ export function FilmPoster({
         </span>
       )}
     </span>
+  );
+}
+
+/** Penonton 18+ yang belum verifikasi username: bagian sosial diganti ajakan verifikasi (syarat database). */
+export async function VerifyHint() {
+  const t = await getTranslations();
+  return (
+    <p className="mt-4 rounded-card border border-dashed border-line p-4 text-sm text-muted">
+      {t.rich('films.also.verify', {
+        link: (chunks) => (
+          <Link href="/start" className="text-text underline underline-offset-2">
+            {chunks}
+          </Link>
+        ),
+      })}
+    </p>
   );
 }
 
