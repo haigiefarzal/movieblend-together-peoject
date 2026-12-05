@@ -49,6 +49,26 @@ bisa diubah kapan aja; `products.price_cents` cuma tampilan).
 | Top-up koin cuma 18+ (`is_adult`) | Kebijakan Polar melarang layanan yang ditujukan ke anak. Pengguna 13–17 tetap bisa pakai trial + koin gratis, tapi nggak bisa bayar | A (cek di `POST /api/billing/checkout`, error `adults_only`) |
 | Nggak ada item acak (gacha, loot box, kotak misteri) | Dilarang Polar (dihitung judi) | Semua: harga koin selalu per item yang kelihatan |
 
+## Status sandbox (5 Des 2026)
+
+Org `MovieBlend Project` (slug `movieblend-project`) di <https://sandbox.polar.sh/dashboard/movieblend-project>. Tiga produk
+one-time udah dibikin (langkah 1–2 di bawah beres). Token + webhook **belum**: dibikin pas staging Supabase / preview Vercel ada
+(webhook butuh alamat https publik, token sandbox dibatasi 90 hari).
+
+| SKU | Produk sandbox | Harga | ID produk sandbox |
+| --- | --- | --- | --- |
+| `coins-120` | MovieBlend Coins — 120 | $1,99 | `3519c8d9-bdc6-42bd-89a0-cf06e030221c` |
+| `coins-650` | MovieBlend Coins — 650 | $9,99 | `d012b3df-a597-40d8-a8a1-e2f2ed38f812` |
+| `coins-1400` | MovieBlend Coins — 1400 | $19,99 | `f975a56f-01d4-4878-b4e3-01894cc257a6` |
+
+SQL buat database **staging** (setelah migration kostum film jalan di sana). Jangan dijalanin di produksi:
+
+```sql
+update public.products set polar_product_id = '3519c8d9-bdc6-42bd-89a0-cf06e030221c', active = true where sku = 'coins-120';
+update public.products set polar_product_id = 'd012b3df-a597-40d8-a8a1-e2f2ed38f812', active = true where sku = 'coins-650';
+update public.products set polar_product_id = 'f975a56f-01d4-4878-b4e3-01894cc257a6', active = true where sku = 'coins-1400';
+```
+
 ## Setup sandbox (sekarang, buat tes)
 
 Sandbox = Polar terpisah buat tes (akun, org, produk, token, webhook sendiri). Kartu tes: `4242 4242 4242 4242`, tanggal kedaluwarsa
