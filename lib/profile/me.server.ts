@@ -63,7 +63,7 @@ export async function exportData(userId: string) {
     watches.push(...(data ?? []));
     if ((data ?? []).length < 1000) break;
   }
-  const [profile, blends, inventory, entitlements] = await Promise.all([
+  const [profile, blends, inventory, entitlements, wallet, ledger] = await Promise.all([
     supabase
       .from('profiles')
       .select('username, verified, verified_at, region, locale, time_zone, signature_color, privacy, loadout, birth_year, age_confirmed_at, created_at')
@@ -72,8 +72,11 @@ export async function exportData(userId: string) {
     supabase.from('blends').select('id, inviter_id, invitee_id, status, relationship, score, confidence, reasons, personas, share, created_at, accepted_at'),
     supabase.from('inventory').select('acquired_at, items(slug)').eq('user_id', userId),
     supabase.from('entitlements').select('sku, status, granted_at'),
+    // Kostum film: saldo + buku besar koin (RLS: punya sendiri).
+    supabase.from('coin_wallets').select('balance, updated_at').maybeSingle(),
+    supabase.from('coin_ledger').select('delta, reason, balance_after, created_at, items(slug)').order('id'),
   ]);
-  for (const r of [profile, blends, inventory, entitlements]) if (r.error) throw r.error;
+  for (const r of [profile, blends, inventory, entitlements, wallet, ledger]) if (r.error) throw r.error;
 
   const partnerIds = [...new Set((blends.data ?? []).flatMap((b) => [b.inviter_id, b.invitee_id]).filter((id): id is string => Boolean(id) && id !== userId))];
   const { data: partners, error: pError } = partnerIds.length
@@ -93,6 +96,17 @@ export async function exportData(userId: string) {
     })),
     items: (inventory.data ?? []).map((i) => ({ slug: (i.items as unknown as { slug: string } | null)?.slug ?? null, acquiredAt: i.acquired_at })),
     purchases: entitlements.data ?? [],
+    coins: {
+      balance: wallet.data?.balance ?? 0,
+      // `ref` (id order Polar / id internal) sengaja nggak ikut: nggak berguna buat pemiliknya.
+      ledger: (ledger.data ?? []).map((l) => ({
+        delta: l.delta,
+        reason: l.reason,
+        balanceAfter: l.balance_after,
+        item: (l.items as unknown as { slug: string } | null)?.slug ?? null,
+        at: l.created_at,
+      })),
+    },
     lobby: await exportLobby(userId),
   };
 }

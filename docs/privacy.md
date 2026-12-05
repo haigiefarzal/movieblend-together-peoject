@@ -29,6 +29,7 @@ Bahan halaman Privasi (B) dan jawaban kalau ada yang nanya. Sumber kebenaran tet
 | Klaim verifikasi username (kode `MB-XXXX`) | `letterboxd_claims` | Pemilik | Berhasil diverifikasi atau kedaluwarsa (2 jam) |
 | Undangan & hasil Blend: skor, relationship, alasan (key i18n), setelan share | `blends`, `blend_shelves` | Dua anggota blend (yang diundang baru bisa lihat setelah setuju) | Salah satu anggota hapus blend / akun. Undangan kedaluwarsa atau ditolak: 30 hari |
 | Item kosmetik | `inventory` | Pemilik | Akun dihapus |
+| Koin kostum film: saldo + buku besar (jumlah, alasan, item yang dibeli, waktu; ref id order Polar) | `coin_wallets`, `coin_ledger` | Pemilik, server. Ikut ekspor data (tanpa ref) | Akun dihapus (retensi buat sengketa pembayaran: lihat catatan Open items, nunggu keputusan A) |
 | Pembelian (SKU, status, id order Polar) | `entitlements`, `webhook_events` | Pemilik (`entitlements`), server | Akun dihapus (`webhook_events` = id event saja, buat idempotensi) |
 | Foto profil | Storage `pfp/<uid>/` (publik) | Siapa aja yang punya link | Diganti foto baru (yang lama dihapus) / akun dihapus |
 | Kartu share publik | Dirender saat diminta, nggak disimpan | Siapa aja (kalau `share.public` nyala) | Mati begitu dimatiin; cache CDN maks 5 menit |

@@ -1,4 +1,5 @@
 import 'server-only';
+import { logWarn } from '@/lib/ops/log.server';
 import { parseRss, letterboxdUsername, type RssParseResult } from './rss';
 
 const MAX_RSS_BYTES = 2 * 1024 * 1024;
@@ -28,7 +29,11 @@ export async function fetchRss(username: string, options: { fresh?: boolean } = 
   }
 
   if (response.status === 404) return { ok: false, error: 'not_found' };
-  if (!response.ok) return { ok: false, error: 'unavailable' };
+  if (!response.ok) {
+    // Letterboxd di belakang Cloudflare: 403 / 429 dari IP server = verifikasi & import RSS gagal buat semua orang.
+    logWarn('import.rss.status', new Error(`letterboxd rss ${response.status} (${response.headers.get('server') ?? '?'})`), { status: response.status });
+    return { ok: false, error: 'unavailable' };
+  }
   const length = Number(response.headers.get('content-length') ?? 0);
   if (length > MAX_RSS_BYTES) return { ok: false, error: 'too_large' };
 

@@ -70,6 +70,7 @@ const altTitlesResponse = z.object({ titles: z.array(z.object({ title: z.string(
 export const tmdbMovieDetails = z.object({
   id: z.number().int().positive(),
   title: z.string(),
+  adult: z.boolean().optional(),
   original_title: z.string().optional(),
   original_language: z.string().optional(),
   overview: z.string().nullable().optional(),
@@ -238,5 +239,7 @@ function defaultSleep(ms: number) {
 
 export function releaseYear(movie: Pick<TmdbMovie, 'release_date'>): number | null {
   const y = Number.parseInt((movie.release_date ?? '').slice(0, 4), 10);
-  return Number.isInteger(y) && y > 0 ? y : null;
+  // Sama dengan constraint films.year (1870..2100): tanggal placeholder TMDB (mis. 2115) jadi "nggak diketahui",
+  // bukan bikin upsert satu batch gagal (503 di import / Setuju).
+  return Number.isInteger(y) && y >= 1870 && y <= 2100 ? y : null;
 }

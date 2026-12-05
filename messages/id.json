@@ -279,6 +279,15 @@
     "privacy": "Privasi",
     "language": "Bahasa"
   },
+  "contact": {
+    "open": "Hubungi developer",
+    "title": "Hubungi developer",
+    "lede": "Nemu bug atau punya ide? Langsung kabarin kami.",
+    "developer": "Developer {n}",
+    "github": "GitHub",
+    "tiktok": "TikTok",
+    "tiktokHint": "(buka aplikasi TikTok kalau terpasang)"
+  },
   "auth": {
     "title": "Masuk ke MovieBlend",
     "emailLabel": "Email",
@@ -295,7 +304,16 @@
     "limited": "Kebanyakan percobaan. Coba lagi {minutes} menit lagi.",
     "paused": "Pendaftaran baru lagi ditutup sebentar. Kalau udah punya akun, cek email kamu buat link masuknya.",
     "linkError": "Link masuknya udah kedaluwarsa atau udah dipakai. Kirim yang baru.",
-    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email."
+    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email.",
+    "inAppGoogle": "Masuk pakai Google nggak bisa di browser dalam aplikasi kayak Instagram atau TikTok. Buka halaman ini di Chrome atau Safari, atau pakai email di bawah.",
+    "copyPageLink": "Salin link halaman ini",
+    "pageLinkCopied": "Disalin. Tempel di Chrome atau Safari.",
+    "continue": {
+      "title": "Selesai masuk",
+      "body": "Pencet tombol di bawah buat masuk ke MovieBlend di perangkat ini.",
+      "button": "Masuk",
+      "why": "Satu pencetan ini biar link masuk kamu nggak kepakai duluan sama pemindai link email."
+    }
   },
   "common": {
     "close": "Tutup",
@@ -510,13 +528,54 @@
     "animatorSketchbook": "Buku Sketsa Animator",
     "rosePetals": "Kelopak Mawar",
     "tornTicket": "Tiket Robek (Set Duo)",
-    "velvetCurtain": "Tirai Beludru"
+    "velvetCurtain": "Tirai Beludru",
+    "tylerDurdenFightClub": "Tyler Durden – Fight Club",
+    "theNarratorFightClub": "The Narrator – Fight Club",
+    "marlaSingerFightClub": "Marla Singer – Fight Club",
+    "soapBarFightClub": "Sabun – Fight Club",
+    "oliveHooverLittleMissSunshine": "Olive Hoover – Little Miss Sunshine",
+    "oliveGlassesLittleMissSunshine": "Kacamata Olive – Little Miss Sunshine",
+    "dwayneHooverLittleMissSunshine": "Dwayne Hoover – Little Miss Sunshine",
+    "hooverBusLittleMissSunshine": "Bus Hoover – Little Miss Sunshine",
+    "supermanJusticeLeague": "Superman – Justice League",
+    "batmanJusticeLeague": "Batman – Justice League",
+    "wonderWomanJusticeLeague": "Wonder Woman – Justice League",
+    "wonderTiaraJusticeLeague": "Tiara Wonder Woman – Justice League",
+    "theFlashJusticeLeague": "The Flash – Justice League",
+    "aquamanJusticeLeague": "Aquaman – Justice League",
+    "cyborgJusticeLeague": "Cyborg – Justice League",
+    "milesMoralesIntoTheSpiderVerse": "Miles Morales – Spider-Man: Into the Spider-Verse",
+    "arthurFleckJoker": "Arthur Fleck – Joker",
+    "ironManAvengers": "Iron Man – The Avengers",
+    "thorHammerAvengers": "Mjölnir – The Avengers",
+    "blackPantherBlackPanther": "Black Panther – Black Panther",
+    "theDudeTheBigLebowski": "The Dude – The Big Lebowski",
+    "miaWallacePulpFiction": "Mia Wallace – Pulp Fiction",
+    "vincentVegaPulpFiction": "Vincent Vega – Pulp Fiction",
+    "travisBickleTaxiDriver": "Travis Bickle – Taxi Driver",
+    "alexDelargeAClockworkOrange": "Alex DeLarge – A Clockwork Orange",
+    "alexBowlerAClockworkOrange": "Topi Bowler Alex – A Clockwork Orange",
+    "margotTenenbaumTheRoyalTenenbaums": "Margot Tenenbaum – The Royal Tenenbaums",
+    "steveZissouTheLifeAquatic": "Steve Zissou – The Life Aquatic with Steve Zissou",
+    "zissouBeanieTheLifeAquatic": "Kupluk Merah – The Life Aquatic with Steve Zissou",
+    "hollyGolightlyBreakfastAtTiffanys": "Holly Golightly – Breakfast at Tiffany's",
+    "hollySunglassesBreakfastAtTiffanys": "Kacamata Hitam Holly – Breakfast at Tiffany's",
+    "driverDrive": "Driver – Drive",
+    "neoTheMatrix": "Neo – The Matrix",
+    "neoSunglassesTheMatrix": "Kacamata Hitam Neo – The Matrix",
+    "beatrixKiddoKillBill": "The Bride – Kill Bill: Vol. 1",
+    "beatrixKatanaKillBill": "Katana The Bride – Kill Bill: Vol. 1",
+    "ellenRipleyAlien": "Ellen Ripley – Alien",
+    "miaDolanLaLaLand": "Mia Dolan – La La Land",
+    "chihiroSpiritedAway": "Chihiro – Spirited Away",
+    "jackTorranceTheShining": "Jack Torrance – The Shining",
+    "jackAxeTheShining": "Kapak Jack – The Shining"
   },
   "error": {
     "unauthorized": "Masuk dulu buat lanjut.",
     "invalid_json": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
     "invalid_body": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
-    "too_large": "Kegedean.",
+    "too_large": "Kegedean buat dikirim. Coba file yang lebih kecil.",
     "unavailable": "Lagi nggak bisa dihubungi. Coba lagi sebentar lagi.",
     "rate_limited": "Pelan-pelan dulu. Coba lagi sebentar lagi.",
     "bad_origin": "Permintaan ini diblokir demi keamanan kamu. Muat ulang halaman terus coba lagi.",
@@ -550,17 +609,23 @@
     "age_already_set": "Tahun lahir kamu udah diisi. Hubungi kami kalau salah.",
     "too_young": "Lobi cuma buat umur 13 tahun ke atas. Kamu tetap bisa Blend bareng teman.",
     "lobby_disabled": "Lobi belum dibuka.",
-    "age_required": "Isi tahun lahir dulu buat masuk Lobi.",
+    "age_required": "Isi tahun lahir kamu dulu.",
     "lobby_closed": "Lobi nggak tersedia buat akun kamu. Kamu tetap bisa Blend bareng teman.",
     "room_not_found": "Ruangan itu lagi nggak buka.",
     "room_full": "Semua ruangan lagi penuh. Coba lagi sebentar lagi.",
     "session_expired": "Kamu kelempar dari ruangan. Lagi masuk lagi…",
     "not_in_lobby": "Kalian harus ada di ruangan yang sama dulu.",
     "muted": "Kamu lagi di-mute, jadi chat sama emote dijeda dulu.",
-    "adults_only": "Fitur ini cuma buat sesama anggota umur 18 tahun ke atas.",
+    "adults_only": "Fitur ini cuma buat anggota umur 18 tahun ke atas.",
     "chat_closed": "Orang ini lagi nggak nerima ajakan ngobrol.",
     "too_many_requests": "Ajakan ngobrol kamu masih banyak yang nunggu. Kasih waktu buat dibales dulu.",
-    "invalid_target": "Nggak bisa ke diri sendiri."
+    "invalid_target": "Nggak bisa ke diri sendiri.",
+    "not_for_sale": "Item ini nggak dijual.",
+    "insufficient_coins": "Koin kamu kurang. Top up dulu."
+  },
+  "account": {
+    "signedInAs": "Masuk sebagai <b>{email}</b>.",
+    "notYou": "Bukan kamu? Ganti akun"
   },
   "nav": {
     "main": "Utama",
@@ -1014,6 +1079,7 @@
     "seeProfile": "Lihat profil publik",
     "needsVerify": "Verifikasi username Letterboxd biar punya profil publik",
     "tabs": {
+      "film": "Film",
       "hair": "Rambut & kulit",
       "outfit": "Outfit",
       "accessory": "Aksesori",
@@ -1031,7 +1097,8 @@
       "aura": "Cahaya yang melayang di sekitar karakter kamu.",
       "pose": "Gaya berdiri karakter kamu di profil.",
       "backdrop": "Pemandangan di belakang karakter kamu.",
-      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu."
+      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu.",
+      "film": "Kostum, properti, dan latar dari film. Pakai gratis selama 14 hari pertama, lalu simpan yang kamu suka pakai koin."
     },
     "skinTitle": "Warna kulit",
     "skinTone": "Warna kulit {n}",
@@ -1060,13 +1127,15 @@
     "rarity": {
       "common": "Biasa",
       "rare": "Langka",
-      "epic": "Epik"
+      "epic": "Epik",
+      "legendary": "Legendaris"
     },
     "source": {
       "starter": "Starter",
       "taste": "Item Selera",
       "duo": "Set Duo",
-      "premium": "Premium"
+      "premium": "Premium",
+      "film": "Koleksi Film"
     },
     "socket": {
       "head": "Kepala",
@@ -1100,7 +1169,9 @@
       "slow": "Pembayaran kamu masih diproses. Itemnya muncul di sini begitu dikonfirmasi.",
       "again": "Cek lagi",
       "dismiss": "Tutup",
-      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini."
+      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini.",
+      "coinsDone": "Pembayaran dikonfirmasi. Koin udah masuk.",
+      "coinsSlow": "Pembayaran masih diproses. Koin muncul di sini begitu dikonfirmasi."
     },
     "pfp": {
       "title": "Foto profil",
@@ -1113,8 +1184,9 @@
       },
       "fromCharacterHelp": "Headshot pixel dari tampilan kamu sekarang.",
       "upload": "Upload foto",
-      "uploadHelp": "JPG, PNG, atau WebP, maksimal 5 MB.",
-      "tooLarge": "Fotonya lebih dari 5 MB. Coba yang lebih kecil.",
+      "uploadHelp": "JPG, PNG, atau WebP. Foto besar otomatis dikecilin sebelum diupload.",
+      "tooLarge": "Fotonya kegedean buat diupload, walau udah dikecilin. Coba foto lain.",
+      "preparing": "Lagi nyiapin fotonya…",
       "draftTitle": "Pakai gambar ini?",
       "draftUpload": "Kami crop jadi persegi di bagian yang paling menarik.",
       "draftHeadshot": "Dibikin dari karakter kamu yang sekarang.",
@@ -1124,6 +1196,69 @@
       "saving": "Nyimpen…",
       "saved": "Foto profil diganti",
       "privacy": "Foto diperkecil di server kami dan metadatanya (misalnya lokasi) dibuang. Foto profil kamu publik."
+    },
+    "film": {
+      "trialTitle": "Trial kostum gratis",
+      "trialBody": "Pakai semua kostum film sampai {date}.",
+      "trialOverTitle": "Trial gratis kamu udah selesai",
+      "trialOverBody": "Kostum yang udah kamu buka tetap punyamu. Buka yang lain pakai koin.",
+      "daysLeft": "{count, plural, other {sisa # hari}}",
+      "ended": "Selesai",
+      "coinsLabel": "{count, plural, other {# koin}}",
+      "coinsUnit": "koin",
+      "topUp": "Top up",
+      "topUpCoins": "Top up koin",
+      "from": "Dari {title}",
+      "letterboxd": "Lihat di Letterboxd",
+      "trialItem": "Gratis dipakai sampai {date}. Buka pakai {price} koin biar tetap bisa dipakai setelahnya.",
+      "lockedItem": "Buka pakai {price} koin buat makenya.",
+      "needMore": "{count, plural, other {Kurang # koin}}",
+      "unlockFor": "Buka pakai {price} koin",
+      "confirm": "Pakai {price} dari {balance} koin kamu buat {name}?",
+      "confirmYes": "Buka",
+      "unlocking": "Membuka…",
+      "unlocked": "{name} udah jadi punyamu. Sisa {balance, plural, other {# koin}}.",
+      "tilePrice": "buka pakai {count} koin",
+      "tileTrial": "gratis selama trial",
+      "titles": {
+        "fightClub": "Fight Club",
+        "littleMissSunshine": "Little Miss Sunshine",
+        "justiceLeague": "Justice League",
+        "intoTheSpiderVerse": "Spider-Man: Into the Spider-Verse",
+        "joker": "Joker",
+        "avengers": "The Avengers",
+        "blackPanther": "Black Panther",
+        "theBigLebowski": "The Big Lebowski",
+        "pulpFiction": "Pulp Fiction",
+        "taxiDriver": "Taxi Driver",
+        "aClockworkOrange": "A Clockwork Orange",
+        "theRoyalTenenbaums": "The Royal Tenenbaums",
+        "theLifeAquatic": "The Life Aquatic with Steve Zissou",
+        "breakfastAtTiffanys": "Breakfast at Tiffany's",
+        "drive": "Drive",
+        "theMatrix": "The Matrix",
+        "killBill": "Kill Bill: Vol. 1",
+        "alien": "Alien",
+        "laLaLand": "La La Land",
+        "spiritedAway": "Spirited Away",
+        "theShining": "The Shining"
+      }
+    },
+    "coins": {
+      "title": "Top up koin",
+      "lede": "Koin dipakai buat buka kostum film. Bayarnya di halaman checkout Polar yang aman.",
+      "comingSoon": "Top up koin segera dibuka. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
+      "ageRequired": "Konfirmasi tahun lahir kamu di Pengaturan buat top up koin. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
+      "adultsOnly": "Top up koin cuma buat member 18 tahun ke atas. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
+      "confirmAge": "Konfirmasi tahun lahir",
+      "balance": "Saldo: {count, plural, other {# koin}}",
+      "missing": "{count, plural, other {Kurang #.}}",
+      "enough": "Cukup buat yang kamu mau",
+      "packHint": "Sekali bayar",
+      "buyFor": "Beli {price}",
+      "buy": "Beli",
+      "opening": "Membuka checkout…",
+      "fineprint": "Koin nggak kedaluwarsa dan nggak bisa ditukar uang. Kostum yang udah dibuka jadi punyamu, kecuali koin yang dipakai di-refund."
     }
   },
   "profile": {

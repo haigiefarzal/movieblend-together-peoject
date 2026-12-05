@@ -4,7 +4,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 
 ## Status sekarang
 
-- Tanggal: Jum 4 Des 2026. Launch v1: Sen 14 Des 2026. Lobi beta: 15–21 Des 2026.
+- Tanggal: Sab 5 Des 2026. Launch v1: target **Sel 8 / Rab 9 Des** (cadangan Sen 14 Des). Lobi beta: 15–21 Des 2026.
+- **Urutan merge sekarang (simulasi 5 Des, nol konflik): #10 (base tetap `a/hari-15-21`) → #1 → #2 → #3 → #4 → #6 → #7 → #9 → #8 → #5
+  paling akhir.** #5 sebelum #6/#9 bikin bentrok (`messages/*.json`, `docs/PROGRESS.md`); isinya udah masuk lewat #9 + #8. Detail
+  di `docs/launch.md` › H-2 › Merge.
 - Orang A: hari 1–3 di `a/hari-1-3` (PR #1), hari 4–11 di `a/hari-4-11` (PR #3), **hari 12–14 selesai** di `a/hari-12-14`
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
@@ -20,8 +23,12 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `BILLING_ENABLED`). **QA + review hari 12–13 ✅** (reviewer + audit security per PR, semua temuan dibenerin; axe 0, target ≥ 44 px),
   PR B-1 + B-2 dibuka. **B7 Lobi tampilan ✅** di `b/hari-15-21` (dari `b/hari-8-13` + merge `a/hari-15-21`) + perbaikan
   review bagian 1 (loop panggung, roster, ruang) + bagian 2 (channel Realtime, chat, kartu, mute, toast, kalimat umur; 5 Des), PR B-3 dibuka.
-  **Baru (owner 4 Des): kostum film + trial 14 hari + koin** di `b/kostum-film` (dari `b/hari-15-21`), baru mulai (mesin avatar).
-  Rencana lengkap: `docs/film-costumes.md` di branch itu. **Dipause owner 4 Des malam**: lanjut pas owner bilang "lanjut".
+  **Kostum film + trial 14 hari + koin ✅ (5 Des)** di `b/kostum-film` (dari `b/hari-15-21`): 41 item dari 21 film, tab Film di
+  Ruang Ganti, koin + paket koin (nonaktif sampai billing nyala). Plus **kontak developer** di kepala halaman publik (permintaan owner).
+  Spesifikasi: `docs/film-costumes.md`. PR kostum film dibuka (base `b/hari-15-21`).
+  **Review PR A #1–#5 ✅ (5 Des)**: temuan #23–#38 di docs/security.md, perbaikan server + Lobi di PR #10. **Perbaikan launch sisi B ✅**
+  di `b/kostum-film`: halaman "Lanjut masuk" (link email tahan pemindai), petunjuk Google di browser dalam aplikasi, foto profil
+  dikecilin di browser, baris akun "Bukan kamu?", cek origin form (#39–#40). Daftar tes HP: `docs/tes-manual.md`.
   **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
@@ -55,7 +62,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B6 — Item premium & halaman beli | hari 10–11 | ✅ Selesai (B tiruan; di belakang `BILLING_ENABLED`, katalog v1 belum punya item premium) |
 | QA + review B-1/B-2 (B tiruan) | hari 12–13 | ✅ Selesai (temuan reviewer + security dibenerin; tes HP beneran nunggu owner/Fadli) |
 | B7 — Lobi tampilan (B tiruan) | hari 15–21 | ✅ Selesai + review bagian 1 & 2 (`b/hari-15-21`, PR B-3); nyala bareng Lobi beta A7 |
-| Kostum film + trial 14 hari + koin (B tiruan, permintaan owner 4 Des) | sebelum launch | 🟡 Baru mulai (`b/kostum-film`, mesin avatar WIP) |
+| Kostum film + trial 14 hari + koin (B tiruan, permintaan owner 4 Des) | sebelum launch | ✅ Kode selesai 5 Des (`b/kostum-film`); paket koin nyala setelah `BILLING_ENABLED` |
+| Kontak developer (B tiruan, permintaan owner 5 Des) | sebelum launch | ✅ Selesai (`b/kostum-film`) |
 - Gerbang "Fondasi jalan": **LOLOS**. Live di https://movieblend.vercel.app (Vercel, fungsi di `sin1` Singapore) + Supabase project `movieblend` (ref `kcxkdueulaoiydpcchny`, `ap-southeast-1`). Dideploy dari branch `a/hari-1-3` lewat Vercel CLI.
 - Gerbang "Data masuk (≥ 95% film ketemu)": **LOLOS**. Export asli haigie: 102/102 film = 100% (+ 8 serial TV dipisah). Dites juga end-to-end di produksi.
 
@@ -173,7 +181,22 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2.
   **Fix Gmail iOS mode gelap (owner 4 Des)**: app Gmail ngebalik email gelap jadi terang + logo keliatan kotak. Benerin pakai
   `color-scheme: light only` (nilai satu-satunya yang dihormati app Gmail) + logo email transparan (latar arang dibuang di script)
-- [x] Total test A+B (setelah merge A7 ke `b/hari-15-21` + B7 + review bagian 2): **672 unit lolos** (54 file; tes DB dilewati kalau nggak ada Postgres lokal)
+- [x] **A · 5 Des — beli cuma 18+** (syarat Polar, `docs/polar.md`): `POST /api/billing/checkout` ngecek `profiles` dulu →
+  403 `age_required` (tahun lahir belum dikonfirmasi) / `adults_only` (di bawah 18) sebelum checkout Polar dibikin. Logika `lib/billing/age.ts`
+  + tes, tes struktural di `api-routes.test.ts`. Teks `error.age_required` / `error.adults_only` (en+id) dibikin umum (nggak cuma Lobi); file B, silakan rapikan.
+- [x] **A · 5 Des — review PR B #6, #7, #9, #8 (wilayah A + file bareng)**: CI empat PR hijau di commit terakhir; audit keamanan
+  `b/kostum-film` (0 tinggi) + fix B di `1bc58ec` dicek (cek 18+ tinggal versi A, kunci per order, refund sebagian, cron trial). Review
+  kode: 0 blocker; temuan (CLAUDE.md Koleksi Film vs syarat HAKI Polar, saklar mati kostum film, docs refund/roster/privasi basi,
+  slug film di analitik, refund sebagian buat akun yang udah dihapus = 500 terus, dll.) dikirim ke sesi B lewat owner.
+  `docs/launch.md` disiapin buat jadwal maju (H-2 Sen 7 Des): urutan merge 9 PR (merge commit, base dipindah ke `main`), 14 migration
+  termasuk A7 + kostum film, env Polar/Rive. `docs/polar.md`: aturan refund koin disamain ke kode B
+- [x] **A · 5 Des — persiapan H-2 di komputer A (cuma baca ke produksi)**: Supabase CLI v3.5 login (owner) + `link`; `db push --dry-run
+  --remote` dari ujung tumpukan `1bc58ec`: produksi cuma punya `init`, 14 migration nunggu (jadi **15** sejak PR #10 masuk tumpukan:
+  `20261215000003_lobby_review_fix`). PostgreSQL 18 client (`pg_dump`, winget,
+  izin owner) + backup percobaan `public`/`auth`/`storage` (Postgres 17.12, 471 entri, di `Documents\movieblend-backups`, di luar repo;
+  password database di-reset + diketik owner di jendela cmd terpisah, karena prompt tersembunyi nggak jalan di panel Terminal app).
+  Runbook H-2 disesuaiin: `pnpm.cmd`, `--remote` wajib, backup pakai `pg_dump`. `db push` beneran nunggu merge `main`
+- [x] Total test A+B (`b/kostum-film` `cc2c948` + merge PR #10): **792 unit** (60 file) + **232 tes DB** (Postgres lokal), semua lolos
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -357,6 +380,93 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     - Lapor dari chat bisa milih pesan: 5 terakhir dari dia (paling baru kepilih), atau "nggak ada yang khusus".
     - Batasan spoof posisi + salah sasaran dicatat di `docs/security.md` (file bareng).
     - 16 tes baru di `tests/unit/lobby-review2.test.ts`, termasuk tiruan realtime-js buat antrian channel.
+- [x] **B tiruan (haigie) · Kostum film + trial 14 hari + koin** (`b/kostum-film`, 4–5 Des; spesifikasi `docs/film-costumes.md`;
+  lab `/[locale]/styleguide/views/wardrobe-film`, `-film-ended`, `-film-topup`)
+  - **41 item dari 21 film**, nama `Karakter – Film`: Fight Club, Little Miss Sunshine, Justice League (gelombang 1); Spider-Verse,
+    Joker, The Avengers, Black Panther (gelombang 2); The Big Lebowski, Pulp Fiction, Taxi Driver, A Clockwork Orange, The Royal
+    Tenenbaums, The Life Aquatic, Breakfast at Tiffany's, Drive, The Matrix, Kill Bill, Alien, La La Land, Spirited Away, The Shining
+    (gelombang 3). Outfit + tudung/topeng (`hood`) + jubah (`back`) + aksesori kepala/wajah/tangan/punggung + 1 latar (Bus Hoover)
+  - Avatar pixel: warna per kostum (`<slug>:<angka>` → `ITEM_COLORS`), jubah di belakang badan, lengan pose ikut warna kostum.
+    Tes `pixel-avatar` ngecek tiap slug kostum di migration punya wujud. `pnpm avatar:preview` → `film.png`
+  - **DB (wilayah A, migration `20261216000001_film_costumes`)**: kolom item `price_coins`/`collection`/`film`/`tmdb_id`,
+    `coin_wallets` + `coin_ledger` (RLS baca punya sendiri, client nggak bisa nulis), `buy_item_with_coins` (service role, satu
+    transaksi, kunci wallet), `equip_item` + trial, `release_trial_items` / `release_expired_trials` (di `cleanup_expired`), paket
+    koin di `products` (item XOR coins, seed nonaktif), `billing_grant`/`billing_revoke` ngerti paket koin (sekali per order).
+    16 tes DB (`coins.test.ts`)
+  - **API (wilayah A)**: `POST /api/me/items/buy` (rate limit `coinBuy`), `wardrobeFor` + koin + trial + `wearable`, status billing
+    + saldo, checkout paket koin
+  - **UI**: tab Film paling depan, "tiket" trial 14 sel + saldo + Top up, grup per film (judul + tahun), nama pendek di tile + harga
+    koin di bawah nama, kartu item "Dari {film}" + Letterboxd, buka pakai koin (konfirmasi) → langsung dipakai, kurang koin → sheet
+    Top up (paket yang cukup disorot), balik dari checkout paket = saldo server naik. Axe 0, tanpa overflow 390 / 1440, en / id
+  - 21 tes unit (`film-costumes`) + update `wardrobe`, `pixel-avatar`, `items` (DB)
+  - **Audit keamanan + laporan Polar A (5 Des sore).** Audit subagent `security`: nggak ada temuan tinggi. Yang dibenerin:
+    - **Refund paket koin** (sedang): dulu beli paket → belanjain → refund = kostumnya tetap. Sekarang saldo dipotong sebanyak baris
+      `topup` di buku besar. Kalau jadi minus, item yang dibeli pakai koin setelah top-up itu dicabut + dilepas (paling baru dulu,
+      harga dibalikin) sampai saldo nggak minus. Item yang dicabut bisa dibeli lagi (ref `<user>:<item>:<n>`).
+    - **Isi paket berubah** (rendah): refund pakai jumlah yang dulu masuk; isi paket dikunci begitu disambung ke Polar
+      (`products_coins_locked`), jadi ganti isi = SKU baru.
+    - **Kode diskon** (dugaan): `allow_discount_codes: false` di checkout.
+    - **Ekspor data** (rendah): `GET /api/me/export` bawa `coins { balance, ledger }`, dan `docs/privacy.md` nyebut data koin.
+    - Dari laporan A:
+      - Paket `coins-120` diganti `coins-300` (300 koin, $4,99; 650 / 1.400 tetap).
+      - Checkout cuma 18+ yang dikonfirmasi server. **Diganti versi A** pas penyelarasan (lihat bawah), sheet Top up tetap.
+      - Bagian koin di `docs/launch.md` cuma nyisain yang khusus paket koin, lainnya dirujuk ke `docs/polar.md`.
+    - Tes baru: 4 DB (kunci isi paket, refund nyabut item paling baru, refund nggak kepancing ubah isi paket, beli lagi) + 6 unit
+      (checkout 18+ sebelum Polar, diskon mati, harga seed, ekspor, sheet 18+).
+    - Sisa (Open items): trial bisa diulang pakai hapus akun, kostum trial habis masih tampil publik ≤ 24 jam sampai cron jalan,
+      retensi buku besar pas akun dihapus, cek nominal order di webhook.
+  - **Penyelarasan A ↔ B (5 Des malam)**, dari laporan sesi A. `origin/a/hari-15-21` (PR #5: panduan Polar + cek 18+ `90e04eb`)
+    di-merge ke `b/kostum-film`; bentrok cuma `docs/PROGRESS.md`.
+    - **Cek 18+ dobel dihapus:** checkout tinggal versi A (`purchaseAgeError`, lib/billing/age.ts): `age_required` (tahun lahir belum
+      diisi) / `adults_only` (di bawah 18). Blok `is_adult` punya B dibuang; `allow_discount_codes: false` tetap.
+    - **Sheet Top up ikut dua kode itu** (`payBlock` dari `purchaseAgeError` yang sama): belum isi tahun lahir = ajakan konfirmasi di
+      Pengaturan + tombol ke `/settings#age`, **tanpa nyebut 18** (aturan kalimat umur netral); udah dikonfirmasi di bawah 18 = kalimat 18+.
+    - **Kunci per order** (temuan A): `pg_advisory_xact_lock(hashtextextended('polar:' || p_order, 0))` di awal `billing_grant`,
+      `billing_revoke`, `billing_partial_refund`. Tes DB dua koneksi: refund megang kunci → grant nunggu → `refunded_before_paid`
+      (tanpa kunci tesnya gagal, udah dicek).
+    - **Refund sebagian paket koin** (temuan A, `lib/billing/events.ts` dulu ngabaiin): `order.refunded` + `partially_refunded` →
+      `billing_partial_refund(event, order, refunded_amount, net_amount)` (dua-duanya tanpa pajak, sen; dicek ke model `Order` SDK
+      Polar). Koin ditarik ceil(koin top-up × refund / net), kumulatif per order (ref `polar:<order>:<jumlah>`), event dobel / telat
+      nggak narik dua kali, refund penuh setelahnya cuma narik sisanya. Saldo minus → `coin_settle_negative` (aturan cabut yang sama).
+      Item premium: tetap dipunya (A6). Order belum di-grant → error, Polar kirim ulang. Refund ≥ net = dianggap penuh.
+    - **Cron tahan gagal** (temuan A): `release_expired_trials()` di sub-transaksi (`begin … exception`) di dalam `cleanup_expired`;
+      gagal = `trialItemsReleased: null` + baris `ops_events`, hapus retensi chat/laporan tetap jalan.
+    - Tes baru: 5 DB (refund sebagian kumulatif, refund sebagian nyabut kostum, sebelum paid + item tetap, kunci order, cron) + 9 unit
+      (event `partially_refunded`, sheet 3 keadaan en/id, checkout cuma satu cek umur, kunci + grant di migration, cron).
+- [x] **B tiruan (haigie) · Review PR A #1–#5 + perbaikan** (`b/review-a-fix` → PR #10, base `a/hari-15-21`, 5 Des). Tiga review
+  paralel (audit keamanan, PR #5 Lobi + umur, alur launch di Vercel/Supabase asli). Nggak ada yang ngeblok launch. Tabel lengkap:
+  docs/security.md › Review B tiruan (#23–#38). Yang dibenerin:
+  - **Import / TMDB:** pengayaan cuma buat film yang beneran disimpan, judul `adult` dilewati, tahun di luar 1870..2100 = `null`;
+    `enrichMissing` simpan per 50 baris, concurrency 8, tenggat (sisa = `skipped`); "Setuju" nunggu pengayaan maks 15 detik lalu hitung
+    dari yang ada (dulu bisa 504 di Vercel). `saveWatches` cek ID per 300; ekspor tanpa indent (batas respons 4,5 MB).
+  - **Profil publik API:** query apa pun / beda huruf besar-kecil = 404 (cache CDN nggak bisa dibobol `?r=acak`).
+  - **Lobi:** blokir → buka blokir balikin tolakan chat (`status_before_block`); pesan dicek panjang lagi setelah filter (NFKC);
+    minta chat dua arah barengan dikunci per pasangan; hitung online lewat `lobby_room_online()` (dulu kepotong 1000 baris).
+    Migration `20261215000003_lobby_review_fix.sql`.
+  - **PFP:** batas 4 MiB (body Vercel 4,5 MB). RSS non-200 dicatat (`import.rss.status`).
+  - **docs/launch.md:** `localhost` dihapus dari Redirect URLs, kapasitas login (Auth Rate Limits), cek RSS dari Vercel, cek broadcast
+    Realtime sebelum Lobi, SQL reset tahun lahir (dicoba di transaksi yang di-rollback).
+  - **Simulasi migration produksi:** DB cuma `init` + data mirip produksi, lalu semua migration jalan bersih, satu transaksi per file.
+  - Tes baru: enrich (skipped, adult, batch, tenggat, tahun), `compute.server`, `chat.server`, struktur route, 4 tes DB Lobi (mutasi dicek).
+- [x] **B tiruan (haigie) · Perbaikan launch sisi B** (`b/kostum-film`, 5 Des, dari review alur launch):
+  - **Baris akun** (`AccountLine`): "Masuk sebagai <email>" + "Bukan kamu?" (form POST `/auth/signout` bawa `next`) di `/start` dan
+    halaman undangan (yang udah login). Pagar login CSRF.
+  - **Link email tahan pemindai:** GET `/auth/confirm?token_hash=…` nggak langsung masukin, tapi 303 ke `/<locale>/login/continue`
+    (noindex, referrer `same-origin`, satu tombol) yang POST balik. Outlook Safe Links / gateway kantor nggak makan token lagi.
+    Balikan Google (`code`) tetap langsung.
+  - **Cek origin buat form** (`isSameOriginForm`, lib/security/origin.ts): POST `/auth/confirm` + `/auth/signout` cuma dari situs sendiri.
+    Ketemu pas dites di Chromium: halaman undangan (header `no-referrer`) bikin form POST ngirim `Origin: null`, jadi cek biasa nolak
+    "Bukan kamu?". `null` sekarang lolos cuma kalau `Sec-Fetch-Site: same-origin`. Dicek: browser asli (303) + curl 5 kombinasi header.
+  - **Browser dalam aplikasi** (Instagram, TikTok, Facebook, LINE, WebView Android/iOS): tombol Google diganti petunjuk buka di Chrome /
+    Safari + tombol salin link (Google nolak OAuth di sana). Deteksi `isInAppBrowser(ua)` client-only (server = tombol biasa).
+  - **Foto profil dikecilin di browser:** > 1,5 MB → maks sisi 1024 px, JPEG 0,9, latar arang (`shrink.ts`), "Lagi nyiapin fotonya…".
+    Dicek: foto 10,5 MB 4000 × 3000 → draf 1024 × 768 dalam ±0,3 detik. Teks bantuan nggak nyebut MB lagi.
+  - `docs/tes-manual.md` (baru): daftar tes HP 2 akun (email + Google, ZIP, undangan, reveal, hasil, Ruang Ganti, Lobi) + format lapor bug.
+  - Tes: `launch-review-b` (13) + `origin` (1) + `contact-developers` (baris akun).
+- [x] **B tiruan (haigie) · Kontak developer** (`b/kostum-film`, 5 Des, permintaan owner): tombol logo GitHub + TikTok satu warna di kiri
+  Sign in (landing + `PublicHeader`: undangan, About, Privasi, profil publik) → panel Developer 1 / Developer 2, tiap orang GitHub + TikTok
+  (`components/nav/developers.ts`). TikTok = link https ke profil (universal link / app link → langsung buka aplikasi TikTok kalau ada).
+  Font UI biasa (Geist), pola disclosure, axe 0. 4 tes (`contact-developers`)
 
 ## Keputusan
 
@@ -492,6 +602,13 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   koleksi film. **Risiko merek/hak cipta (DC, Marvel, studio) dicatat**: cek hukum + izin Merchant of Record sebelum `BILLING_ENABLED=true`.
 - (Kostum film, owner 4 Des) **Trial 14 hari per akun sejak daftar** (`profiles.created_at`): semua kostum film bisa dipakai gratis.
   Setelah itu kostum yang belum dibeli dilepas otomatis; beli satu per satu pakai **koin** yang di-top-up (paket koin lewat Polar).
+- (Kostum film, B tiruan 5 Des) Kostum film **`premium = false`**, kepemilikan = `inventory` dari `buy_item_with_coins`, bukan entitlement
+  Polar per item. Uang cuma masuk lewat webhook (paket koin); belanja koin cuma lewat RPC server. Refund paket koin = saldo dikurangi
+  (boleh minus), kostum yang udah dibeli nggak dicabut.
+- (Kostum film, B tiruan 5 Des) Aksesori tangan cuma digambar di tangan kulit, jadi kostum bersarung tangan nyembunyiin palu/kapak/sabun.
+  Dibiarin (konsisten dengan item lama), dicatat di docs/characters.md.
+- (Kontak developer, owner 5 Des) Link TikTok pakai `https://www.tiktok.com/@…`, bukan `tiktok://` / `intent://`: nama paket TikTok beda
+  per region (Indonesia sering `trill`), universal link / app link yang paling aman. Font panel = font UI biasa (owner nolak serif).
 
 ## Open items
 
@@ -520,8 +637,27 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Dari owner (sisa)**: secret GitHub `OPS_URL`/`OPS_SECRET` (pas produksi), font display + bukti lisensi (web + embed).
 - [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
   Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).
-- [ ] **Polar**: bikin akun + produk di sandbox, isi tabel `products` (sku, polar_product_id, item_id), webhook ke `/api/billing/webhook`
-  (event `order.paid`, `order.refunded`), env `POLAR_*`. Baru nyala setelah izin komersial TMDB beres.
+- [ ] **Kostum film, sisa audit 5 Des (keputusan A / owner):**
+  - (a) Trial 14 hari bisa diulang pakai hapus akun lalu daftar lagi. Usul: hash email (HMAC) "trial udah dipakai".
+    Owner 5 Des: trial 14 hari sejak daftar tetap buat semua akun, termasuk yang daftar sebelum fitur ini (nggak ada reset).
+  - (b) Kostum trial yang udah habis masih tampil di profil publik / Lobi / kartu sampai cron harian jalan (≤ 24 jam; wajib
+    `CRON_SECRET` di produksi). Usul: `effective_loadout()` dipakai semua loader publik.
+  - ~~(c) Buku besar koin ikut kehapus pas akun dihapus.~~ **Diputusin owner 5 Des (ikut usul B):** riwayat koin disimpan selama
+    akun ada (buat refund + sengketa, kebaca di ekspor data), ikut kehapus total pas akun dihapus, tanpa salinan anonim. Catatan uang
+    (invoice, pajak, chargeback) udah disimpan Polar sebagai Merchant of Record. Ini juga yang sekarang jalan (cascade), nggak ada kode baru.
+  - (d) Webhook belum ngecek nominal + mata uang order. Kode diskon udah dimatiin. Usul: catat `ops_events` kalau di bawah `price_cents`.
+- [ ] **Owner 5 Des: kostum superhero tetap kayak sekarang** (nggak diubah). Aman buat launch karena `BILLING_ENABLED=false` (cuma trial
+  gratis). Sebelum pembayaran nyala tetap wajib dicek ulang ke kebijakan HAKI Polar (syarat di `docs/polar.md`).
+- [ ] **Jualan kostum superhero** (Iron Man, palu Thor, Black Panther, Miles, Justice League): desain karakter studio. Polar ngelarang
+  produk yang ngelanggar HAKI, jadi sebelum `BILLING_ENABLED` putusin: jangan dijual, atau versi "terinspirasi" dengan nama generik (owner).
+- [ ] **Polar** (panduan lengkap: `docs/polar.md`, dicek ke docs Polar 5 Des): yang dijual cuma **paket koin** (`coins-300/650/1400`,
+  konsep koin di `b/kostum-film`). Sandbox: akun + org + 3 produk one-time → token `checkouts:write` → webhook (Raw, `order.paid` +
+  `order.refunded`) ke staging → SQL `polar_product_id`. Produksi: akun payout Stripe Connect Express (rekening bank Indonesia, IDR) +
+  review akun Polar. Nyala setelah: izin komersial TMDB, kostum film versi tanpa logo studio (kebijakan HAKI Polar). Top-up cuma 18+ udah dipasang (5 Des).
+  Fee Starter 5% + $0,50 (+1,5% kartu non-AS): paket 120 koin $1,99 kepotong ±32% → **owner 5 Des: paket termurah jadi
+  `coins-300` (300 koin, $4,99)**.
+  Seed + fixture + tes `b/kostum-film` udah `coins-300` (B tiruan, 5 Des).
+  Sandbox 5 Des: org `movieblend-project` + 3 produk (ID di `docs/polar.md`); token + webhook nunggu staging.
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
 - [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
@@ -625,7 +761,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   | Ruang Ganti (B5) | `GET /api/me/items` · `POST /api/me/loadout` `{ slot, itemId \| null }` / `{ skinTone }` | katalog + `owned` + `progress` ("tinggal N lagi") + loadout |
   | PFP (B5) | `POST /api/me/pfp` multipart `file` + `kind=upload/headshot` | `{ pfp: { kind, url } }` |
   | Profil publik (B5) | `GET /api/u/<username>` | `{ username, verified, loadout, top4, persona, badges }` |
-  | Item premium (B6) | `POST /api/billing/checkout` `{ productId }` · `GET /api/billing/status` · `GET /api/items/<slug>/asset` | 404 `billing_disabled` selama mati |
+  | Item premium (B6) | `POST /api/billing/checkout` `{ productId }` · `GET /api/billing/status` · `GET /api/items/<slug>/asset` | 404 `billing_disabled` selama mati. Checkout: 403 `age_required` / `adults_only` (beli cuma 18+; sembunyiin tombol beli kalau `GET /api/me` `isAdult: false`) |
 
   Teks: alasan `reason.*`, persona `persona.*`/`duoPersona.*` (`same` pakai param `persona` = `t('persona.<a>')`), genre `genre.<slug>`,
   item `item.*`. Tanggal di `recWhy.releaseIn` dikirim ISO, diformat di UI. Import sekarang balikin `unlocked` (slug item yang kebuka).
@@ -655,10 +791,24 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 - **B7 (PR B-3), file wilayah A yang disentuh, tolong cek:** `lib/lobby/server/lobby.server.ts` → `RosterEntry.avatar` (tipe
   `RosterAvatar`, cuma hair/outfit/pose/skinTone/equipped lewat `rosterAvatar()`), biar roster nggak bawa PFP / data profil lain.
-- **Kostum film (PR berikutnya), bakal nyentuh wilayah A:** migration baru (kolom item `price_coins`/`collection`/`tmdb_id`, `coin_wallets`,
-  `coin_ledger`, RPC `buy_item_with_coins`, `equip_item` + trial 14 hari, paket koin di `products` + `billing_grant`/`billing_revoke`),
-  `lib/items/wardrobe.server.ts`, route baru `POST /api/me/items/buy`, `app/api/billing/*`. Detail di `docs/film-costumes.md`.
+- **Kostum film (PR `b/kostum-film`), file wilayah A yang disentuh, tolong cek:** migration `20261216000001_film_costumes.sql` (kolom
+  item, `coin_wallets`, `coin_ledger`, `buy_item_with_coins`, `equip_item` + trial, `release_trial_items`, paket koin di `products`,
+  `billing_grant`/`billing_revoke`/`cleanup_expired` didefinisi ulang), `lib/items/{wardrobe.server,catalog.server,trial}.ts`, route baru
+  `POST /api/me/items/buy`, `app/api/billing/{checkout,status}` (checkout: cek 18+ sekarang cuma versi A), `lib/billing/{events,webhook.server}.ts`
+  (refund sebagian), `lib/billing/polar.ts`
+  (`allow_discount_codes: false`), `lib/profile/me.server.ts` (ekspor koin), `lib/supabase/database.types.ts`, `lib/security/limits.ts` (`coinBuy`),
+  `lib/ops/track.server.ts` (`item_bought_coins`). File bareng: CLAUDE.md (pengecualian Koleksi Film), `docs/naming.md`,
+  `docs/characters.md`, `docs/launch.md` (runbook paket koin), `docs/film-costumes.md`.
 
+- **Review PR #1–#5 (PR #10, base `a/hari-15-21`, merge duluan), file wilayah A yang diubah, tolong cek:** `app/api/import/watches`,
+  `lib/tmdb/{client,enrich,details.server}.ts`, `lib/blend/compute.server.ts`, `lib/profile/public.server.ts` + `app/api/u/[username]`,
+  `lib/import/{save,rss}.server.ts`, `app/api/me/export`, `lib/profile/pfp.ts`, `lib/lobby/server/{schemas,chat.server,lobby.server}.ts`,
+  `lib/supabase/database.types.ts`, migration `20261215000003_lobby_review_fix.sql`. File bareng: `docs/launch.md`, `docs/security.md`.
+- **Perbaikan launch sisi B (`b/kostum-film`), file wilayah A yang diubah, tolong cek:**
+  - `app/auth/confirm/route.ts`: GET `token_hash` → 303 ke halaman "Lanjut masuk" (B); POST baru (cek origin form → `verifyOtp`).
+    `code` (Google) nggak berubah. **Template email nggak perlu diubah** (link tetap ke `/auth/confirm`).
+  - `app/auth/signout/route.ts`: baca `next` (dari baris akun) + cek origin form.
+  - `lib/security/origin.ts`: `isSameOriginForm` baru (cuma dipakai dua route form di atas; `isSameOrigin` buat API nggak berubah).
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
 - **Usul** (belum diubah): `lib/types.ts` → `Item.mesh3d` jadi `rig2d?: { socket: Socket; value: string }` (value = nilai enum di .riv). Kepake pas A5 (katalog item).
@@ -668,9 +818,10 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## TODO berikutnya
 
-> **Dipause owner 4 Des malam.** Pas owner bilang "lanjut", langsung eksekusi urutan di bawah (Orang B tiruan).
-
 - Owner: ganti App Password Gmail ±11 Des (lihat Open items).
+- Owner (urut): merge PR sesuai urutan di Status sekarang (setelah review A + Fadli) → izinin A jalanin H-2 → hapus `localhost` dari
+  Redirect URLs Supabase + cek Auth Rate Limits (docs/launch.md) → **tes HP 2 akun pakai `docs/tes-manual.md`** (Sen 7) → lapor bug
+  pakai format di bawah file itu → B tiruan + A benerin.
 - Orang A: H-3 beres (4 Des), **A7 kode selesai** (PR #5 nunggu review B). Lanjut staging Supabase asli (`movieblend-staging`, owner bikin
   di dashboard → `pnpm flow` + `pnpm attack` + `pnpm load` ke sana, termasuk cek Realtime Lobi), lalu **docs/launch.md** H-2 (merge + migration + env Vercel termasuk `AUTH_GOOGLE_ENABLED=true` + key Turnstile,
   lalu CAPTCHA Supabase; setelah B review & izin owner), H-1 `pnpm smoke` + tes login email/Google, hari H pantau.
@@ -691,15 +842,16 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - [x] Hari 12–13 (B tiruan): QA semua view + audit a11y + reviewer + security, temuan dibenerin, PR B-1 / B-2 dibuka.
   - [ ] Tes di HP beneran (owner/Fadli) + alur dua akun di Supabase asli (setelah migration H-2).
   - [x] Hari 15–21: **B7** Lobi (isometrik 2D): kode + perbaikan review bagian 1 (`b/hari-15-21`).
-  - [ ] **Kostum film + trial + koin** (B tiruan, `b/kostum-film`, prioritas 1). Rencana + daftar kostum: `docs/film-costumes.md`.
-    Urutan: (1) mesin avatar: warna per item `<slug>:<angka>` + lapisan jubah `back` (WIP, udah di-commit) → (2) gambar pixel
-    ±35 kostum, mulai Fight Club, Little Miss Sunshine, Justice League → (3) migration koin/trial + tes DB → (4) API → (5) UI Ruang Ganti
-    (tab Film, banner trial, saldo koin, top-up) + i18n → (6) fixture + QA screenshot → (7) docs (CLAUDE.md, naming, characters, launch)
-    → (8) PR (base `b/hari-15-21`). Bagian A (migration, `lib/billing`, `app/api`, `lib/items`) ditandain di PR biar A cek.
+  - [x] **Kostum film + trial + koin** (B tiruan, `b/kostum-film`, 5 Des): 41 item / 21 film, PR dibuka (base `b/hari-15-21`).
+    Nunggu: review A (migration + API) + Fadli (enum `character.riv` = slug di docs/characters.md › Koleksi Film), cek hukum merek
+    sebelum `BILLING_ENABLED`.
+  - [x] **Kontak developer** di kepala halaman publik (B tiruan, 5 Des).
   - [x] **B7 perbaikan review bagian 2** (B tiruan, `b/hari-15-21`, 5 Des): chat sheet ketutup tapi thread masih dianggap kebuka; pesan yang
     nyampe sebelum fetch pertama ChatThread hilang; respons basi CardSheet (`key={userId}`); `not_in_lobby` + retry roster pertama di
     `useLobbyRoom`; channel dobel di `http.ts`; `useMediaQuery` pakai `64rem`; timer buka mute pas `mutedUntil`; toast: timer ulang pas
     key sama + pause pas hover/fokus; kalimat umur netral (`doneMinor`, `settings.ageBody`, pisah `privacyMinor`); lapor chat bisa pilih
     pesan; catat batasan spoof broadcast. Lalu PROGRESS + PR B-3 (base `b/hari-8-13`).
-  - [ ] Permintaan A (doc 4 Des): email yang login di layar import `/start`; rapihin kalimat `error.*`; review PR #1/#3/#4/#5 +
-    approve `Rec.genreIds` + review kartu "Marquee".
+  - [x] Permintaan A (doc 4 Des): email yang login di layar import `/start` (baris akun); rapihin kalimat `error.*`; review PR
+    #1/#3/#4/#5 (PR #10) + approve `Rec.genreIds` + review kartu "Marquee".
+  - [x] Perbaikan launch sisi B (5 Des): "Lanjut masuk", Google di browser dalam aplikasi, foto dikecilin, cek origin form.
+  - [ ] Setelah deploy H-2: benerin bug dari tes HP (`docs/tes-manual.md`). Cek broadcast Realtime Lobi (#36) bareng A sebelum Lobi dibuka.

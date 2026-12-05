@@ -162,7 +162,8 @@ describe('Ruang Ganti: toWardrobeItems', () => {
     expect(item({ premium: true, source: 'taste' }).source).toBe('premium');
     expect(item({ source: 'shop' }).source).toBe('starter');
     expect(item({ source: 'duo' }).source).toBe('duo');
-    expect(item({ rarity: 'legendary' }).rarity).toBe('common');
+    expect(item({ rarity: 'legendary' }).rarity).toBe('legendary');
+    expect(item({ rarity: 'mythic' }).rarity).toBe('common');
   });
 
   it('bingkai cuma buat dekorasi dari folder publik kita', () => {
@@ -380,14 +381,14 @@ describe('B6: balik dari checkout', () => {
 
   it('SKU dicatat sebelum pindah ke checkout; lab /styleguide nggak pernah manggil checkout', () => {
     const src = readFileSync(join(root, 'components', 'identity', 'WardrobeView.tsx'), 'utf8');
-    const onBuy = src.slice(src.indexOf('const onBuy'), src.indexOf('const selectTab'));
+    const onBuy = src.slice(src.indexOf('const onBuy'), src.indexOf('const onUnlock'));
     expect(onBuy.indexOf('rememberCheckoutSku(')).toBeGreaterThan(-1);
     expect(onBuy.indexOf('rememberCheckoutSku(')).toBeLessThan(onBuy.indexOf('location.assign'));
     expect(onBuy.indexOf('if (fixture)')).toBeLessThan(onBuy.indexOf("'/api/billing/checkout'"));
     // Banner balik-dari-checkout disimpan lokal, biar nggak ilang pas ?checkout_id dibuang dari URL.
     expect(src).toMatch(/useState\(checkoutReturn\)/);
     // Balik dari Polar lewat bfcache: tombol beli nggak nyangkut.
-    expect(src).toMatch(/e\.persisted\) setBuying\(false\)[\s\S]*addEventListener\('pageshow'/);
+    expect(src).toMatch(/e\.persisted\) \{\s*setBuying\(false\);\s*setPackBusy\(null\);[\s\S]*addEventListener\('pageshow'/);
   });
 
   it('status bayar nggak dibaca dari URL (cuma checkout_id sebagai pemicu)', () => {
@@ -451,7 +452,7 @@ describe('B5/B6: render', () => {
     const hair = toWardrobeItems([raw({ kind: 'hair', slug: 'bob', rig2d: null, source: 'starter', unlock: null, progress: null, owned: true })])[0]!;
     const wornHair = tile(hair, true);
     expect(wornHair).not.toContain('aria-pressed');
-    expect(wornHair).toContain(`aria-label="${en.item.bob}, ${en.wardrobe.wearing}"`);
+    expect(wornHair).toContain(`>${en.item.bob}, ${en.wardrobe.wearing}<`);
     const glasses = item({ owned: true, progress: null });
     expect(tile(glasses, true)).toContain('aria-pressed="true"');
     expect(tile(glasses, false)).toContain('aria-pressed="false"');

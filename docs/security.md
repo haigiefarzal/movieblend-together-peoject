@@ -73,12 +73,39 @@ Belum: `attack` + `flow` ke Supabase staging beneran (token Supabase belum valid
 | 21 | Log Actions (repo public) nyetak rincian error | 2 | ✅ Cuma angka |
 | 22 | `TURNSTILE_SECRET_KEY` / `CRON_SECRET` kosong di produksi = fitur mati diam-diam | ops | ✅ Dicatat ke `ops_events`; masuk checklist env docs/launch.md |
 
+### Review B tiruan (haigie) atas PR #1–#5 (5 Des, branch `b/review-a-fix`)
+
+Tiga review paralel (audit keamanan, PR #5 Lobi + umur, alur launch di Vercel/Supabase asli). Nggak ada yang ngeblok launch.
+
+| # | Temuan | Nilai | Status |
+| --- | --- | --- | --- |
+| 23 | Import: `enrichLater` dapet ID yang nggak disimpan → body berisi ID acak nyuruh server ambil ribuan detail TMDB (+ film `adult` bisa masuk katalog) | 4 | ✅ Cuma film tersimpan; `adult` dilewati |
+| 24 | `/api/u/<username>` di-cache CDN per URL, `?r=acak` / beda huruf besar-kecil = miss (muat 20.000 tontonan) | 3 | ✅ Query apa pun / ejaan lain = 404 |
+| 25 | Redirect URLs produksi masih ada `localhost` | info | ✅ Dihapus dari runbook (owner hapus di dashboard) |
+| 26 | Lobi: blokir + buka blokir ngereset tolakan chat | 5 | ✅ `status_before_block`, tolakan balik |
+| 27 | Lobi: NFKC manjangin pesan lewat 500 → constraint DB → 503 + alarm | 3 | ✅ Dicek lagi setelah filter (400) |
+| 28 | Lobi: minta chat dua arah barengan → unique violation 503 | 2 | ✅ Kunci per pasangan → auto-accept |
+| 29 | Lobi: hitung online ambil semua sesi (batas 1000 baris PostgREST) | 2 | ✅ `lobby_room_online()` di SQL |
+| 30 | Tahun lahir salah isi nggak bisa dibenerin | ops | ✅ SQL reset di docs/launch.md › Moderasi |
+| 31 | Import ZIP besar: pengayaan disimpan sekali di akhir → kepotong `maxDuration`, "Setuju" ikut nunggu TMDB → 504 | ops | ✅ Simpan per 50, concurrency 8, Setuju maks 15 detik lalu hitung dari yang ada |
+| 32 | Upload PFP 5 MiB > batas body Vercel 4,5 MB | ops | ✅ 4 MiB + foto dikecilin di browser (B) |
+| 33 | Tahun TMDB di luar 1870..2100 bikin satu batch upsert gagal | 2 | ✅ Jadi `null` |
+| 34 | `saveWatches` 1000 ID di satu `in` (URL ±10 KB); ekspor pakai indent (lewat 4,5 MB) | 2 | ✅ Dipotong 300; tanpa indent |
+| 35 | RSS Letterboxd belum pernah diambil dari IP Vercel (Cloudflare) | ops | ✅ Status dicatat `import.rss.status`; cek di runbook |
+| 36 | Event server → kotak masuk Realtime belum dites ke Supabase asli | ops | ⬜ Cek manual sebelum Lobi dibuka (docs/launch.md › Lobi beta 5) |
+| 37 | Link email dibuka scanner (Outlook Safe Links) → token kepakai duluan | ops | ✅ Halaman "Lanjut masuk" (POST) di B |
+| 38 | Google OAuth ditolak di browser dalam aplikasi (Instagram/TikTok) | ops | ✅ Tombol Google diganti petunjuk buka di browser (B) |
+| 39 | Logout CSRF: form dari situs lain bisa nge-POST `/auth/signout` | 2 | ✅ Cuma dari situs sendiri (`isSameOriginForm`) |
+| 40 | Halaman ber-`Referrer-Policy: no-referrer` (undangan; dulu juga "Lanjut masuk") bikin form POST-nya ngirim `Origin: null` → cek origin biasa nolak "Bukan kamu?" + "Lanjut masuk" (ketemu pas dites di Chromium) | 6 | ✅ `isSameOriginForm`: `null` lolos cuma kalau `Sec-Fetch-Site: same-origin`; "Lanjut masuk" pakai referrer `same-origin` |
+
 ## Keputusan & risiko yang diterima
 
 - **CSP tanpa nonce** (`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' challenges.cloudflare.com`). Nonce bikin semua halaman dinamis (halaman B nggak bisa statis/CDN). Pengaman lain: React escape semua teks, nggak ada `dangerouslySetInnerHTML` dengan data user, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`. Konsekuensi: kalau ada XSS, cookie sesi Supabase (bukan HttpOnly, bawaan `@supabase/ssr`) bisa dibaca. Ditinjau ulang kalau ada konten buatan user yang dirender (chat Lobi, A7). **A7:** isi chat disaring + disamarkan di server sebelum disimpan, dikirim sebagai teks biasa (JSON); B7 wajib render sebagai teks React (tanpa `dangerouslySetInnerHTML`, tanpa auto-link). Link di chat disamarkan jadi `***`, jadi nggak ada URL buatan user yang bisa diklik.
 - **Rate limiter fail-open.** Kalau database limiter gangguan, request lolos tapi dicatat (`rate-limit` di `ops_events`). Supabase Auth, Turnstile, dan batas TMDB tetap jadi pagar. Alternatif (fail-closed) bikin seluruh situs mati saat Postgres lambat.
 - **`seenTogether` nampilin rating dua orang setelah setuju.** Itu fiturnya. Profil Letterboxd memang selalu publik (rating + diary kebaca di letterboxd.com), jadi yang "bocor" lewat akun palsu adalah data yang udah publik. Pagar: undangan cuma bisa dipakai sekali, batas 20.000 tontonan, persetujuan dua arah.
-- **Login CSRF lewat link `token_hash`** (penyerang ngirim link login akunnya sendiri). Alur sekarang pakai `code` (PKCE, harus browser yang sama), jadi belum kena. Kalau template email diganti ke `token_hash` (docs/launch.md, biar link jalan di browser mana pun), mitigasinya di UI B: email akun yang lagi login selalu kelihatan di header dan di layar import/undangan.
+- **Login CSRF lewat link `token_hash`** (penyerang ngirim link login akunnya sendiri). Template email sekarang `token_hash` (biar link jalan di browser mana pun). Pagar (5 Des):
+  - GET `/auth/confirm` nggak masukin siapa-siapa, cuma oper ke halaman "Lanjut masuk"; token dipakai lewat form POST yang cuma diterima dari situs sendiri (`isSameOriginForm`). Situs jahat nggak bisa nge-POST token akun penyerang.
+  - Link mentah dari penyerang yang diklik korban tetap bisa masukin korban ke akun penyerang kalau korban mencet "Lanjut masuk". Mitigasinya di UI B: email akun yang lagi login kelihatan di menu akun, `/start`, dan halaman undangan (baris akun + "Bukan kamu?").
 - **Kode verifikasi 4 karakter** (32^4 ≈ 1 juta). Penyerang nggak bisa naruh list di RSS korban, jadi yang mungkin cuma kebetulan list lama korban sama dengan kode baru: 10 percobaan / klaim, 5 klaim / jam. Teks B: suruh user hapus list `MB-XXXX` setelah terverifikasi.
 - **`is_adult` default `false` buat semua orang** sampai konfirmasi umur (A7: `POST /api/me/age`, sekali, cuma tahun lahir). Dewasa = umur minimum (ulang tahun dianggap belum lewat) ≥ 18, jadi yang lahir tahun ini−18 baru dianggap dewasa tahun depan; cron harian naikin otomatis. Umurnya self-declared (nggak ada verifikasi KTP); pagarnya: cuma sekali, dicek konservatif, dan di bawah 13 dikunci tanpa nyimpen tahun lahir.
 - **Lobi: payload presence/broadcast dari client nggak dipercaya.** Realtime nggak nyap identitas pengirim di payload, jadi orang yang satu instance bisa ngirim posisi atas nama `userId` lain. Pagar: B7 cuma gambar avatar yang ada di `GET /api/lobby/roster` (dari tabel sesi), cuma baca `x`/`y`/`facing` (divalidasi), teks dari payload client nggak pernah dirender; emote & semua event penting lewat server ke topic `:sys` yang nggak bisa ditulis client. Posisi palsu = gangguan visual doang. Relay posisi lewat server = v1.1 kalau perlu.

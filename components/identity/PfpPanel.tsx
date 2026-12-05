@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button';
 import { FormStatus } from '@/components/ui/Field';
 import { cx } from '@/components/ui/cx';
 import type { PublicLoadout } from '@/lib/profile/public';
+import { shrinkPhoto } from './shrink';
 import { pfpFileProblem, PFP_UPLOAD } from './wardrobe';
 
 export interface PfpDraft {
@@ -19,7 +20,7 @@ export interface PfpDraft {
 /**
  * Tab PFP di Ruang Ganti (B5): upload foto sendiri ATAU "Bikin PFP dari karakter" (headshot pixel 512 px dari canvas).
  * Dua-duanya jadi draf dulu (kelihatan di panggung), baru disimpan kalau dipencet "Pakai". Server yang crop, kompres,
- * dan buang EXIF (POST /api/me/pfp); client cuma nyaring tipe & ukuran biar nggak buang kuota.
+ * dan buang EXIF (POST /api/me/pfp); client nyaring tipe, ngecilin foto besar dulu (`shrinkPhoto`), lalu cek ukuran.
  * Object URL draf dilepas sama pemilik state (WardrobeView), karena draf tetap tampil di panggung walau tab ganti.
  */
 export function PfpPanel({
@@ -43,6 +44,7 @@ export function PfpPanel({
   const [status, setStatus] = useState<{ tone: 'muted' | 'error'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [making, setMaking] = useState(false);
+  const [preparing, setPreparing] = useState(false);
 
   const setDraft = (blob: Blob, kind: PfpDraft['kind']) => {
     setStatus(null);
@@ -60,15 +62,31 @@ export function PfpPanel({
     }
   };
 
-  const onFile = (file: File | undefined) => {
+  const onFile = async (file: File | undefined) => {
     if (input.current) input.current.value = '';
     if (!file) return;
-    const problem = pfpFileProblem(file);
-    if (problem) {
-      setStatus({ tone: 'error', text: t(problem === 'too_large' ? 'wardrobe.pfp.tooLarge' : 'error.not_image') });
+    if (pfpFileProblem({ type: file.type, size: 0 }) === 'not_image') {
+      setStatus({ tone: 'error', text: t('error.not_image') });
       return;
     }
-    setDraft(file, 'upload');
+    // Foto besar dikecilin dulu di browser (batas body fungsi 4,5 MB). Gagal decode = pakai file asli, server yang nilai.
+    let blob: Blob = file;
+    if (file.size > PFP_UPLOAD.shrinkAbove) {
+      setPreparing(true);
+      setStatus({ tone: 'muted', text: t('wardrobe.pfp.preparing') });
+      try {
+        blob = await shrinkPhoto(file, PFP_UPLOAD.maxSide);
+      } catch {
+        blob = file;
+      } finally {
+        setPreparing(false);
+      }
+    }
+    if (pfpFileProblem({ type: blob.type || file.type, size: blob.size }) === 'too_large') {
+      setStatus({ tone: 'error', text: t('wardrobe.pfp.tooLarge') });
+      return;
+    }
+    setDraft(blob, 'upload');
   };
 
   const save = async () => {
@@ -147,7 +165,8 @@ export function PfpPanel({
               type="file"
               accept={PFP_UPLOAD.types.join(',')}
               className="sr-only"
-              onChange={(e) => onFile(e.currentTarget.files?.[0])}
+              disabled={preparing}
+              onChange={(e) => void onFile(e.currentTarget.files?.[0])}
             />
           </div>
         </div>

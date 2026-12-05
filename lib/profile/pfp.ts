@@ -6,7 +6,8 @@ import { HttpError } from '@/lib/api/errors';
  * Olah foto profil (A5): cek beneran gambar (magic bytes, bukan cuma Content-Type), putar sesuai EXIF,
  * crop persegi 512 px, simpan WebP. sharp nggak nyalin metadata (EXIF/GPS) kecuali diminta, jadi kebuang.
  */
-export const PFP_MAX_BYTES = 5 * 1024 * 1024;
+/** 4 MiB: body request fungsi Vercel maks 4,5 MB (lewat itu 413 bukan JSON dari Vercel). Client ngecilin foto dulu. */
+export const PFP_MAX_BYTES = 4 * 1024 * 1024;
 export const PFP_SIZE = 512;
 
 export class PfpError extends HttpError {

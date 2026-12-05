@@ -12,8 +12,13 @@
  *   q kain gelap · Q bayangannya · y emas · Y emas tua · r kelopak · R kelopak tua · u kantung mata
  *   b sampul buku · B bayangannya · k garis tegas (manual)
  *
- * Slug = slug item di supabase/migrations/20261209000001_items_seed.sql (sama dengan enum di character.riv).
+ * Slug = slug item di supabase/migrations/20261209000001_items_seed.sql + 20261216000001_film_costumes.sql (sama dengan
+ * enum di character.riv).
+ *
+ * Kostum film (film.ts) boleh punya warna sendiri: angka `0`–`9` di gambarnya = `colors[angka]` item itu. Di grid
+ * jadi kunci `<slug>:<angka>` (lihat `ITEM_COLORS`), jadi dua kostum nggak pernah rebutan warna.
  */
+import { FILM_ACCESSORIES, FILM_OUTFITS } from './film';
 
 export const GRID_W = 22;
 export const GRID_H = 28;
@@ -126,6 +131,10 @@ export interface Outfit {
   body: Layer;
   /** Tudung yang dipakai di kepala: nutup rambut. */
   hood?: Layer;
+  /** Digambar di belakang badan (jubah). */
+  back?: Layer;
+  /** Warna khusus item ini: angka di gambar → hex. */
+  colors?: Readonly<Record<string, string>>;
   sleeve: string;
   sleeveShade: string;
   pants: string;
@@ -263,6 +272,7 @@ export const OUTFITS: Record<string, Outfit> = {
     pants: 'n',
     pantsShade: 'N',
   },
+  ...FILM_OUTFITS,
 };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -367,6 +377,8 @@ export interface Accessory {
   behind?: boolean;
   /** Frame kedua (aura bergerak). */
   alt?: Layer;
+  /** Warna khusus item ini: angka di gambar → hex. */
+  colors?: Readonly<Record<string, string>>;
 }
 
 export const ACCESSORIES: Record<string, Accessory> = {
@@ -438,7 +450,18 @@ export const ACCESSORIES: Record<string, Accessory> = {
       '...R..................',
     ),
   },
+  ...FILM_ACCESSORIES,
 };
+
+/** Kunci warna khusus item di grid: `<slug>:<angka>`. */
+export const colorKey = (slug: string, ch: string) => `${slug}:${ch}`;
+
+/** Semua warna khusus kostum (masuk ke palet avatar). */
+export const ITEM_COLORS: Readonly<Record<string, string>> = Object.fromEntries(
+  [...Object.entries(OUTFITS), ...Object.entries(ACCESSORIES)].flatMap(([slug, item]) =>
+    Object.entries(item.colors ?? {}).map(([ch, hex]) => [colorKey(slug, ch), hex] as const),
+  ),
+);
 
 function cells(x0: number, y0: number, rows: string[]): CellOp[] {
   const out: CellOp[] = [];

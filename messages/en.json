@@ -279,6 +279,15 @@
     "privacy": "Privacy",
     "language": "Language"
   },
+  "contact": {
+    "open": "Contact the developers",
+    "title": "Contact the developers",
+    "lede": "Found a bug or have an idea? Message us directly.",
+    "developer": "Developer {n}",
+    "github": "GitHub",
+    "tiktok": "TikTok",
+    "tiktokHint": "(opens the TikTok app if installed)"
+  },
   "auth": {
     "title": "Sign in to MovieBlend",
     "emailLabel": "Email",
@@ -295,7 +304,16 @@
     "limited": "Too many tries. Try again in {minutes} min.",
     "paused": "New sign-ups are paused for a moment. If you already have an account, check your email for the link.",
     "linkError": "That sign-in link expired or was already used. Send a new one.",
-    "oauthError": "Google sign-in didn't go through. Try again, or use your email."
+    "oauthError": "Google sign-in didn't go through. Try again, or use your email.",
+    "inAppGoogle": "Google sign-in doesn't work inside app browsers like Instagram or TikTok. Open this page in Chrome or Safari, or use your email below.",
+    "copyPageLink": "Copy this page link",
+    "pageLinkCopied": "Copied. Paste it in Chrome or Safari.",
+    "continue": {
+      "title": "Finish signing in",
+      "body": "Tap the button to sign in to MovieBlend on this device.",
+      "button": "Sign in",
+      "why": "This extra tap stops email link scanners from using up your sign-in link."
+    }
   },
   "common": {
     "close": "Close",
@@ -510,13 +528,54 @@
     "animatorSketchbook": "Animator Sketchbook",
     "rosePetals": "Rose Petals",
     "tornTicket": "Torn Ticket (Duo Set)",
-    "velvetCurtain": "Velvet Curtain"
+    "velvetCurtain": "Velvet Curtain",
+    "tylerDurdenFightClub": "Tyler Durden – Fight Club",
+    "theNarratorFightClub": "The Narrator – Fight Club",
+    "marlaSingerFightClub": "Marla Singer – Fight Club",
+    "soapBarFightClub": "Soap Bar – Fight Club",
+    "oliveHooverLittleMissSunshine": "Olive Hoover – Little Miss Sunshine",
+    "oliveGlassesLittleMissSunshine": "Olive's Glasses – Little Miss Sunshine",
+    "dwayneHooverLittleMissSunshine": "Dwayne Hoover – Little Miss Sunshine",
+    "hooverBusLittleMissSunshine": "Hoover Bus – Little Miss Sunshine",
+    "supermanJusticeLeague": "Superman – Justice League",
+    "batmanJusticeLeague": "Batman – Justice League",
+    "wonderWomanJusticeLeague": "Wonder Woman – Justice League",
+    "wonderTiaraJusticeLeague": "Wonder Woman's Tiara – Justice League",
+    "theFlashJusticeLeague": "The Flash – Justice League",
+    "aquamanJusticeLeague": "Aquaman – Justice League",
+    "cyborgJusticeLeague": "Cyborg – Justice League",
+    "milesMoralesIntoTheSpiderVerse": "Miles Morales – Spider-Man: Into the Spider-Verse",
+    "arthurFleckJoker": "Arthur Fleck – Joker",
+    "ironManAvengers": "Iron Man – The Avengers",
+    "thorHammerAvengers": "Mjölnir – The Avengers",
+    "blackPantherBlackPanther": "Black Panther – Black Panther",
+    "theDudeTheBigLebowski": "The Dude – The Big Lebowski",
+    "miaWallacePulpFiction": "Mia Wallace – Pulp Fiction",
+    "vincentVegaPulpFiction": "Vincent Vega – Pulp Fiction",
+    "travisBickleTaxiDriver": "Travis Bickle – Taxi Driver",
+    "alexDelargeAClockworkOrange": "Alex DeLarge – A Clockwork Orange",
+    "alexBowlerAClockworkOrange": "Alex's Bowler Hat – A Clockwork Orange",
+    "margotTenenbaumTheRoyalTenenbaums": "Margot Tenenbaum – The Royal Tenenbaums",
+    "steveZissouTheLifeAquatic": "Steve Zissou – The Life Aquatic with Steve Zissou",
+    "zissouBeanieTheLifeAquatic": "Red Beanie – The Life Aquatic with Steve Zissou",
+    "hollyGolightlyBreakfastAtTiffanys": "Holly Golightly – Breakfast at Tiffany's",
+    "hollySunglassesBreakfastAtTiffanys": "Holly's Sunglasses – Breakfast at Tiffany's",
+    "driverDrive": "Driver – Drive",
+    "neoTheMatrix": "Neo – The Matrix",
+    "neoSunglassesTheMatrix": "Neo's Sunglasses – The Matrix",
+    "beatrixKiddoKillBill": "The Bride – Kill Bill: Vol. 1",
+    "beatrixKatanaKillBill": "The Bride's Katana – Kill Bill: Vol. 1",
+    "ellenRipleyAlien": "Ellen Ripley – Alien",
+    "miaDolanLaLaLand": "Mia Dolan – La La Land",
+    "chihiroSpiritedAway": "Chihiro – Spirited Away",
+    "jackTorranceTheShining": "Jack Torrance – The Shining",
+    "jackAxeTheShining": "Jack's Axe – The Shining"
   },
   "error": {
     "unauthorized": "Sign in to continue.",
     "invalid_json": "Something in that request didn't look right. Refresh and try again.",
     "invalid_body": "Something in that request didn't look right. Refresh and try again.",
-    "too_large": "That's too large.",
+    "too_large": "That's too large to send. Try a smaller file.",
     "unavailable": "We couldn't reach that right now. Try again in a minute.",
     "rate_limited": "Easy there. Try again in a moment.",
     "bad_origin": "This request was blocked to keep you safe. Refresh the page and try again.",
@@ -550,17 +609,23 @@
     "age_already_set": "Your birth year is already set. Contact us if it's wrong.",
     "too_young": "You need to be at least 13 to use the Lobby. You can still Blend with friends.",
     "lobby_disabled": "The Lobby isn't open yet.",
-    "age_required": "Confirm your birth year to enter the Lobby.",
+    "age_required": "Confirm your birth year first.",
     "lobby_closed": "The Lobby isn't available on your account. You can still Blend with friends.",
     "room_not_found": "That room isn't open right now.",
     "room_full": "Every room is packed right now. Try again in a bit.",
     "session_expired": "You dropped out of the room. Rejoining…",
     "not_in_lobby": "You both need to be in the same room for that.",
     "muted": "You're muted for now, so chat and emotes are paused.",
-    "adults_only": "That's only available between members who are 18 or older.",
+    "adults_only": "That's only available to members who are 18 or older.",
     "chat_closed": "This person isn't taking chat requests right now.",
     "too_many_requests": "You have lots of chat requests waiting. Give people time to reply first.",
-    "invalid_target": "You can't do that to yourself."
+    "invalid_target": "You can't do that to yourself.",
+    "not_for_sale": "This item isn't for sale.",
+    "insufficient_coins": "Not enough coins. Top up first."
+  },
+  "account": {
+    "signedInAs": "Signed in as <b>{email}</b>.",
+    "notYou": "Not you? Switch account"
   },
   "nav": {
     "main": "Main",
@@ -1014,6 +1079,7 @@
     "seeProfile": "See public profile",
     "needsVerify": "Verify your Letterboxd username to get a public profile",
     "tabs": {
+      "film": "Film",
       "hair": "Hair & skin",
       "outfit": "Outfit",
       "accessory": "Accessories",
@@ -1031,7 +1097,8 @@
       "aura": "A glow that floats around your character.",
       "pose": "How your character stands on your profile.",
       "backdrop": "The scene behind your character.",
-      "decoration": "A frame around your profile picture. It shows on your profile and on your invites."
+      "decoration": "A frame around your profile picture. It shows on your profile and on your invites.",
+      "film": "Costumes, props and scenes from films. Wear any of them free for your first 14 days, then keep the ones you love with coins."
     },
     "skinTitle": "Skin tone",
     "skinTone": "Skin tone {n}",
@@ -1060,13 +1127,15 @@
     "rarity": {
       "common": "Common",
       "rare": "Rare",
-      "epic": "Epic"
+      "epic": "Epic",
+      "legendary": "Legendary"
     },
     "source": {
       "starter": "Starter",
       "taste": "Taste Unlock",
       "duo": "Duo Set",
-      "premium": "Premium"
+      "premium": "Premium",
+      "film": "Film Collection"
     },
     "socket": {
       "head": "Head",
@@ -1100,7 +1169,9 @@
       "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
       "again": "Check again",
       "dismiss": "Dismiss",
-      "preview": "Preview only. Checkout doesn't run on this page."
+      "preview": "Preview only. Checkout doesn't run on this page.",
+      "coinsDone": "Payment confirmed. Your coins are in.",
+      "coinsSlow": "Your payment is still being processed. Your coins show up here as soon as it's confirmed."
     },
     "pfp": {
       "title": "Profile picture",
@@ -1113,8 +1184,9 @@
       },
       "fromCharacterHelp": "A pixel headshot of how you look right now.",
       "upload": "Upload a photo",
-      "uploadHelp": "JPG, PNG or WebP, up to 5 MB.",
-      "tooLarge": "That photo is over 5 MB. Try a smaller one.",
+      "uploadHelp": "JPG, PNG or WebP. Big photos are made smaller before upload.",
+      "tooLarge": "That photo is too big to upload, even after shrinking. Try another one.",
+      "preparing": "Preparing your photo…",
       "draftTitle": "Use this picture?",
       "draftUpload": "We'll crop it to a square around the most interesting part.",
       "draftHeadshot": "Made from your character as it looks right now.",
@@ -1124,6 +1196,69 @@
       "saving": "Saving…",
       "saved": "Profile picture updated",
       "privacy": "Photos are resized on our server and their metadata, like location, is removed. Your profile picture is public."
+    },
+    "film": {
+      "trialTitle": "Free costume trial",
+      "trialBody": "Wear every film costume until {date}.",
+      "trialOverTitle": "Your free trial has ended",
+      "trialOverBody": "Costumes you unlocked stay yours. Unlock more with coins.",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "ended": "Ended",
+      "coinsLabel": "{count, plural, one {# coin} other {# coins}}",
+      "coinsUnit": "coins",
+      "topUp": "Top up",
+      "topUpCoins": "Top up coins",
+      "from": "From {title}",
+      "letterboxd": "View on Letterboxd",
+      "trialItem": "Free to wear until {date}. Unlock it for {price} coins to keep wearing it after that.",
+      "lockedItem": "Unlock it for {price} coins to wear it.",
+      "needMore": "{count, plural, one {You need # more coin} other {You need # more coins}}",
+      "unlockFor": "Unlock for {price} coins",
+      "confirm": "Spend {price} of your {balance} coins on {name}?",
+      "confirmYes": "Unlock",
+      "unlocking": "Unlocking…",
+      "unlocked": "{name} is yours. {balance, plural, one {# coin} other {# coins}} left.",
+      "tilePrice": "{count} coins to unlock",
+      "tileTrial": "free during your trial",
+      "titles": {
+        "fightClub": "Fight Club",
+        "littleMissSunshine": "Little Miss Sunshine",
+        "justiceLeague": "Justice League",
+        "intoTheSpiderVerse": "Spider-Man: Into the Spider-Verse",
+        "joker": "Joker",
+        "avengers": "The Avengers",
+        "blackPanther": "Black Panther",
+        "theBigLebowski": "The Big Lebowski",
+        "pulpFiction": "Pulp Fiction",
+        "taxiDriver": "Taxi Driver",
+        "aClockworkOrange": "A Clockwork Orange",
+        "theRoyalTenenbaums": "The Royal Tenenbaums",
+        "theLifeAquatic": "The Life Aquatic with Steve Zissou",
+        "breakfastAtTiffanys": "Breakfast at Tiffany's",
+        "drive": "Drive",
+        "theMatrix": "The Matrix",
+        "killBill": "Kill Bill: Vol. 1",
+        "alien": "Alien",
+        "laLaLand": "La La Land",
+        "spiritedAway": "Spirited Away",
+        "theShining": "The Shining"
+      }
+    },
+    "coins": {
+      "title": "Top up coins",
+      "lede": "Coins unlock film costumes. You pay on Polar's secure checkout.",
+      "comingSoon": "Coin top-ups open soon. Trial costumes keep working until your trial ends.",
+      "ageRequired": "Confirm your birth year in Settings to top up coins. Trial costumes keep working until your trial ends.",
+      "adultsOnly": "Coin top-ups are for members 18 and older. Trial costumes keep working until your trial ends.",
+      "confirmAge": "Confirm birth year",
+      "balance": "Balance: {count, plural, one {# coin} other {# coins}}",
+      "missing": "{count, plural, one {You need # more.} other {You need # more.}}",
+      "enough": "Covers what you need",
+      "packHint": "One-time purchase",
+      "buyFor": "Buy for {price}",
+      "buy": "Buy",
+      "opening": "Opening checkout…",
+      "fineprint": "Coins don't expire and can't be exchanged for money. Costumes you unlock stay yours, unless the coins you used are refunded."
     }
   },
   "profile": {

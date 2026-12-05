@@ -7,6 +7,9 @@ import { Link } from '@/i18n/navigation';
 import { hitLimit } from '@/lib/security/rate-limit.server';
 import { loadWardrobe } from '../../_lib/wardrobe.server';
 import { getOwnProfile, requireUser } from '../../_lib/session';
+import { purchaseAgeError } from '@/lib/billing/age';
+
+const DEFAULT_TAB: WardrobeTab = 'film';
 
 /** Id checkout Polar cuma dipakai sebagai pemicu (nggak pernah dipercaya), tapi tetap dibatasi biar aman ditaruh di URL. */
 const CHECKOUT_ID = /^[A-Za-z0-9_-]{1,100}$/;
@@ -30,10 +33,11 @@ export default async function WardrobePage({
   const { locale } = await params;
   setRequestLocale(locale);
   const sp = await searchParams;
-  const tab = typeof sp.tab === 'string' && (TABS as readonly string[]).includes(sp.tab) ? (sp.tab as WardrobeTab) : 'hair';
+  // Default = tab Film (koleksi kostum film, trial 14 hari sejak daftar).
+  const tab = typeof sp.tab === 'string' && (TABS as readonly string[]).includes(sp.tab) ? (sp.tab as WardrobeTab) : DEFAULT_TAB;
   const checkoutId = typeof sp.checkout_id === 'string' && CHECKOUT_ID.test(sp.checkout_id) ? sp.checkout_id : null;
   // Sesi habis pas lagi di checkout → balik ke sini setelah login, tab & pemicu cek status tetap kebawa.
-  const query = new URLSearchParams({ ...(tab !== 'hair' && { tab }), ...(checkoutId && { checkout_id: checkoutId }) }).toString();
+  const query = new URLSearchParams({ ...(tab !== DEFAULT_TAB && { tab }), ...(checkoutId && { checkout_id: checkoutId }) }).toString();
   const path = `/wardrobe${query ? `?${query}` : ''}`;
   const user = await requireUser(locale, `/${locale}${path}`);
   // Batas baca per user sama dengan GET /api/me/items (`userRead`), dicek sebelum katalog + inventori dibaca.
@@ -48,6 +52,11 @@ export default async function WardrobePage({
       signatureColor={me?.signatureColor ?? null}
       username={me?.verified ? me.username : null}
       billingEnabled={data.billingEnabled}
+      coins={data.coins}
+      trial={data.trial}
+      coinPacks={data.coinPacks}
+      // Sama persis dengan cek di POST /api/billing/checkout (server tetap ngecek ulang).
+      payBlock={purchaseAgeError(me && { is_adult: me.isAdult, age_confirmed_at: me.ageConfirmed ? 'confirmed' : null })}
       checkoutReturn={checkoutId !== null}
       initialTab={tab}
     />

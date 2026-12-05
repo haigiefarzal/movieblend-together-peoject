@@ -57,6 +57,7 @@ export default async function InvitePage({ params }: { params: Promise<{ locale:
       inviter={{ name: info.inviter.username, verified: info.inviter.verified, loadout: card?.loadout ?? DEFAULT_LOADOUT }}
       viewer={viewer}
       timeZone={await viewerTimeZone(me?.timeZone)}
+      email={user?.email ?? null}
     />
   );
 }

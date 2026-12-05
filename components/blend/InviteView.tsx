@@ -8,6 +8,7 @@ import { MotifSprite } from '@/components/ui/MotifSprite';
 import { Link } from '@/i18n/navigation';
 import type { PublicLoadout } from '@/lib/profile/public';
 import { InviteResponse } from './InviteResponse';
+import { AccountLine } from '@/components/nav/AccountLine';
 
 export type InviteState = 'pending' | 'expired' | 'accepted' | 'declined';
 /** Siapa yang lagi buka: belum login, pengundangnya sendiri, belum punya film, atau siap setuju. */
@@ -21,10 +22,12 @@ export interface InviteViewProps {
   inviter: { name: string | null; verified: boolean; loadout: PublicLoadout };
   viewer: InviteViewer;
   timeZone?: string | null;
+  /** Email akun yang lagi login (pagar login CSRF: yang setuju = akun ini). */
+  email?: string | null;
 }
 
 /** Tampilan halaman undangan (dipakai halaman asli + fixture /styleguide/views). Tanpa data film siapa pun. */
-export async function InviteView({ locale, token, state, expiresAt, inviter, viewer, timeZone }: InviteViewProps) {
+export async function InviteView({ locale, token, state, expiresAt, inviter, viewer, timeZone, email = null }: InviteViewProps) {
   const [t, format] = await Promise.all([getTranslations(), getFormatter()]);
   const self = `/${locale}/invite/${token}`;
   const startHref = `/start?next=${encodeURIComponent(self)}`;
@@ -51,6 +54,7 @@ export async function InviteView({ locale, token, state, expiresAt, inviter, vie
                 <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-[1px] bg-accent-b" />
                 {t('invite.privacy')}
               </p>
+              {viewer !== 'anon' && <AccountLine email={email} next={self} />}
               {viewer === 'anon' ? (
                 <Link href={`/login?next=${encodeURIComponent(self)}`} className={buttonClass('blend', 'w-fit')}>
                   <ButtonLabel chevron>{t('invite.signInToAccept')}</ButtonLabel>

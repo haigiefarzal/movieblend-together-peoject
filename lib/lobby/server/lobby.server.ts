@@ -52,7 +52,8 @@ export async function lobbyState(userId: string) {
   const [profile, rooms, sessions, session, mutedUntil] = await Promise.all([
     db.from('profiles').select('verified, is_adult, birth_year, age_confirmed_at').eq('id', userId).maybeSingle(),
     db.from('lobby_rooms').select('id, kind, genre_id, capacity, sort').eq('active', true).order('sort'),
-    db.from('lobby_sessions').select('room_id').gt('expires_at', nowIso()),
+    // Dihitung di SQL: ambil semua baris sesi kena batas 1000 baris PostgREST (angka salah pas ramai).
+    db.rpc('lobby_room_online'),
     activeSession(userId),
     isMuted(userId),
   ]);
@@ -66,7 +67,7 @@ export async function lobbyState(userId: string) {
         ? 'needs_verification'
         : 'ok';
   const online = new Map<string, number>();
-  for (const s of sessions.data ?? []) online.set(s.room_id, (online.get(s.room_id) ?? 0) + 1);
+  for (const s of sessions.data ?? []) online.set(s.room_id, s.online);
   return {
     eligibility,
     isAdult: p?.is_adult === true,

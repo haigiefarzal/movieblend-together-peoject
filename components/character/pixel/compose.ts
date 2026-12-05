@@ -1,10 +1,17 @@
-import { ACCESSORIES, ARMS, BODY, GRID_H, GRID_W, HAIR, HANDS, OUTFITS, POSES, WAVE, type ArmPose, type CellOp, type Layer } from './art';
+import { ACCESSORIES, ARMS, BODY, colorKey, GRID_H, GRID_W, HAIR, HANDS, OUTFITS, POSES, WAVE, type ArmPose, type CellOp, type Layer } from './art';
 
 /**
  * Nyusun avatar pixel dari loadout → grid kunci palet. Fungsi murni (dipakai SVG, canvas, headshot, dan tes).
- * Urutan: aura belakang → badan → outfit → pose → klip (tangan) → rambut / tudung → kepala miring → lengan momen
- * → wajah → tangan → aura depan → klip (geser badan) → garis luar.
+ * Urutan: aura belakang → jubah → badan → outfit → pose → klip (tangan) → rambut / tudung → kepala miring → lengan
+ * momen → wajah → tangan → aura depan → klip (geser badan) → garis luar.
  */
+
+type Ns = (ch: string) => string;
+const same: Ns = (ch) => ch;
+/** Angka di gambar kostum → kunci warna khusus item itu. */
+function nsFor(slug: string, colors: Readonly<Record<string, string>> | undefined): Ns {
+  return colors ? (ch) => (ch in colors ? colorKey(slug, ch) : ch) : same;
+}
 
 export type Grid = (string | null)[][];
 export const CLIPS = ['idle', 'walk', 'sit', 'wave'] as const;
@@ -28,13 +35,13 @@ export const CLIP_TIMING: Record<Clip, { frames: number; ms: number }> = {
 
 const empty = (): Grid => Array.from({ length: GRID_H }, () => Array<string | null>(GRID_W).fill(null));
 
-function paint(grid: Grid, layer: Layer, x0 = 0) {
+function paint(grid: Grid, layer: Layer, x0 = 0, ns: Ns = same) {
   layer.rows.forEach((row, dy) => {
     const y = layer.y0 + dy;
     if (y < 0 || y >= GRID_H) return;
     [...row].forEach((ch, dx) => {
       const x = x0 + dx;
-      if (ch !== '.' && x >= 0 && x < GRID_W) grid[y]![x] = ch;
+      if (ch !== '.' && x >= 0 && x < GRID_W) grid[y]![x] = ns(ch);
     });
   });
 }
@@ -85,25 +92,29 @@ export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0, 
   const lean = Math.max(0, Math.min(2, Math.round(moment.lean ?? 0)));
   const posed = arms !== 'down' || lean > 0;
   const outfit = OUTFITS[outfitSlug]!;
+  const ns = nsFor(outfitSlug, outfit.colors);
+  const sleeve = ns(outfit.sleeve);
+  const sleeveShade = ns(outfit.sleeveShade);
   const f = frame % CLIP_TIMING[clip].frames;
   const grid = empty();
 
   for (const slug of accessories) {
     const a = ACCESSORIES[slug]!;
-    if (a.behind) paint(grid, f % 2 === 1 && a.alt ? a.alt : a.layer, a.x0);
+    if (a.behind) paint(grid, f % 2 === 1 && a.alt ? a.alt : a.layer, a.x0, nsFor(slug, a.colors));
   }
 
+  if (outfit.back) paint(grid, outfit.back, 0, ns);
   paint(grid, BODY);
-  paint(grid, outfit.body);
-  apply(grid, POSES[pose]!, outfit.sleeve, outfit.sleeveShade);
-  if (clip === 'wave') apply(grid, WAVE[f]!, outfit.sleeve, outfit.sleeveShade);
+  paint(grid, outfit.body, 0, ns);
+  apply(grid, POSES[pose]!, sleeve, sleeveShade);
+  if (clip === 'wave') apply(grid, WAVE[f]!, sleeve, sleeveShade);
 
-  if (outfit.hood) paint(grid, outfit.hood);
+  if (outfit.hood) paint(grid, outfit.hood, 0, ns);
   else paint(grid, HAIR[hair]!);
 
   if (lean) leanHead(grid, lean);
   // Lengan momen sebelum aksesori: tangan yang pindah bikin aksesori tangan otomatis disembunyikan (cek kulit di bawah).
-  if (arms !== 'down') apply(grid, ARMS[arms], outfit.sleeve, outfit.sleeveShade);
+  if (arms !== 'down') apply(grid, ARMS[arms], sleeve, sleeveShade);
 
   for (const slug of accessories) {
     const a = ACCESSORIES[slug]!;
@@ -112,7 +123,7 @@ export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0, 
       const [hx, hy] = HANDS[a.hand];
       if (!isSkin(grid[hy]?.[hx])) continue;
     }
-    paint(grid, f % 2 === 1 && a.alt ? a.alt : a.layer, a.x0);
+    paint(grid, f % 2 === 1 && a.alt ? a.alt : a.layer, a.x0, nsFor(slug, a.colors));
   }
 
   if (clip === 'walk' && (f === 1 || f === 3)) {
@@ -129,8 +140,8 @@ export function composeAvatar(look: AvatarLook, clip: Clip = 'idle', frame = 0, 
     for (let x = 0; x < GRID_W; x++) {
       const thigh = (x >= 6 && x <= 9) || (x >= 12 && x <= 15);
       const shade = x === 9 || x === 15;
-      grid[24]![x] = thigh ? (shade ? outfit.pantsShade : outfit.pants) : null;
-      grid[25]![x] = thigh ? (shade ? outfit.pantsShade : outfit.pants) : null;
+      grid[24]![x] = thigh ? ns(shade ? outfit.pantsShade : outfit.pants) : null;
+      grid[25]![x] = thigh ? ns(shade ? outfit.pantsShade : outfit.pants) : null;
     }
     grid[26] = shoes;
   }

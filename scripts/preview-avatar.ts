@@ -4,6 +4,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 import { HAIR, OUTFITS, POSES, ACCESSORIES, GRID_W, GRID_H } from '../components/character/pixel/art';
 import { CLIPS, CLIP_TIMING, composeAvatar, type AvatarLook, type Clip } from '../components/character/pixel/compose';
+import { FILM_ACCESSORIES, FILM_OUTFITS } from '../components/character/pixel/film';
 import { avatarPalette } from '../components/character/pixel/palette';
 
 const SCALE = 8;
@@ -64,5 +65,33 @@ await sheet(
   ],
   4,
   path.join(dir, 'poses-accessories.png'),
+);
+// Koleksi kostum film: tiap kostum di 4 keadaan (diam, jalan, duduk, dadah) + aksesori film di atas kostumnya.
+const filmAccessory: Record<string, { outfit: string; socket: string }> = {
+  'soap-bar-fight-club': { outfit: 'tyler-durden-fight-club', socket: 'handR' },
+  'olive-glasses-little-miss-sunshine': { outfit: 'olive-hoover-little-miss-sunshine', socket: 'face' },
+  'wonder-tiara-justice-league': { outfit: 'wonder-woman-justice-league', socket: 'head' },
+  // Aksesori tangan cuma muncul di tangan kulit: kostum bersarung tangan (Iron Man, Batman) nyembunyiin palunya.
+  'thor-hammer-avengers': { outfit: 'turtleneck', socket: 'handR' },
+  'alex-bowler-a-clockwork-orange': { outfit: 'alex-delarge-a-clockwork-orange', socket: 'head' },
+  'zissou-beanie-the-life-aquatic': { outfit: 'steve-zissou-the-life-aquatic', socket: 'head' },
+  'holly-sunglasses-breakfast-at-tiffanys': { outfit: 'holly-golightly-breakfast-at-tiffanys', socket: 'face' },
+  'neo-sunglasses-the-matrix': { outfit: 'neo-the-matrix', socket: 'face' },
+  'beatrix-katana-kill-bill': { outfit: 'beatrix-kiddo-kill-bill', socket: 'back' },
+  'jack-axe-the-shining': { outfit: 'jack-torrance-the-shining', socket: 'handR' },
+};
+await sheet(
+  [
+    ...Object.keys(FILM_OUTFITS).flatMap((outfit) =>
+      (['idle', 'walk', 'sit', 'wave'] as const).map((clip) => ({ look: { hair: 'bob', outfit }, clip, frame: clip === 'walk' ? 1 : 0 })),
+    ),
+    ...Object.keys(FILM_ACCESSORIES).map((a) => ({
+      look: { hair: 'long', outfit: filmAccessory[a]?.outfit ?? 'turtleneck', equipped: { [filmAccessory[a]?.socket ?? 'x']: a } },
+      clip: 'idle' as Clip,
+      frame: 0,
+    })),
+  ],
+  4,
+  path.join(dir, 'film.png'),
 );
 console.log(`ok → ${dir}`);

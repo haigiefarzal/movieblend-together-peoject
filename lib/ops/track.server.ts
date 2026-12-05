@@ -21,6 +21,7 @@ export type EventName =
   | 'pfp_uploaded'
   | 'item_equipped'
   | 'checkout_started'
+  | 'item_bought_coins'
   | 'purchase'
   | 'refund'
   | 'data_exported'

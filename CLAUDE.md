@@ -46,6 +46,11 @@ Rekomendasi (fitur inti setelah skor, spesifikasi di docs/recs.md)
 Konten
 - Animasi cium hanya kalau dua pihak memilih mode partner (lihat docs/moments.md).
 - Semua item kosmetik desain original. Jangan niru dekorasi Discord, Bitmoji, atau kostum karakter film.
+  Pengecualian (keputusan owner 4 Des): **Koleksi Film** (`items.collection = 'film'`) boleh mirip kostum aslinya, nama `Karakter – Film`.
+  Spesifikasi + risiko merek: docs/film-costumes.md. Dekorasi Discord/Bitmoji tetap dilarang.
+- Kostum film: gratis 14 hari sejak daftar (trial per akun), sesudahnya beli pakai koin. Koin cuma ditambah webhook pembayaran
+  (paket koin), dibelanjain lewat `buy_item_with_coins` di server. Client cuma kirim `itemId`. Top up cuma 18+ yang dikonfirmasi
+  server (`adults_only`). Refund paket = koinnya dicabut, item yang dibeli setelahnya ikut dicabut kalau saldo jadi minus.
 - Atribusi TMDB di halaman About; data streaming diberi label JustWatch.
 
 Keamanan

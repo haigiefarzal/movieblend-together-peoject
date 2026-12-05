@@ -26,6 +26,9 @@ import {
   profileFixture,
   wardrobeItems,
   wardrobeItemsNew,
+  coinPacksFixture,
+  filmEnded,
+  filmTrial,
   wardrobeLoadout,
 } from '../fixtures';
 import { ProfileView } from '@/components/identity/ProfileView';
@@ -44,7 +47,7 @@ const VIEWS: Record<string, View> = {
   home: () => <App><DashboardView me={meVerified} blends={blends} /></App>,
   'home-new': () => <App><DashboardView me={meNew} blends={[]} /></App>,
   'home-lobby': () => <App><DashboardView me={meVerified} blends={blends} lobby /></App>,
-  'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} /></App>,
+  'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} email="rafi.fixture@example.com" self={`/${l}/start`} /></App>,
   'start-code': (l) => (
     <App>
       <Onboarding
@@ -64,7 +67,7 @@ const VIEWS: Record<string, View> = {
     </App>
   ),
   'invite-anon': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
-  'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" />,
+  'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" email="rafi.fixture@example.com" />,
   'invite-films': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: null, verified: false, loadout: loadoutB }} viewer="needsFilms" />,
   'invite-expired': (l) => <InviteView locale={l} token={TOKEN} state="expired" expiresAt={iso(-1)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
   blend: () => <App><BlendResultView data={blendPage} forcedReveal={false} fixture={{ status: 'ready', shelves: blendShelves }} /></App>,
@@ -113,6 +116,10 @@ const VIEWS: Record<string, View> = {
   'wardrobe-decoration': () => <Wardrobe tab="decoration" />,
   'wardrobe-pfp': () => <Wardrobe tab="pfp" />,
   'wardrobe-checkout': () => <Wardrobe tab="decoration" checkout />,
+  // Kostum film: trial jalan / trial habis (saldo kurang) / sheet top-up kebuka.
+  'wardrobe-film': () => <WardrobeFilm data={filmTrial} />,
+  'wardrobe-film-ended': () => <WardrobeFilm data={filmEnded} selected="batman-justice-league" />,
+  'wardrobe-film-topup': () => <WardrobeFilm data={filmEnded} topUp />,
   'wardrobe-new': () => (
     <App>
       <WardrobeView items={wardrobeItemsNew} loadout={DEFAULT_LOADOUT} signatureColor={null} username={null} billingEnabled={false} checkoutReturn={false} fixture />
@@ -140,6 +147,28 @@ const VIEWS: Record<string, View> = {
   'lobby-thread': (l) => <App><LobbyFixture demo={{ room: 'main', panel: { tab: 'chats', sheet: true, thread: '00000000-0000-4000-8000-0000000000c1' } }} locale={l} /></App>,
   'lobby-inbox': (l) => <App><LobbyFixture inboxDemo locale={l} /></App>,
 };
+
+function WardrobeFilm({ data, selected, topUp = false }: { data: typeof filmTrial; selected?: string; topUp?: boolean }) {
+  return (
+    <App>
+      <WardrobeView
+        items={data.items}
+        loadout={data.loadout}
+        signatureColor="#198294"
+        username="popcornpilot"
+        billingEnabled
+        coins={data.coins}
+        trial={data.trial}
+        coinPacks={coinPacksFixture}
+        checkoutReturn={false}
+        fixture
+        initialTab="film"
+        initialSelected={selected ? data.items.find((i) => i.slug === selected)?.id : undefined}
+        initialTopUp={topUp}
+      />
+    </App>
+  );
+}
 
 function Wardrobe({ tab, checkout = false }: { tab: WardrobeTab; checkout?: boolean }) {
   return (

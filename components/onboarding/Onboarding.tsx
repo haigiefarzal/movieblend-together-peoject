@@ -12,6 +12,7 @@ import type { PublicLoadout } from '@/lib/profile/public';
 import { BasicsForm, type BasicsInitial } from './BasicsForm';
 import { LetterboxdStep } from './LetterboxdStep';
 import { ZipStep } from './ZipStep';
+import { AccountLine } from '@/components/nav/AccountLine';
 
 export interface OnboardingMe extends BasicsInitial {
   username: string | null;
@@ -32,12 +33,18 @@ export function Onboarding({
   regions,
   timeZones,
   next,
+  email = null,
+  self = '/start',
 }: {
   me: OnboardingMe;
   regions: { code: string; name: string }[];
   timeZones: string[];
   /** Path tujuan setelah siap (mis. halaman undangan), udah divalidasi server. */
   next: string | null;
+  /** Email akun yang lagi login (pagar login CSRF: import masuk ke akun ini). */
+  email?: string | null;
+  /** Path halaman ini (buat "Ganti akun" balik ke sini). */
+  self?: string;
 }) {
   const t = useTranslations();
   const youDone = Boolean(me.region && me.timeZone && me.signatureColor);
@@ -66,6 +73,7 @@ export function Onboarding({
         <header className="max-w-xl">
           <h1 className="font-display text-display-md text-balance">{t('start.title')}</h1>
           <p className="mt-3 text-sm leading-relaxed text-muted">{t('start.lede')}</p>
+          <AccountLine email={email} next={self} className="mt-3" />
         </header>
 
         {ready && (

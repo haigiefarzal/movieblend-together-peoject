@@ -69,6 +69,22 @@ Pintu masuknya tetap satu: `components/character/Avatar.tsx`.
   lab `/en/styleguide/reveal` (lembar kontak 20 pose akhir) bisa jadi acuan gerak artboard `Duo`. Nilai `moment` yang dikirim
   ke Rive = `momentFor(score, relationship).moment` (7 klip v1, sel tanpa klip sendiri pakai klip terdekat).
 
+### Koleksi Film (kostum film, 5 Des)
+
+Spesifikasi: [film-costumes.md](film-costumes.md). Gambar pixel di `components/character/pixel/film.ts`, slug = daftar di migration
+`supabase/migrations/20261216000001_film_costumes.sql` (41 item, 21 film). Buat enum di `character.riv`, slug-nya sama persis:
+
+- `outfit`: semua slug kostum (mis. `tyler-durden-fight-club`, `iron-man-avengers`, `neo-the-matrix`). Sebagian kostum punya
+  **tudung/topeng** (`hood`: Batman, Flash, Cyborg, Miles, Joker, Iron Man, Black Panther, Mia Wallace) yang nutup rambut, dan
+  **jubah** (`back`: Superman, Batman) yang digambar di belakang badan. Di Rive: grup tudung/jubah ikut nyala bareng outfit-nya.
+- `head`: `wonder-tiara-justice-league`, `alex-bowler-a-clockwork-orange`, `zissou-beanie-the-life-aquatic`.
+- `face`: `olive-glasses-little-miss-sunshine`, `holly-sunglasses-breakfast-at-tiffanys`, `neo-sunglasses-the-matrix`.
+- `handR`: `soap-bar-fight-club`, `thor-hammer-avengers`, `jack-axe-the-shining`. Aksesori tangan cuma muncul di tangan kulit:
+  kostum bersarung tangan (Batman, Iron Man, Miles, Black Panther, Holly) otomatis nyembunyiin.
+- `back`: `beatrix-katana-kill-bill` (di belakang badan, gagang di atas bahu).
+- `backdrop`: `hoover-bus-little-miss-sunshine` (`public/art/backdrops/`).
+- Warna per kostum: angka `0`–`9` di gambar → `colors` item (kunci `<slug>:<angka>` di palet), jadi dua kostum nggak rebutan warna.
+
 ## Mode diam & fallback
 
 | Kondisi | Yang tampil |

@@ -1,11 +1,12 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import { BACKDROP, PixelArt, backdropSrc } from '@/components/ui/PixelArt';
 import { cx } from '@/components/ui/cx';
 import type { PublicLoadout } from '@/lib/profile/public';
 import { AvatarWithDecoration } from './AvatarWithDecoration';
+import { PixelCoin } from './FilmPass';
 import { itemKey } from './item-key';
 import { isMainSlot, progressPercent, slotFor, wear, type WardrobeItem } from './wardrobe';
 
@@ -25,6 +26,7 @@ export function ItemTile({
   selected,
   busy,
   onPick,
+  shortName,
 }: {
   item: WardrobeItem;
   loadout: PublicLoadout;
@@ -33,14 +35,21 @@ export function ItemTile({
   selected: boolean;
   busy: boolean;
   onPick: (item: WardrobeItem) => void;
+  /** Teks pendek di bawah kotak (mis. tanpa " – Judul Film" di grup film). Nama lengkap tetap dibacain pembaca layar. */
+  shortName?: string;
 }) {
   const t = useTranslations();
+  const format = useFormatter();
   const name = t(itemKey(item.slug));
-  const locked = !item.owned;
+  // Kostum film selama trial bisa dipakai walau belum dibeli (wearable), jadi nggak digembok.
+  const locked = !item.wearable;
   const pct = progressPercent(item.progress);
-  const toggle = item.owned && !isMainSlot(slotFor(item));
+  const toggle = item.wearable && !isMainSlot(slotFor(item));
+  // Kostum film yang belum dibeli: harga koin di bawah nama (gratis selama trial, tetap ditandai biar jelas nanti bayar).
+  const price = item.film && !item.owned && item.priceCoins !== null ? item.priceCoins : null;
   // Toggle: status dipakai dibacain lewat `aria-pressed`, nggak perlu diulang di nama.
   const state = worn && !toggle ? t('wardrobe.wearing') : locked ? t('wardrobe.locked') : null;
+  const priceLabel = price !== null ? (locked ? t('wardrobe.film.tilePrice', { count: price }) : t('wardrobe.film.tileTrial')) : null;
 
   return (
     <li className="min-w-0">
@@ -49,7 +58,6 @@ export function ItemTile({
         onClick={() => onPick(item)}
         aria-pressed={toggle ? worn : undefined}
         aria-busy={busy || undefined}
-        aria-label={[name, state, item.premium ? t('wardrobe.source.premium') : null].filter(Boolean).join(', ')}
         data-selected={selected || undefined}
         className={cx(
           'group flex w-full flex-col gap-1.5 rounded-card p-1.5 text-left outline-none transition-colors duration-150',
@@ -88,7 +96,17 @@ export function ItemTile({
             </span>
           )}
         </span>
-        <span className={cx('truncate px-0.5 text-xs leading-tight', locked ? 'text-subtle' : 'text-muted group-data-[selected]:text-text')}>{name}</span>
+        {/* Nama tombol dari isi (bukan aria-label): harga koin itu teks kelihatan, jadi aria-label yang beda urutan bikin nama
+            yang dibacain nggak cocok sama yang dilihat (WCAG 2.5.3). Versi kelihatan disembunyiin dari pembaca layar. */}
+        <span className="sr-only">{[name, state, item.premium ? t('wardrobe.source.premium') : null, priceLabel].filter(Boolean).join(', ')}</span>
+        <span aria-hidden className={cx('truncate px-0.5 text-xs leading-tight', locked ? 'text-subtle' : 'text-muted group-data-[selected]:text-text')}>{shortName ?? name}</span>
+        {/* Harga di bawah nama, bukan di atas gambar: chip di pojok dulu nutupin aksesori tangan (palu, sabun, kapak). */}
+        {price !== null && (
+          <span aria-hidden className="-mt-1 flex items-center gap-1 px-0.5 font-mono text-[11px] tabular-nums text-muted">
+            <PixelCoin className="size-3" />
+            {format.number(price)}
+          </span>
+        )}
       </button>
     </li>
   );
