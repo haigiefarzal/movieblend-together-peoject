@@ -1,0 +1,97 @@
+# Security — MovieBlend (gerbang "Lolos checklist keamanan")
+
+Hasil hari 12–13 (Orang A). Dicek ulang tiap ada PR yang nyentuh `app/api/`, `supabase/`, `lib/billing/`, atau auth.
+
+## Hasil terakhir (3 Des 2026, branch `a/hari-12-14`)
+
+| Cek | Hasil |
+| --- | --- |
+| Unit test (`pnpm test`) | 346 lolos |
+| Tes database (`pnpm test:db`, RLS/IDOR/billing/struktur) | 137 lolos |
+| `pnpm attack` ke stack lokal (Supabase CLI + `next start`) | 46/46 serangan ditolak |
+| `pnpm flow` ke stack lokal (alur penuh lewat API asli, termasuk 4 kartu share baru) | 21/21 langkah lolos |
+| `pnpm smoke` ke stack lokal (cek cuma-baca buat produksi) | 22/22 lolos |
+| `pnpm load` ke stack lokal, 20 koneksi × 15 dtk | `/en` 405 rps, p50 48 ms, p95 72 ms · `/en/login` p50 128, p95 179 ms · tebak token undangan: 300× 404 lalu 429 (p50 49 ms) · `/api/health` kena 429 sesuai batas |
+| Kartu share (`pnpm bench` / `share:preview`, hangat) | story ±0,4 dtk, og ±0,15 dtk; scale 2 story ±2–3 dtk (cuma anggota) |
+| `pnpm audit --prod` | 0 kerentanan |
+| Scan secret di repo | bersih |
+| Audit penuh 2 agen (security + reviewer), seluruh kode A | 0 temuan ≥ 7/10. Temuan menengah dibenerin (tabel di bawah) |
+
+Belum: `attack` + `flow` ke Supabase staging beneran (token Supabase belum valid) dan ke produksi H-1 (butuh izin, lihat docs/launch.md).
+
+## Aturan CLAUDE.md → kode → tes
+
+| Aturan | Kode | Tes |
+| --- | --- | --- |
+| Data Letterboxd cuma RSS publik / ZIP | `lib/import/rss.server.ts` (cuma `/<user>/rss/`), `lib/import/zip.ts` | `rss.test.ts`, `zip.test.ts` › "nggak pernah baca reviews, profile, atau deleted/" |
+| ZIP di browser; server cuma id + rating + tanggal | `lib/import/client.ts`, `schemas.ts` (`.strict()`) | `client.test.ts`, `schemas.test.ts` |
+| Blend setelah dua pihak setuju | `lib/blend/service.ts`, RLS `blends` | `service.test.ts`, `tests/db/blends.test.ts`; `pnpm flow` › "B belum bisa baca blend sebelum setuju" |
+| Kartu share publik cuma kalau dua anggota setuju | `effectiveShare` (`lib/blend/types.ts`), RPC `set_share_choice` | `service.test.ts` › "versi publik cuma kalau DUA anggota setuju"; `hardening.test.ts`; `pnpm flow` |
+| Tier cuma dari `tierLabelKey` | `lib/engine/tier.ts` | `tier.test.ts`, `pnpm tier:check` (CI) |
+| Label tier nggak disimpan | `withoutCount()` | `service.test.ts` |
+| Teks UI lewat messages, en = id | `messages/*.json` | `tests/unit/i18n.test.ts` (key sama, parameter sama, semua kode error punya teks) |
+| 4 rak selalu ada; urutan `togetherScore`; buang film ditonton & tanpa poster | `lib/recs/shelves.ts`, `shelvesOrPending` | `shelves.test.ts` (5 tes minimal docs/recs.md + `seenTogether` tanpa poster), `service.test.ts` › rak pending |
+| Rak cuma dibaca dua anggota | RLS `blend_shelves` | `tests/db/blends.test.ts` |
+| RLS nyala semua tabel, default tolak | migrations | `tests/db/attack.test.ts` (struktur: RLS, grant per kolom, SECURITY DEFINER + `search_path`, hak eksekusi) |
+| Service role cuma di server | `lib/supabase/admin.ts` (`server-only`) | build gagal kalau diimpor client |
+| Entitlement cuma dari webhook terverifikasi + idempotent | `app/api/billing/webhook`, `billing_grant`/`billing_revoke` | `signature.test.ts`, `tests/db/billing.test.ts`, `hardening.test.ts` (refund sebelum paid) |
+| Client nggak nentuin harga/status bayar; pasang item lewat RPC | checkout, `equip_item` | `events.test.ts`, `tests/db/items.test.ts` |
+| Validasi zod semua input | `lib/api/route.ts` (body, params), query di-whitelist per route | `route.test.ts`, `api-routes.test.ts` (semua route lewat `route()` + limit) |
+| Rate limit + Turnstile: daftar & undangan | login action (captcha Supabase Auth), `route({ turnstile: 'invite' })` | `actions.test.ts`, `route.test.ts`, `api-routes.test.ts` › "pengaman yang diwajibkan checklist kepasang" |
+| Di bawah 18: Rak Film privat, tanpa chat | trigger `profiles_enforce_minor_privacy`, `publicProfile` (top 4 cuma 18+ & publik) | `hardening.test.ts` |
+| Chat, lapor, blokir (Lobi) | belum ada (A7, 15–21 Des) | — |
+
+## Temuan review hari 13 dan statusnya
+
+| # | Temuan | Nilai | Status |
+| --- | --- | --- | --- |
+| 1 | Satu anggota bisa bikin kartu publik (username + mode partner) tanpa persetujuan yang lain | 4 | ✅ Persetujuan per anggota (`blends.share = { a, b }`), publik = dua-duanya |
+| 2 | Limit login per email dihitung sebelum captcha → orang bisa ngunci login korban | 4 | ✅ `peekLimit` dulu, dihitung setelah Supabase nerima captcha |
+| 3 | `?locale=` bebas → ribuan request TMDB + sampah `film_texts` | 3–4 | ✅ Whitelist `routing.locales` |
+| 4 | Ekspor & hapus akun satu kuota; ekspor bisa dipicu situs lain | 3 | ✅ Kuota terpisah + `sameSiteOnly` (tolak `Sec-Fetch-Site: cross-site`) |
+| 5 | Refund sebelum `paid` → item tetap dimiliki | 3 (5 kalau billing nyala) | ✅ Tombstone `billing_refunded_orders` |
+| 6 | `privacy` bebas diisi, aturan < 18 nggak ditegakkan | 3 | ✅ CHECK bentuk + trigger; `locale`/`time_zone` dikunci |
+| 7 | PFP di-cache CDN 1 tahun | 3 | ✅ 1 jam (nama file = hash isi) |
+| 8 | Kartu share publik: `&v=acak` ngelewatin cache, anonim memicu hitung ulang rak | 2–3 | ✅ Query lain 404, `scale=2` cuma anggota, anonim cuma baca cache |
+| 9 | Proxy refresh sesi juga jalan di API yang di-cache publik (Set-Cookie bisa ke-cache) | hardening | ✅ `/api` dikeluarin dari matcher proxy |
+| 10 | Tabel `watches` bisa diisi seluruh katalog | 5 → 2* | ✅ Batas 20.000 per user (trigger) + 409 `too_many_watches`. *Lihat "Risiko diterima" |
+| 11 | `oneLoved` nampilin nama kosong (user ZIP belum punya username), ke-cache 24 jam | bug | ✅ Nama diisi saat dibaca (`withMemberNames`); kosong = UI isi sendiri |
+| 12 | Accept: rak gagal ketelen, GET 503 kalau TMDB mati | bug | ✅ `onShelvesError` → `ops_events`; GET balik rak kosong + `shelvesPending` |
+| 13 | Token TMDB kosong/rusak bikin "Setuju" 503 | bug (ketemu di `pnpm flow`) | ✅ Client TMDB dibikin pas dipakai |
+| 14 | Batas login/lihat undangan kekecilan buat CGNAT; import besar nggak retry | launch | ✅ 60 / 300 per 10 mnt per IP, `importMatch` 200/jam, `importZip` ikut `Retry-After` |
+| 15 | Ruang Ganti nggak nyusulin item yang syaratnya udah kepenuhi | bug | ✅ Disusulin pas GET |
+| 16 | Upload PFP barengan bisa saling hapus / nimpa loadout | 2 | ✅ RPC `set_pfp` (jsonb_set) + bersihin berdasarkan foto yang lagi kepasang |
+| 17 | Error DB dijawab 404; log/event gagal simpan nggak kelihatan | bug | ✅ 503 + error dicek |
+| 18 | Percobaan verifikasi nggak atomik; Letterboxd 502 makan jatah | 2 | ✅ RPC `bump_claim_attempts`, dihitung setelah RSS kebaca, habis = 409 |
+| 19 | `Key (...)=(nilai)` dari Postgres masuk `ops_events` | 2 | ✅ Nilainya dibuang di `scrubMessage` |
+| 20 | `sharp limitInputPixels` 40 M (±160 MB RAM) | 2 | ✅ 16 M |
+| 21 | Log Actions (repo public) nyetak rincian error | 2 | ✅ Cuma angka |
+| 22 | `TURNSTILE_SECRET_KEY` / `CRON_SECRET` kosong di produksi = fitur mati diam-diam | ops | ✅ Dicatat ke `ops_events`; masuk checklist env docs/launch.md |
+
+## Keputusan & risiko yang diterima
+
+- **CSP tanpa nonce** (`script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' challenges.cloudflare.com`). Nonce bikin semua halaman dinamis (halaman B nggak bisa statis/CDN). Pengaman lain: React escape semua teks, nggak ada `dangerouslySetInnerHTML` dengan data user, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`. Konsekuensi: kalau ada XSS, cookie sesi Supabase (bukan HttpOnly, bawaan `@supabase/ssr`) bisa dibaca. Ditinjau ulang kalau ada konten buatan user yang dirender (chat Lobi, A7).
+- **Rate limiter fail-open.** Kalau database limiter gangguan, request lolos tapi dicatat (`rate-limit` di `ops_events`). Supabase Auth, Turnstile, dan batas TMDB tetap jadi pagar. Alternatif (fail-closed) bikin seluruh situs mati saat Postgres lambat.
+- **`seenTogether` nampilin rating dua orang setelah setuju.** Itu fiturnya. Profil Letterboxd memang selalu publik (rating + diary kebaca di letterboxd.com), jadi yang "bocor" lewat akun palsu adalah data yang udah publik. Pagar: undangan cuma bisa dipakai sekali, batas 20.000 tontonan, persetujuan dua arah.
+- **Login CSRF lewat link `token_hash`** (penyerang ngirim link login akunnya sendiri). Alur sekarang pakai `code` (PKCE, harus browser yang sama), jadi belum kena. Kalau template email diganti ke `token_hash` (docs/launch.md, biar link jalan di browser mana pun), mitigasinya di UI B: email akun yang lagi login selalu kelihatan di header dan di layar import/undangan.
+- **Kode verifikasi 4 karakter** (32^4 ≈ 1 juta). Penyerang nggak bisa naruh list di RSS korban, jadi yang mungkin cuma kebetulan list lama korban sama dengan kode baru: 10 percobaan / klaim, 5 klaim / jam. Teks B: suruh user hapus list `MB-XXXX` setelah terverifikasi.
+- **`is_adult` default `false` buat semua orang** sampai ada konfirmasi umur dari server (belum ada alurnya). Efeknya sekarang: Rak Film & top 4 profil publik privat, chat `nobody`. Alur konfirmasi umur wajib ada sebelum Lobi (A7).
+- **Service role buat data user** (repo blend, PFP, Ruang Ganti, ekspor): selalu dikunci ke `user.id` dari sesi atau setelah cek keanggotaan, plus lapisan RLS (`rlsCanSeeBlend`) di route blend. Tes struktural: route publik cuma 4 (undangan, profil publik, kartu share, health).
+- **Item kosmetik bisa di-"farm"** pakai tontonan buatan sendiri. Item selera nggak punya nilai uang; item premium cuma dari webhook. Set Duo (v1.1) masih di belakang flag; cek ulang sebelum dinyalain.
+- **TMDB `needs_review` nggak di-cache** (judul acak selalu dicari ulang). Dibatasi `importMatch` 200/jam per akun × 100 judul + cache Next per URL. Cache negatif singkat = TODO kalau kuota TMDB mulai ketekan.
+
+## Cek manual di dashboard (nggak bisa dites dari kode)
+
+Ada di docs/launch.md bagian H-3/H-2: captcha Supabase Auth nyala, Redirect URLs pola sempit (`/auth/confirm**`, bukan `/**`), batas email Auth, SMTP, `CRON_SECRET`/`OPS_SECRET` ≥ 16 karakter acak, Turnstile secret asli (bukan secret uji).
+
+## Cara ngulang
+
+```bash
+pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
+DATABASE_URL=postgres://postgres:postgres@localhost:5432/movieblend_test pnpm test:db
+# Stack lokal: supabase start (Docker), lalu build + start app dengan env stack itu
+pnpm attack http://localhost:3100 --no-turnstile   # staging dengan secret uji: tanpa --no-turnstile
+pnpm flow http://localhost:3100 --out ./tmp-cards
+pnpm load http://localhost:3100 --path /en --path /api/health
+pnpm smoke http://localhost:3100                    # produksi juga boleh (cuma baca)
+```

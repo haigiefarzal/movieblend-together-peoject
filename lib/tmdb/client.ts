@@ -116,14 +116,37 @@ export interface TvSearchParams {
   firstAirDateYear?: number;
 }
 
+const HOUR = 60 * 60;
+const DAY = 24 * HOUR;
+
+/**
+ * Umur cache per jenis data (detik). Di server Next, fetch disimpan di Data Cache (di Vercel: dibagi semua fungsi),
+ * jadi rak blend kedua dari film yang sama nggak nembak TMDB lagi. Next cuma nyimpen respons 200.
+ * Di luar Next (skrip tsx, test) opsi ini diabaikan.
+ */
+export const TMDB_CACHE_SECONDS = {
+  search: 7 * DAY,
+  details: 7 * DAY,
+  recommendations: 7 * DAY,
+  discover: DAY,
+  upcoming: 6 * HOUR,
+  releaseDates: DAY,
+  watchProviders: DAY,
+  alternativeTitles: 30 * DAY,
+} as const;
+
+type CacheKind = keyof typeof TMDB_CACHE_SECONDS;
+
 export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sleep = defaultSleep }: TmdbClientOptions) {
-  async function get(path: string, params: Record<string, string>): Promise<unknown> {
+  async function get(path: string, params: Record<string, string>, kind: CacheKind): Promise<unknown> {
     const url = new URL(TMDB_API + path);
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
     for (let attempt = 0; ; attempt++) {
       const res = await fetchImpl(url, {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
         signal: AbortSignal.timeout(10_000),
+        cache: 'force-cache',
+        next: { revalidate: TMDB_CACHE_SECONDS[kind] },
       });
       if (res.ok) return res.json();
       // 429 = kena rate limit TMDB: tunggu sesuai Retry-After lalu coba lagi.
@@ -141,14 +164,14 @@ export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sle
       const params: Record<string, string> = { query, include_adult: 'false', language: 'en-US', page: '1' };
       if (primaryReleaseYear) params.primary_release_year = String(primaryReleaseYear);
       if (year) params.year = String(year);
-      return searchResponse.parse(await get('/search/movie', params)).results;
+      return searchResponse.parse(await get('/search/movie', params, 'search')).results;
     },
 
     /** Cari serial TV. Hasilnya dibentuk sama kayak film (title, release_date) biar bisa diskor dengan fungsi yang sama. */
     async searchTv({ query, firstAirDateYear }: TvSearchParams): Promise<TmdbMovie[]> {
       const params: Record<string, string> = { query, include_adult: 'false', language: 'en-US', page: '1' };
       if (firstAirDateYear) params.first_air_date_year = String(firstAirDateYear);
-      return searchTvResponse.parse(await get('/search/tv', params)).results.map((tv) => ({
+      return searchTvResponse.parse(await get('/search/tv', params, 'search')).results.map((tv) => ({
         id: tv.id,
         title: tv.name,
         original_title: tv.original_name,
@@ -163,13 +186,13 @@ export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sle
     /** Detail film + kru + keyword dalam satu request (buat DNA selera & persona). */
     async movieDetails(movieId: number, language = 'en-US'): Promise<TmdbMovieDetails> {
       return tmdbMovieDetails.parse(
-        await get(`/movie/${movieId}`, { language, append_to_response: 'credits,keywords' }),
+        await get(`/movie/${movieId}`, { language, append_to_response: 'credits,keywords' }, 'details'),
       );
     },
 
     /** Rekomendasi TMDB buat satu film (halaman 1, ~20 film). */
     async recommendations(movieId: number): Promise<TmdbMovie[]> {
-      return pagedMovies.parse(await get(`/movie/${movieId}/recommendations`, { language: 'en-US', page: '1' })).results;
+      return pagedMovies.parse(await get(`/movie/${movieId}/recommendations`, { language: 'en-US', page: '1' }, 'recommendations')).results;
     },
 
     /** Discover: film populer dari genre/sutradara tertentu. */
@@ -183,26 +206,26 @@ export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sle
       };
       if (withGenres?.length) params.with_genres = withGenres.join('|');
       if (withCrew?.length) params.with_crew = withCrew.join('|');
-      return pagedMovies.parse(await get('/discover/movie', params)).results;
+      return pagedMovies.parse(await get('/discover/movie', params, 'discover')).results;
     },
 
     /** Film yang segera tayang di satu negara (ISO 3166-1). */
     async upcoming(region: string, page = 1): Promise<TmdbMovie[]> {
-      return pagedMovies.parse(await get('/movie/upcoming', { language: 'en-US', region, page: String(page) })).results;
+      return pagedMovies.parse(await get('/movie/upcoming', { language: 'en-US', region, page: String(page) }, 'upcoming')).results;
     },
 
     async releaseDates(movieId: number): Promise<TmdbReleaseDates> {
-      return releaseDatesResponse.parse(await get(`/movie/${movieId}/release_dates`, {})).results;
+      return releaseDatesResponse.parse(await get(`/movie/${movieId}/release_dates`, {}, 'releaseDates')).results;
     },
 
     /** Platform streaming per negara. Sumber data: JustWatch (wajib dikasih atribusi di UI). */
     async watchProviders(movieId: number): Promise<TmdbWatchProviders> {
-      return watchProvidersResponse.parse(await get(`/movie/${movieId}/watch/providers`, {})).results;
+      return watchProvidersResponse.parse(await get(`/movie/${movieId}/watch/providers`, {}, 'watchProviders')).results;
     },
 
     /** Judul alternatif film (mis. judul rilisan AS yang beda dari judul utama TMDB). */
     async alternativeTitles(movieId: number): Promise<string[]> {
-      return altTitlesResponse.parse(await get(`/movie/${movieId}/alternative_titles`, {})).titles.map((t) => t.title);
+      return altTitlesResponse.parse(await get(`/movie/${movieId}/alternative_titles`, {}, 'alternativeTitles')).titles.map((t) => t.title);
     },
   };
 }

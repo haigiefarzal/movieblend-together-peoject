@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createTmdbClient, TmdbError } from './client';
+import { createTmdbClient, TMDB_CACHE_SECONDS, TmdbError } from './client';
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
 
@@ -13,6 +13,19 @@ describe('createTmdbClient', () => {
     expect(url.searchParams.get('primary_release_year')).toBe('2000');
     expect(url.searchParams.get('include_adult')).toBe('false');
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer secret');
+  });
+
+  it('tiap jenis data di-cache Next dengan umur sendiri (rak blend berikutnya nggak nembak TMDB lagi)', async () => {
+    const fetchImpl = vi.fn(async () => ok({ results: [] }));
+    const tmdb = createTmdbClient({ token: 't', fetchImpl: fetchImpl as unknown as typeof fetch });
+    await tmdb.recommendations(1);
+    await tmdb.upcoming('ID');
+    const inits = fetchImpl.mock.calls.map((call) => (call as unknown as [URL, RequestInit & { next?: { revalidate?: number } }])[1]);
+    expect(inits.map((i) => [i.cache, i.next?.revalidate])).toEqual([
+      ['force-cache', TMDB_CACHE_SECONDS.recommendations],
+      ['force-cache', TMDB_CACHE_SECONDS.upcoming],
+    ]);
+    expect(TMDB_CACHE_SECONDS.upcoming).toBeLessThan(TMDB_CACHE_SECONDS.recommendations);
   });
 
   it('kena 429 -> tunggu Retry-After lalu coba lagi', async () => {

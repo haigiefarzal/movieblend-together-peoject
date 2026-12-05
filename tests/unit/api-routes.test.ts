@@ -1,0 +1,62 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+/**
+ * Tes struktural (serang diri): semua route API wajib lewat route() (auth, Origin, rate limit, validasi, log).
+ * Pengecualian cuma route yang dicek pakai tanda tangan/secret, bukan sesi.
+ */
+const root = join(import.meta.dirname, '..', '..');
+const EXEMPT = new Set(['app/api/billing/webhook/route.ts', 'app/api/ops/summary/route.ts', 'app/api/cron/cleanup/route.ts']);
+
+function routeFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return routeFiles(path);
+    return /^route\.tsx?$/.test(name) ? [relative(root, path)] : [];
+  });
+}
+
+const files = routeFiles(join(root, 'app', 'api'));
+
+describe('route API', () => {
+  it('ketemu semua file route', () => {
+    expect(files.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it.each(files.filter((f) => !EXEMPT.has(f)))('%s lewat route() + punya rate limit', (file) => {
+    const src = readFileSync(join(root, file), 'utf8');
+    expect(src, 'handler wajib `export const METHOD = route(...)`').not.toMatch(/export\s+(async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE)/);
+    const handlers = src.match(/export const (GET|POST|PUT|PATCH|DELETE) = route\(/g) ?? [];
+    expect(handlers.length).toBeGreaterThan(0);
+    const limits = src.match(/\blimit:\s*['[]/g) ?? [];
+    expect(limits.length, 'tiap route() wajib punya limit').toBe(handlers.length);
+  });
+
+  it.each([...EXEMPT])('%s (pengecualian) ngecek tanda tangan / secret', (file) => {
+    const src = readFileSync(join(root, file), 'utf8');
+    expect(src).toMatch(/verifyWebhook|hasBearer/);
+  });
+
+  it('pengaman yang diwajibkan checklist kepasang di route-nya', () => {
+    const src = (f: string) => readFileSync(join(root, f), 'utf8');
+    // Rate limit + Turnstile di undangan (CLAUDE.md); kill switch di bikin & terima undangan (docs/launch.md).
+    expect(src('app/api/blends/route.ts')).toMatch(/turnstile: 'invite'/);
+    expect(src('app/api/blends/route.ts')).toMatch(/pause: 'invites'/);
+    expect(src('app/api/invites/[token]/accept/route.ts')).toMatch(/pause: 'invites'/);
+    // Unduh data nggak boleh dipicu situs lain; ekspor & hapus akun punya kuota sendiri-sendiri.
+    expect(src('app/api/me/export/route.ts')).toMatch(/sameSiteOnly: true/);
+    expect(src('app/api/me/export/route.ts')).toMatch(/limit: 'accountExport'/);
+    expect(src('app/api/me/route.ts')).toMatch(/limit: 'accountDelete'/);
+  });
+
+  it('nggak ada route yang pakai service role buat baca data user tanpa cek login', () => {
+    for (const file of files.filter((f) => !EXEMPT.has(f))) {
+      const src = readFileSync(join(root, file), 'utf8');
+      if (/auth: 'public'/.test(src)) {
+        // Route publik cuma boleh: undangan (tanpa data film), profil publik, kartu share (dicek share.public / anggota), health.
+        expect(['app/api/invites/[token]/route.ts', 'app/api/u/[username]/route.ts', 'app/api/share/[blendId]/[format]/route.tsx', 'app/api/health/route.ts']).toContain(file);
+      }
+    }
+  });
+});

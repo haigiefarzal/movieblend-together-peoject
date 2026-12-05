@@ -1,65 +1,22 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { fail, readJson, requireUser } from '@/lib/api/http';
-import { evaluateAndGrant, userWatches } from '@/lib/items/grant.server';
-import { fetchRss } from '@/lib/import/rss.server';
-import { rssRequest } from '@/lib/import/schemas';
-import { saveWatches } from '@/lib/import/save.server';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { NextResponse } from 'next/server';
+import { HttpError } from '@/lib/api/errors';
+import { route } from '@/lib/api/route';
+import { sizeBucket } from '@/lib/import/after-import.server';
+import { importRssFor } from '@/lib/import/rss-import.server';
+import { track } from '@/lib/ops/track.server';
+import { ownProfile } from '@/lib/profile/me.server';
+
+export const maxDuration = 60;
 
 /**
- * POST { username } -> baca RSS publik Letterboxd (cache 6 jam), simpan tontonan baru.
- * RSS bawa TMDB ID langsung, jadi nggak perlu dicocokkan. Data ZIP yang udah ada nggak ditimpa.
- * TODO (hari 12–13): rate limit per user.
+ * POST -> impor ulang RSS publik Letterboxd MILIK SENDIRI (username yang udah diverifikasi, cache 6 jam).
+ * Username nggak diterima dari client lagi: sebelumnya siapa aja bisa ngimpor RSS orang lain.
+ * Belum verifikasi -> 403 needs_verification (lihat /api/me/letterboxd/claim).
  */
-export async function POST(request: NextRequest) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  const body = await readJson(request, rssRequest, 1024);
-  if (!body.ok) return body.response;
-
-  const feed = await fetchRss(body.data.username);
-  if (!feed.ok) {
-    const status = feed.error === 'invalid_username' ? 400 : feed.error === 'not_found' ? 404 : 502;
-    return fail(feed.error, status);
-  }
-
-  try {
-    if (feed.watches.length) {
-      // Katalog minimal dari RSS (judul + tahun). Film yang udah ada nggak diubah.
-      const { error } = await createAdminClient()
-        .from('films')
-        .upsert(
-          feed.watches.map((w) => ({ tmdb_id: w.film.tmdbId, title: w.film.title, year: w.film.year || null })),
-          { onConflict: 'tmdb_id', ignoreDuplicates: true },
-        );
-      if (error) throw error;
-    }
-    const result = await saveWatches(
-      auth.user.id,
-      'rss',
-      feed.watches.map((w) => ({
-        tmdbId: w.film.tmdbId,
-        rating: w.rating,
-        liked: Boolean(w.liked),
-        watchedOn: w.watchedOn,
-        letterboxdTitle: w.film.letterboxdTitle,
-      })),
-      { overwrite: false },
-    );
-    const unlocked = await unlockAfterImport(auth.user.id);
-    return NextResponse.json({ ...result, entries: feed.watches.length, skipped: feed.skipped, unlocked });
-  } catch (error) {
-    console.error('rss import failed', error instanceof Error ? error.message : error);
-    return fail('unavailable', 503);
-  }
-}
-
-/** Item selera yang kebuka (slug). Gagal di sini nggak bikin import gagal. */
-async function unlockAfterImport(userId: string): Promise<string[]> {
-  try {
-    return (await evaluateAndGrant(userId, await userWatches(userId))).filter((p) => p.unlocked).map((p) => p.slug);
-  } catch (error) {
-    console.error('unlock failed', error instanceof Error ? error.message : error);
-    return [];
-  }
-}
+export const POST = route({ name: 'import.rss', auth: 'user', limit: 'importRss' }, async ({ user }) => {
+  const me = await ownProfile(user.id);
+  if (!me?.verified || !me.username) throw new HttpError('needs_verification', 403);
+  const result = await importRssFor(user.id, me.username);
+  track('import_done', user.id, { source: 'rss', batch: sizeBucket(result.entries) });
+  return NextResponse.json(result);
+});

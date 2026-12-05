@@ -13,7 +13,10 @@ const FILM_COLUMNS =
 /** Lengkapi film di katalog (service role: tabel films cuma boleh ditulis server). */
 export async function enrichFilms(ids: readonly number[]) {
   const db = createAdminClient();
-  const tmdb = createTmdbClient({ token: serverEnv('TMDB_READ_TOKEN') });
+  // Client TMDB baru dibikin kalau memang ada film yang belum lengkap. Token kosong/TMDB mati = film itu masuk
+  // `failed` (skor tetap dihitung dari data yang ada), bukan bikin "Setuju" gagal.
+  let client: ReturnType<typeof createTmdbClient> | undefined;
+  const tmdb = { movieDetails: (id: number) => (client ??= createTmdbClient({ token: serverEnv('TMDB_READ_TOKEN') })).movieDetails(id) };
   return enrichMissing(ids, {
     tmdb,
     // Belum lengkap = belum ada di katalog (mis. kandidat rak dari TMDB) ATAU enriched_at masih kosong.

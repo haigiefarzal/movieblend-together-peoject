@@ -1,46 +1,52 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { fail, requireUser } from '@/lib/api/http';
-import { PFP_MAX_BYTES, PfpError, processPfp } from '@/lib/profile/pfp';
+import { NextResponse } from 'next/server';
+import { HttpError } from '@/lib/api/errors';
+import { readBody } from '@/lib/api/http';
+import { route } from '@/lib/api/route';
+import { logError } from '@/lib/ops/log.server';
+import { track } from '@/lib/ops/track.server';
+import { PFP_MAX_BYTES, processPfp } from '@/lib/profile/pfp';
 import { pfpPrefix } from '@/lib/profile/public.server';
+import { removeFolder } from '@/lib/profile/storage.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Json } from '@/lib/supabase/database.types';
 
 /**
  * POST multipart: file (jpeg/png/webp, maks 5 MB) + kind ("upload" | "headshot" = snapshot karakter dari B).
  * Diolah server (crop 512, WebP, EXIF dibuang), disimpan ke bucket pfp lewat service role.
- * TODO (hari 12–13): rate limit per user.
+ * Foto lama dihapus setelah yang baru kepasang (bucket-nya publik). Nama file = hash isi, jadi cache CDN cukup
+ * pendek (1 jam): foto yang dihapus/akun yang dihapus nggak nongol lama dari cache.
  */
-export async function POST(request: NextRequest) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  if (Number(request.headers.get('content-length') ?? 0) > PFP_MAX_BYTES + 64 * 1024) return fail('too_large', 413);
-
+export const POST = route({ name: 'me.pfp', auth: 'user', limit: 'pfp' }, async ({ request, user }) => {
+  // Batas byte dibaca dari stream dulu, baru di-parse jadi form (jangan percaya content-length doang).
+  const raw = await readBody(request, PFP_MAX_BYTES + 64 * 1024);
+  if (!raw.ok) throw new HttpError('too_large', 413);
   let form: FormData;
   try {
-    form = await request.formData();
+    form = await new Response(raw.bytes, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData();
   } catch {
-    return fail('invalid_body', 400);
+    throw new HttpError('invalid_body', 400);
   }
   const file = form.get('file');
   const kind = form.get('kind') === 'headshot' ? 'headshot' : 'upload';
-  if (!(file instanceof Blob)) return fail('invalid_body', 400);
+  if (!(file instanceof Blob)) throw new HttpError('invalid_body', 400);
 
-  try {
-    const { data, sha256 } = await processPfp(new Uint8Array(await file.arrayBuffer()));
-    const db = createAdminClient();
-    const path = `${auth.user.id}/${sha256}.webp`;
-    const { error: upError } = await db.storage.from('pfp').upload(path, data, { contentType: 'image/webp', upsert: true, cacheControl: '31536000' });
-    if (upError) throw upError;
-    const url = `${pfpPrefix()}${path}`;
-    const { data: profile, error } = await db.from('profiles').select('loadout').eq('id', auth.user.id).single();
+  const { data, sha256 } = await processPfp(new Uint8Array(await file.arrayBuffer()));
+  const db = createAdminClient();
+  const name = `${sha256}.webp`;
+  const path = `${user.id}/${name}`;
+  const { error: upError } = await db.storage.from('pfp').upload(path, data, { contentType: 'image/webp', upsert: true, cacheControl: '3600' });
+  if (upError) throw upError;
+  const url = `${pfpPrefix()}${path}`;
+  // Atomik di database (jsonb_set): nggak nimpa equip_item / upload lain yang jalan barengan.
+  const { error: saveError } = await db.rpc('set_pfp', { p_user: user.id, p_pfp: { kind, url } as Json });
+  if (saveError) throw saveError;
+  // Bersihin file lama: yang dipertahanin = foto yang SEKARANG kepasang (bisa punya upload lain yang lebih baru).
+  await (async () => {
+    const { data: now, error } = await db.from('profiles').select('loadout').eq('id', user.id).single();
     if (error) throw error;
-    const loadout = { ...((profile.loadout as Record<string, unknown>) ?? {}), pfp: { kind, url } };
-    const { error: saveError } = await db.from('profiles').update({ loadout: loadout as Json }).eq('id', auth.user.id);
-    if (saveError) throw saveError;
-    return NextResponse.json({ pfp: { kind, url } });
-  } catch (error) {
-    if (error instanceof PfpError) return fail(error.code, error.code === 'too_large' ? 413 : 400);
-    console.error('pfp failed', error instanceof Error ? error.message : error);
-    return fail('unavailable', 503);
-  }
-}
+    const current = (now.loadout as { pfp?: { url?: string } } | null)?.pfp?.url?.split('/').pop();
+    await removeFolder(db, 'pfp', user.id, [name, ...(current ? [current] : [])]);
+  })().catch((e: unknown) => logError('me.pfp.cleanup', e));
+  track('pfp_uploaded', user.id, { kind });
+  return NextResponse.json({ pfp: { kind, url } });
+});

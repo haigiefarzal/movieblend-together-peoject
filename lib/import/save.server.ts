@@ -1,4 +1,5 @@
 import 'server-only';
+import { HttpError } from '@/lib/api/errors';
 import { createClient } from '@/lib/supabase/server';
 import type { WatchInput } from './schemas';
 
@@ -36,6 +37,8 @@ export async function saveWatches(
     const { error } = await supabase
       .from('watches')
       .upsert(rows, { onConflict: 'user_id,tmdb_id', ignoreDuplicates: !options.overwrite });
+    // Trigger watches_cap (maks 20.000 tontonan per user): jawaban terencana, bukan 503.
+    if (error?.code === '23514' && /too_many_watches/.test(error.message)) throw new HttpError('too_many_watches', 409);
     if (error) throw error;
   }
 

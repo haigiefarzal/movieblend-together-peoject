@@ -54,7 +54,8 @@
   "share": {
     "share": "Share",
     "download": "Download PNG",
-    "blendWithMe": "Blend with me"
+    "blendWithMe": "Blend with me",
+    "posterCredit": "Posters from TMDB"
   },
   "recWhy": {
     "sharedGenre": "You both love {genre}",
@@ -87,7 +88,15 @@
     "checkEmail": "Check your email. We sent you a sign-in link.",
     "invalidEmail": "Enter a valid email address.",
     "error": "Something went wrong. Try again in a minute.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "google": "Continue with Google",
+    "or": "or",
+    "verifying": "Checking you're human…",
+    "captcha": "We couldn't confirm you're human. Try again.",
+    "limited": "Too many tries. Try again in {minutes} min.",
+    "paused": "New sign-ups are paused for a moment. If you already have an account, check your email for the link.",
+    "linkError": "That sign-in link expired or was already used. Send a new one.",
+    "oauthError": "Google sign-in didn't go through. Try again, or use your email."
   },
   "common": {
     "close": "Close"
@@ -277,5 +286,41 @@
     "animatorSketchbook": "Animator Sketchbook",
     "rosePetals": "Rose Petals",
     "tornTicket": "Torn Ticket (Duo Set)"
+  },
+  "error": {
+    "unauthorized": "Sign in to continue.",
+    "invalid_json": "Something in that request didn't look right. Refresh and try again.",
+    "invalid_body": "Something in that request didn't look right. Refresh and try again.",
+    "too_large": "That's too large.",
+    "unavailable": "We couldn't reach that right now. Try again in a minute.",
+    "rate_limited": "Easy there. Try again in a moment.",
+    "bad_origin": "This request was blocked to keep you safe. Refresh the page and try again.",
+    "captcha_missing": "We couldn't confirm you're human. Try again.",
+    "captcha_failed": "We couldn't confirm you're human. Try again.",
+    "captcha_unconfigured": "This is temporarily unavailable. Try again later.",
+    "paused": "We're taking a short breather. Try again in a few minutes.",
+    "not_found": "We couldn't find that.",
+    "expired": "This invite has expired. Ask for a new one.",
+    "already_used": "This invite has already been used.",
+    "own_invite": "That's your own invite. Send it to a friend.",
+    "needs_letterboxd": "Connect your Letterboxd first so we can blend your taste.",
+    "inviter_needs_letterboxd": "Your friend hasn't connected Letterboxd yet.",
+    "too_many_invites": "You have lots of open invites. Wait for a few replies first.",
+    "not_member": "This Blend isn't yours.",
+    "needs_verification": "Verify your Letterboxd username first.",
+    "invalid_username": "That Letterboxd username doesn't look right.",
+    "no_claim": "Start the verification again.",
+    "claim_expired": "That code expired. Get a new one.",
+    "too_many_attempts": "Too many checks for this code. Get a new one.",
+    "code_not_found": "We can't see a list named {code} on your Letterboxd yet. It can take a minute to show up.",
+    "not_image": "That file isn't an image we can use.",
+    "too_many_pixels": "That image is too big. Try a smaller one.",
+    "not_owned": "You don't own that item yet.",
+    "item_not_found": "That item isn't available anymore.",
+    "wrong_slot": "That item doesn't go there.",
+    "billing_disabled": "The shop isn't open yet.",
+    "already_owned": "You already own this.",
+    "invalid_signature": "Invalid signature.",
+    "too_many_watches": "You've reached the limit of 20,000 films per account."
   }
 }

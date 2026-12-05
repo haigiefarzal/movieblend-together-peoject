@@ -37,13 +37,24 @@ export class ImportRequestError extends Error {
 type MatchResponse = { results: { name: string; year: number | null; status: 'matched' | 'tv' | 'needs_review'; tmdbId: number | null }[] };
 type SaveResponse = { saved: number; unknownFilms: number[] };
 
-async function post<T>(fetchImpl: typeof fetch, url: string, body: unknown): Promise<T> {
-  const res = await fetchImpl(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    credentials: 'same-origin',
-  });
+type Sleep = (ms: number) => Promise<void>;
+const realSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/** Kena rate limit / server sibuk: tunggu sesuai Retry-After (maks 60 dtk), coba lagi maks 2x. */
+const MAX_RETRIES = 2;
+
+async function post<T>(fetchImpl: typeof fetch, url: string, body: unknown, sleep: Sleep = realSleep): Promise<T> {
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      credentials: 'same-origin',
+    });
+    if ((res.status !== 429 && res.status !== 503) || attempt >= MAX_RETRIES) break;
+    const wait = Number(res.headers.get('retry-after'));
+    await sleep(Math.min(Number.isFinite(wait) && wait > 0 ? wait : 5, 60) * 1000);
+  }
   if (!res.ok) {
     const data = (await res.json().catch(() => ({}))) as { error?: string };
     throw new ImportRequestError(res.status, data.error ?? 'request_failed');
@@ -64,7 +75,7 @@ export function toWatchInput(film: ImportedFilm, tmdbId: number): WatchInput {
 
 export async function importZip(
   file: Blob | ArrayBuffer | Uint8Array,
-  options: { fetchImpl?: typeof fetch; onProgress?: (stage: ImportStage, done: number, total: number) => void } = {},
+  options: { fetchImpl?: typeof fetch; onProgress?: (stage: ImportStage, done: number, total: number) => void; sleep?: Sleep } = {},
 ): Promise<ImportSummary> {
   const fetchImpl = options.fetchImpl ?? fetch;
   const progress = options.onProgress ?? (() => {});
@@ -81,7 +92,7 @@ export async function importZip(
     progress('matching', i, batches.length);
     const { results } = await post<MatchResponse>(fetchImpl, '/api/import/match', {
       films: batch.map(({ name, year }) => ({ name, year })),
-    });
+    }, options.sleep);
     batch.forEach((film, j) => {
       const r = results[j];
       if (r?.status === 'matched' && r.tmdbId) watches.push(toWatchInput(film, r.tmdbId));
@@ -113,7 +124,7 @@ export async function importZip(
   const saveBatches = chunk([...byId.values()], WATCHES_BATCH);
   for (const [i, batch] of saveBatches.entries()) {
     progress('saving', i, saveBatches.length);
-    saved += (await post<SaveResponse>(fetchImpl, '/api/import/watches', { source: 'zip', watches: batch })).saved;
+    saved += (await post<SaveResponse>(fetchImpl, '/api/import/watches', { source: 'zip', watches: batch }, options.sleep)).saved;
   }
   progress('done', 1, 1);
 

@@ -17,6 +17,7 @@ const blend = (extra: Partial<StoredBlend> = {}): StoredBlend => ({
   relationship: 'partner',
   status: 'accepted',
   share: { public: true, hideRatings: true, hideUsernames: false },
+  shareChoices: { a: { public: true, hideRatings: true, hideUsernames: false }, b: { public: true, hideRatings: true, hideUsernames: false } },
   result: {
     score: 89.6,
     confidence: 'high',
@@ -62,6 +63,38 @@ describe('data kartu share', () => {
     expect(d.tierLabel).toBe(id.tier.cinephileCouple);
     expect(d.colors).toEqual({ a: '#ED7524', b: '#198294' });
     expect(d.posters).toEqual(['https://image.tmdb.org/t/p/w342/a.jpg', 'https://image.tmdb.org/t/p/w342/b.jpg', 'https://image.tmdb.org/t/p/w342/c.jpg']);
+  });
+
+  it('judul rak, kredit poster & domain dari messages / NEXT_PUBLIC_SITE_URL; localhost nggak ditulis', () => {
+    const d = shareCardData({ ...base, blend: blend(), siteUrl: 'https://www.movieblend.app/' })!;
+    expect(d.shelfLabel).toBe(en.shelf.watchTogether);
+    expect(d.posterCredit).toBe(en.share.posterCredit);
+    expect(d.siteHost).toBe('movieblend.app');
+    expect(shareCardData({ ...base, blend: blend(), locale: 'id', messages: id })!.shelfLabel).toBe(id.shelf.watchTogether);
+    expect(shareCardData({ ...base, blend: blend(), siteUrl: 'http://localhost:3000' })!.siteHost).toBeNull();
+    expect(shareCardData({ ...base, blend: blend() })!.siteHost).toBeNull();
+  });
+
+  it('warna selera dipakai kalau hex valid; selain itu gradasi logo per sisi', () => {
+    const d = shareCardData({ ...base, blend: blend(), signatureColors: { a: '#E2557B', b: 'red; background:url(x)' } })!;
+    expect(d.colors).toEqual({ a: '#E2557B', b: '#198294' });
+  });
+
+  it('sprite ikut genre film yang posternya paling depan; poster nggak valid dilewati', () => {
+    const withGenres = (posterPath: string, genreIds?: number[]): Rec => ({ ...rec(posterPath), genreIds });
+    const shelves = { ...EMPTY_SHELVES, watchTogether: [withGenres('https://evil/x.jpg', [27]), withGenres('/a.jpg', [35, 878]), withGenres('/b.jpg', [27])] };
+    expect(shareCardData({ ...base, blend: blend(), shelves })!.motif).toBe('ufo'); // komedi + sci-fi -> sci-fi menang
+  });
+
+  it('cache rak lama (tanpa genreIds) / rak kosong -> genre bareng di alasan skor -> persona -> popcorn', () => {
+    const shelves = { ...EMPTY_SHELVES, watchTogether: [rec('/a.jpg')] };
+    const shared = blend();
+    shared.result!.reasons.match = { key: 'reason.match.sharedGenre', params: { genre: 'western' } };
+    expect(shareCardData({ ...base, blend: shared, shelves })!.motif).toBe('cactus');
+    expect(shareCardData({ ...base, blend: blend(), shelves })!.motif).toBe('wand'); // ghibliGuardian
+    const plain = blend();
+    plain.result!.personas = { a: 'eclectic', b: 'eclectic', duo: 'eclectic' };
+    expect(shareCardData({ ...base, blend: plain, shelves: null })!.motif).toBe('popcorn');
   });
 
   it('blend belum jadi -> null; format dikenali', () => {

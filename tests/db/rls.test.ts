@@ -49,7 +49,7 @@ describe.skipIf(!url)('RLS: default tolak, cuma pemilik yang bisa akses datanya'
     const { rows } = await db.query('select id, verified, is_adult, privacy from public.profiles order by id');
     expect(rows).toHaveLength(2);
     expect(rows[0]).toMatchObject({ id: A, verified: false, is_adult: false });
-    expect(rows[0].privacy).toEqual({ showInLobby: false, shelf: 'private', chat: 'mutuals' });
+    expect(rows[0].privacy).toEqual({ showInLobby: false, shelf: 'private', chat: 'nobody' }); // di bawah 18 (default): tanpa chat
   });
 
   describe('watches', () => {
@@ -134,7 +134,7 @@ describe.skipIf(!url)('RLS: default tolak, cuma pemilik yang bisa akses datanya'
 
     it('IDOR: A nggak bisa ubah profil B', async () => {
       const count = await as(db, 'authenticated', A, async (q) =>
-        (await q("update public.profiles set username = 'pwned' where id = $1", [B])).rowCount,
+        (await q("update public.profiles set region = 'US' where id = $1", [B])).rowCount,
       );
       expect(count).toBe(0);
     });
@@ -143,16 +143,17 @@ describe.skipIf(!url)('RLS: default tolak, cuma pemilik yang bisa akses datanya'
       const row = await as(db, 'authenticated', A, async (q) =>
         (
           await q(
-            "update public.profiles set username = 'haigie', region = 'ID', locale = 'id-ID', time_zone = 'Asia/Jakarta' where id = $1 returning username, region",
+            "update public.profiles set region = 'ID', locale = 'id-ID', time_zone = 'Asia/Jakarta' where id = $1 returning region, locale",
             [A],
           )
         ).rows[0],
       );
-      expect(row).toEqual({ username: 'haigie', region: 'ID' });
+      expect(row).toEqual({ region: 'ID', locale: 'id-ID' });
     });
 
-    it.each(['verified', 'is_adult', 'source'])('kolom %s nggak bisa diubah client', async (column) => {
-      const value = column === 'source' ? "'zip'" : 'true';
+    // username cuma diisi server setelah kode MB-XXXX ketemu di RSS (claim_letterboxd_username).
+    it.each(['username', 'verified', 'is_adult', 'source'])('kolom %s nggak bisa diubah client', async (column) => {
+      const value = column === 'source' ? "'zip'" : column === 'username' ? "'pwned'" : 'true';
       const code = await as(db, 'authenticated', A, (q) =>
         errorCode(() => q(`update public.profiles set ${column} = ${value} where id = $1`, [A])),
       );

@@ -54,7 +54,8 @@
   "share": {
     "share": "Bagikan",
     "download": "Download PNG",
-    "blendWithMe": "Blend sama aku"
+    "blendWithMe": "Blend sama aku",
+    "posterCredit": "Poster dari TMDB"
   },
   "recWhy": {
     "sharedGenre": "Kalian sama-sama suka {genre}",
@@ -87,7 +88,15 @@
     "checkEmail": "Cek email kamu. Link buat masuk udah dikirim.",
     "invalidEmail": "Masukin alamat email yang valid.",
     "error": "Ada yang salah. Coba lagi sebentar lagi.",
-    "signOut": "Keluar"
+    "signOut": "Keluar",
+    "google": "Lanjut pakai Google",
+    "or": "atau",
+    "verifying": "Ngecek kamu manusia…",
+    "captcha": "Verifikasi anti-bot gagal. Coba lagi.",
+    "limited": "Kebanyakan percobaan. Coba lagi {minutes} menit lagi.",
+    "paused": "Pendaftaran baru lagi ditutup sebentar. Kalau udah punya akun, cek email kamu buat link masuknya.",
+    "linkError": "Link masuknya udah kedaluwarsa atau udah dipakai. Kirim yang baru.",
+    "oauthError": "Masuk pakai Google gagal. Coba lagi, atau pakai email."
   },
   "common": {
     "close": "Tutup"
@@ -277,5 +286,41 @@
     "animatorSketchbook": "Buku Sketsa Animator",
     "rosePetals": "Kelopak Mawar",
     "tornTicket": "Tiket Robek (Set Duo)"
+  },
+  "error": {
+    "unauthorized": "Masuk dulu buat lanjut.",
+    "invalid_json": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
+    "invalid_body": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
+    "too_large": "Kegedean.",
+    "unavailable": "Lagi nggak bisa dihubungi. Coba lagi sebentar lagi.",
+    "rate_limited": "Pelan-pelan dulu. Coba lagi sebentar lagi.",
+    "bad_origin": "Permintaan ini diblokir demi keamanan kamu. Muat ulang halaman terus coba lagi.",
+    "captcha_missing": "Verifikasi anti-bot gagal. Coba lagi.",
+    "captcha_failed": "Verifikasi anti-bot gagal. Coba lagi.",
+    "captcha_unconfigured": "Fitur ini lagi nggak tersedia. Coba lagi nanti.",
+    "paused": "Lagi istirahat sebentar. Coba lagi beberapa menit lagi.",
+    "not_found": "Nggak ketemu.",
+    "expired": "Undangannya udah kedaluwarsa. Minta yang baru.",
+    "already_used": "Undangan ini udah dipakai.",
+    "own_invite": "Ini undangan kamu sendiri. Kirim ke temen.",
+    "needs_letterboxd": "Sambungin Letterboxd kamu dulu biar selera kalian bisa di-blend.",
+    "inviter_needs_letterboxd": "Temen kamu belum nyambungin Letterboxd.",
+    "too_many_invites": "Undangan kamu yang belum dibalas udah banyak. Tunggu beberapa dibalas dulu.",
+    "not_member": "Blend ini bukan punya kamu.",
+    "needs_verification": "Verifikasi username Letterboxd kamu dulu.",
+    "invalid_username": "Username Letterboxd-nya kayaknya salah.",
+    "no_claim": "Mulai verifikasinya dari awal lagi.",
+    "claim_expired": "Kodenya udah kedaluwarsa. Ambil kode baru.",
+    "too_many_attempts": "Kode ini kebanyakan dicek. Ambil kode baru.",
+    "code_not_found": "List bernama {code} belum keliatan di Letterboxd kamu. Kadang butuh semenit buat muncul.",
+    "not_image": "File itu bukan gambar yang bisa dipakai.",
+    "too_many_pixels": "Gambarnya kegedean. Coba yang lebih kecil.",
+    "not_owned": "Kamu belum punya item ini.",
+    "item_not_found": "Item ini udah nggak tersedia.",
+    "wrong_slot": "Item ini nggak bisa dipasang di situ.",
+    "billing_disabled": "Tokonya belum buka.",
+    "already_owned": "Kamu udah punya ini.",
+    "invalid_signature": "Tanda tangan nggak valid.",
+    "too_many_watches": "Udah mentok batas 20.000 film per akun."
   }
 }

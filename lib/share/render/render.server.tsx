@@ -2,36 +2,38 @@ import 'server-only';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
-import { BasicTemplate } from '@/lib/share/templates/basic';
+import sharp from 'sharp';
+import { MarqueeTemplate, marqueeLight } from '@/lib/share/templates/marquee';
 import type { ShareCardData } from './data';
+import { SHARE_FONT_FILES } from './fonts';
+import { lightImage } from './light.server';
 
-/** Font & logo dibaca dari repo (assets/fonts, public/icons); ikut ke Vercel lewat outputFileTracingIncludes. */
-let assets: Promise<{ fonts: { name: string; data: Buffer; weight: 400 | 600; style: 'normal' }[]; logo: string }> | null = null;
+/**
+ * Font & logo dibaca dari repo (assets/fonts, public/brand/derived); ikut ke Vercel lewat outputFileTracingIncludes.
+ * Logo = mark asli yang udah dipotong ke kotak logonya (docs/brand.md). Satori nggak baca WebP, jadi diubah ke PNG
+ * di memori (file aslinya nggak disentuh).
+ */
+type Font = { name: string; data: Buffer; weight: 400 | 600 | 800 | 900; style: 'normal' };
+let assets: Promise<{ fonts: Font[]; logo: string }> | null = null;
 
 function loadAssets() {
   assets ??= (async () => {
     const root = process.cwd();
-    const [serif, sans, sansBold, logo] = await Promise.all([
-      readFile(join(root, 'assets/fonts/instrument-serif-latin-400-normal.woff')),
-      readFile(join(root, 'assets/fonts/geist-sans-latin-400-normal.woff')),
-      readFile(join(root, 'assets/fonts/geist-sans-latin-600-normal.woff')),
-      readFile(join(root, 'public/icons/icon-192.png')),
+    const [fonts, logo] = await Promise.all([
+      Promise.all(SHARE_FONT_FILES.map(async (f) => ({ name: f.name, weight: f.weight, style: 'normal' as const, data: await readFile(join(root, 'assets/fonts', f.file)) }))),
+      sharp(join(root, 'public/brand/derived/mark.webp')).png().toBuffer(),
     ]);
-    return {
-      fonts: [
-        { name: 'Instrument Serif', data: serif, weight: 400, style: 'normal' },
-        { name: 'Geist', data: sans, weight: 400, style: 'normal' },
-        { name: 'Geist', data: sansBold, weight: 600, style: 'normal' },
-      ],
-      logo: `data:image/png;base64,${logo.toString('base64')}`,
-    };
+    return { fonts, logo: `data:image/png;base64,${logo.toString('base64')}` };
   })();
+  assets.catch(() => {
+    assets = null;
+  });
   return assets;
 }
 
 export async function renderShareCard(data: ShareCardData, headers: Record<string, string>) {
-  const { fonts, logo } = await loadAssets();
-  return new ImageResponse(<BasicTemplate data={data} logoSrc={logo} />, {
+  const [{ fonts, logo }, light] = await Promise.all([loadAssets(), lightImage(marqueeLight(data), data.scale)]);
+  return new ImageResponse(<MarqueeTemplate data={data} logoSrc={logo} lightSrc={light} />, {
     width: data.width * data.scale,
     height: data.height * data.scale,
     fonts,

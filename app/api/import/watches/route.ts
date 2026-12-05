@@ -1,37 +1,24 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { fail, readJson, requireUser } from '@/lib/api/http';
-import { evaluateAndGrant, userWatches } from '@/lib/items/grant.server';
+import { NextResponse } from 'next/server';
+import { route } from '@/lib/api/route';
+import { enrichLater, sizeBucket, unlockAfterImport } from '@/lib/import/after-import.server';
 import { saveWatches } from '@/lib/import/save.server';
 import { watchesRequest } from '@/lib/import/schemas';
+import { track } from '@/lib/ops/track.server';
+
+export const maxDuration = 60;
 
 /**
  * POST { source, watches: [{ tmdbId, rating?, liked, watchedOn?, watchCount, letterboxdTitle? }] } (maks 1000)
  * Upsert ke tabel watches milik user yang login. ZIP menimpa data lama (lebih lengkap).
+ * Data film dilengkapi dari TMDB setelah respons (enrichLater).
  */
-export async function POST(request: NextRequest) {
-  const auth = await requireUser();
-  if (!auth.ok) return auth.response;
-  const body = await readJson(request, watchesRequest, 256 * 1024);
-  if (!body.ok) return body.response;
-
-  try {
-    const result = await saveWatches(auth.user.id, body.data.source, body.data.watches, {
-      overwrite: body.data.source === 'zip',
-    });
-    const unlocked = await unlockAfterImport(auth.user.id);
+export const POST = route(
+  { name: 'import.watches', auth: 'user', limit: 'importWatches', body: watchesRequest, maxBytes: 256 * 1024 },
+  async ({ user, body }) => {
+    const result = await saveWatches(user.id, body.source, body.watches, { overwrite: body.source === 'zip' });
+    const unlocked = await unlockAfterImport(user.id);
+    enrichLater(body.watches.map((w) => w.tmdbId));
+    track('import_done', user.id, { source: body.source, batch: sizeBucket(body.watches.length) });
     return NextResponse.json({ ...result, unlocked });
-  } catch (error) {
-    console.error('save watches failed', error instanceof Error ? error.message : error);
-    return fail('unavailable', 503);
-  }
-}
-
-/** Item selera yang kebuka (slug). Gagal di sini nggak bikin import gagal. */
-async function unlockAfterImport(userId: string): Promise<string[]> {
-  try {
-    return (await evaluateAndGrant(userId, await userWatches(userId))).filter((p) => p.unlocked).map((p) => p.slug);
-  } catch (error) {
-    console.error('unlock failed', error instanceof Error ? error.message : error);
-    return [];
-  }
-}
+  },
+);

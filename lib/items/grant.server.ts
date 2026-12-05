@@ -22,12 +22,16 @@ export async function evaluateAndGrant(userId: string, watches: readonly EngineW
   const db = createAdminClient();
   const [items, catalog] = await Promise.all([tasteItems(), loadCatalog(watches.map((w) => w.tmdbId))]);
   const progress = evaluateUnlocks(items, watches, catalog);
-  const unlocked = progress.filter((p) => p.unlocked).map((p) => ({ user_id: userId, item_id: p.itemId }));
-  if (unlocked.length) {
-    const { error } = await db.from('inventory').upsert(unlocked, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
-    if (error) throw error;
-  }
+  await grantItems(userId, progress.filter((p) => p.unlocked).map((p) => p.itemId), db);
   return progress;
+}
+
+/** Masukin item ke inventori (idempotent). Cuma buat item yang syaratnya udah dicek server. */
+export async function grantItems(userId: string, itemIds: readonly string[], db = createAdminClient()): Promise<void> {
+  if (!itemIds.length) return;
+  const rows = itemIds.map((item_id) => ({ user_id: userId, item_id }));
+  const { error } = await db.from('inventory').upsert(rows, { onConflict: 'user_id,item_id', ignoreDuplicates: true });
+  if (error) throw error;
 }
 
 /** Tontonan user (buat evaluasi unlock). */
@@ -35,7 +39,7 @@ export async function userWatches(userId: string): Promise<EngineWatch[]> {
   const db = createAdminClient();
   const out: EngineWatch[] = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await db.from('watches').select('tmdb_id, rating, liked, watched_on').eq('user_id', userId).range(from, from + 999);
+    const { data, error } = await db.from('watches').select('tmdb_id, rating, liked, watched_on').eq('user_id', userId).order('tmdb_id').range(from, from + 999);
     if (error) throw error;
     for (const w of data ?? []) out.push({ tmdbId: w.tmdb_id, rating: w.rating === null ? undefined : Number(w.rating), liked: w.liked, watchedOn: w.watched_on ?? undefined });
     if ((data ?? []).length < 1000) break;

@@ -4,7 +4,7 @@ import type { EngineWatch } from '@/lib/engine/types';
 import type { BlendRow, Json } from '@/lib/supabase/database.types';
 import { createAdminClient } from '@/lib/supabase/admin';
 import type { Relationship, Shelves } from '@/lib/types';
-import { DEFAULT_SHARE, type BlendRepo, type ShareSettings, type StoredBlend, type StoredResult } from './types';
+import { DEFAULT_SHARE, effectiveShare, type BlendRepo, type ShareChoices, type ShareSettings, type StoredBlend, type StoredResult } from './types';
 
 /**
  * Repo blend pakai service role. Semua pengecekan "siapa boleh apa" ada di service.ts SEBELUM fungsi ini dipanggil;
@@ -31,8 +31,19 @@ type Row = Pick<
   | 'share'
 >;
 
+/** blends.share = { a, b }. Bentuk lama (satu objek datar) dibaca sebagai "belum ada yang setuju publik". */
+export function toShareChoices(raw: unknown): ShareChoices {
+  const side = (v: unknown, legacy: boolean): ShareSettings => {
+    const s = { ...DEFAULT_SHARE, ...((v && typeof v === 'object' ? v : {}) as Partial<ShareSettings>) };
+    return legacy ? { ...s, public: false } : s;
+  };
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  if (!('a' in obj) || !('b' in obj)) return { a: side(obj, true), b: side(obj, true) };
+  return { a: side(obj.a, false), b: side(obj.b, false) };
+}
+
 export function toStored(row: Row): StoredBlend {
-  const share = { ...DEFAULT_SHARE, ...((row.share as Partial<ShareSettings> | null) ?? {}) };
+  const shareChoices = toShareChoices(row.share);
   const result: StoredResult | null =
     row.score !== null && row.confidence && row.relationship
       ? {
@@ -54,7 +65,8 @@ export function toStored(row: Row): StoredBlend {
     relationship: row.relationship,
     status: row.status,
     result,
-    share,
+    share: effectiveShare(shareChoices),
+    shareChoices,
   };
 }
 
@@ -122,9 +134,11 @@ export function supabaseBlendRepo(): BlendRepo {
       const { error } = await db.from('blends').delete().eq('id', id);
       if (error) throw error;
     },
-    async updateShare(id, share) {
-      const { error } = await db.from('blends').update({ share: share as unknown as Json }).eq('id', id);
+    async updateShare(id, side, choice) {
+      // RPC atomik (jsonb_set satu sisi): dua anggota ngubah barengan nggak saling nimpa.
+      const { data, error } = await db.rpc('set_share_choice', { p_blend: id, p_side: side, p_choice: choice as unknown as Json });
       if (error) throw error;
+      return data ? toShareChoices(data) : null;
     },
     async saveShelves(id, shelves) {
       const { error } = await db
@@ -137,8 +151,13 @@ export function supabaseBlendRepo(): BlendRepo {
       if (error) throw error;
       return data ? { shelves: data.shelves as unknown as Shelves, computedAt: data.computed_at } : null;
     },
+    async identity(userId) {
+      const { data, error } = await db.from('profiles').select('username, verified, signature_color').eq('id', userId).maybeSingle();
+      if (error) throw error;
+      return data ? { username: data.username, verified: data.verified, signatureColor: data.signature_color } : null;
+    },
     async member(userId) {
-      const { data: profile, error } = await db.from('profiles').select('id, username, region, locale, source').eq('id', userId).maybeSingle();
+      const { data: profile, error } = await db.from('profiles').select('id, username, verified, region, locale, source').eq('id', userId).maybeSingle();
       if (error) throw error;
       if (!profile) return null;
       const watches: EngineWatch[] = [];
@@ -147,6 +166,8 @@ export function supabaseBlendRepo(): BlendRepo {
           .from('watches')
           .select('tmdb_id, rating, liked, watched_on, letterboxd_title')
           .eq('user_id', userId)
+          // Urutan wajib stabil: tanpa ORDER BY, halaman PostgREST bisa dobel/kelewat.
+          .order('tmdb_id')
           .range(from, from + 999);
         if (wErr) throw wErr;
         for (const w of data ?? []) {
@@ -163,6 +184,7 @@ export function supabaseBlendRepo(): BlendRepo {
       return {
         id: profile.id,
         username: profile.username,
+        verified: profile.verified,
         region: profile.region,
         locale: profile.locale,
         profile: { watches, source: profile.source ?? undefined },
