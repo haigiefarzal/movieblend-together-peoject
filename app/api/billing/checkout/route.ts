@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { HttpError } from '@/lib/api/errors';
 import { route } from '@/lib/api/route';
+import { purchaseAgeError } from '@/lib/billing/age';
 import { billingConfig } from '@/lib/billing/config.server';
 import { createCheckout } from '@/lib/billing/polar';
 import { publicEnv } from '@/lib/env';
@@ -9,13 +10,21 @@ import { track } from '@/lib/ops/track.server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { routing } from '@/i18n/routing';
 
-/** Client cuma kirim productId (SKU). Produk Polar, harga, dan user ditentuin server. */
+/**
+ * Client cuma kirim productId (SKU). Produk Polar, harga, dan user ditentuin server.
+ * 403 `age_required` (tahun lahir belum dikonfirmasi) / `adults_only` (di bawah 18): beli cuma 18+.
+ */
 const body = z.object({ productId: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(60), locale: z.enum(routing.locales).default('en') }).strict();
 
 export const POST = route({ name: 'billing.checkout', auth: 'user', limit: 'checkout', body, maxBytes: 512 }, async ({ user, body: input }) => {
   const config = billingConfig();
   if (!config) throw new HttpError('billing_disabled', 404);
   const db = createAdminClient();
+  // Beli cuma 18+ (lib/billing/age.ts). Dicek sebelum checkout Polar dibikin.
+  const { data: buyer, error: buyerError } = await db.from('profiles').select('is_adult, age_confirmed_at').eq('id', user.id).maybeSingle();
+  if (buyerError) throw buyerError;
+  const ageError = purchaseAgeError(buyer);
+  if (ageError) throw new HttpError(ageError, 403);
   const { data: product, error } = await db
     .from('products')
     .select('sku, polar_product_id, item_id')

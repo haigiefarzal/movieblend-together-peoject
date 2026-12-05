@@ -48,7 +48,7 @@ Paket termurah awalnya 120 koin $1,99: fee ±$0,63 = **±32% hilang**. **Keputus
 | --- | --- | --- |
 | Izin komersial TMDB | Sumber data film; jualan tanpa izin = melanggar ketentuan TMDB | Owner |
 | Kostum film versi "terinspirasi" (tanpa logo/emblem studio) | Kebijakan Polar (berlaku 1 Okt 2026) melarang produk yang melanggar HAKI pihak lain. Emblem superhero persis = risiko akun dibekukan dan saldo ditahan. Cadangan udah disiapin di `docs/film-costumes.md` (cukup ganti gambar pixel, slug tetap) | Owner putusin, B ganti gambar |
-| Top-up koin cuma 18+ (`is_adult`) | Kebijakan Polar melarang layanan yang ditujukan ke anak. Pengguna 13–17 tetap bisa pakai trial + koin gratis, tapi nggak bisa bayar | A (cek di `POST /api/billing/checkout`, error `adults_only`) |
+| Top-up koin cuma 18+ (`is_adult`) | Kebijakan Polar melarang layanan yang ditujukan ke anak. Pengguna 13–17 tetap bisa pakai trial + koin gratis, tapi nggak bisa bayar | ✅ A, 5 Des: `POST /api/billing/checkout` balikin 403 `age_required` (tahun lahir belum diisi) / `adults_only` (di bawah 18), logika di `lib/billing/age.ts` |
 | Nggak ada item acak (gacha, loot box, kotak misteri) | Dilarang Polar (dihitung judi) | Semua: harga koin selalu per item yang kelihatan |
 
 ## Status sandbox (5 Des 2026)

@@ -159,6 +159,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2.
   **Fix Gmail iOS mode gelap (owner 4 Des)**: app Gmail ngebalik email gelap jadi terang + logo keliatan kotak. Benerin pakai
   `color-scheme: light only` (nilai satu-satunya yang dihormati app Gmail) + logo email transparan (latar arang dibuang di script)
+- [x] **A · 5 Des — beli cuma 18+** (syarat Polar, `docs/polar.md`): `POST /api/billing/checkout` ngecek `profiles` dulu →
+  403 `age_required` (tahun lahir belum dikonfirmasi) / `adults_only` (di bawah 18) sebelum checkout Polar dibikin. Logika `lib/billing/age.ts`
+  + tes, tes struktural di `api-routes.test.ts`. Teks `error.age_required` / `error.adults_only` (en+id) dibikin umum (nggak cuma Lobi); file B, silakan rapikan.
 - [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
@@ -304,7 +307,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Polar** (panduan lengkap: `docs/polar.md`, dicek ke docs Polar 5 Des): yang dijual cuma **paket koin** (`coins-300/650/1400`,
   konsep koin di `b/kostum-film`). Sandbox: akun + org + 3 produk one-time → token `checkouts:write` → webhook (Raw, `order.paid` +
   `order.refunded`) ke staging → SQL `polar_product_id`. Produksi: akun payout Stripe Connect Express (rekening bank Indonesia, IDR) +
-  review akun Polar. Nyala setelah: izin komersial TMDB, kostum film versi tanpa logo studio (kebijakan HAKI Polar), top-up cuma 18+.
+  review akun Polar. Nyala setelah: izin komersial TMDB, kostum film versi tanpa logo studio (kebijakan HAKI Polar). Top-up cuma 18+ udah dipasang (5 Des).
   Fee Starter 5% + $0,50 (+1,5% kartu non-AS): paket 120 koin $1,99 kepotong ±32% → **owner 5 Des: paket termurah jadi
   `coins-300` (300 koin, $4,99)**. Seed + fixture + tes di `b/kostum-film` masih `coins-120`, diubah sesi B.
   Sandbox 5 Des: org `movieblend-project` + 3 produk (ID di `docs/polar.md`); token + webhook nunggu staging.
@@ -410,7 +413,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   | Ruang Ganti (B5) | `GET /api/me/items` · `POST /api/me/loadout` `{ slot, itemId \| null }` / `{ skinTone }` | katalog + `owned` + `progress` ("tinggal N lagi") + loadout |
   | PFP (B5) | `POST /api/me/pfp` multipart `file` + `kind=upload/headshot` | `{ pfp: { kind, url } }` |
   | Profil publik (B5) | `GET /api/u/<username>` | `{ username, verified, loadout, top4, persona, badges }` |
-  | Item premium (B6) | `POST /api/billing/checkout` `{ productId }` · `GET /api/billing/status` · `GET /api/items/<slug>/asset` | 404 `billing_disabled` selama mati |
+  | Item premium (B6) | `POST /api/billing/checkout` `{ productId }` · `GET /api/billing/status` · `GET /api/items/<slug>/asset` | 404 `billing_disabled` selama mati. Checkout: 403 `age_required` / `adults_only` (beli cuma 18+; sembunyiin tombol beli kalau `GET /api/me` `isAdult: false`) |
 
   Teks: alasan `reason.*`, persona `persona.*`/`duoPersona.*` (`same` pakai param `persona` = `t('persona.<a>')`), genre `genre.<slug>`,
   item `item.*`. Tanggal di `recWhy.releaseIn` dikirim ISO, diformat di UI. Import sekarang balikin `unlocked` (slug item yang kebuka).
