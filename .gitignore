@@ -26,3 +26,8 @@ letterboxd-*.zip
 *.log
 .vercel
 .claude/settings.local.json
+
+# model uji lokal (bukan aset resmi, jangan di-commit)
+public/models/dev/
+# runtime Rive disalin dari node_modules (scripts/copy-rive-wasm.mjs)
+public/rive/runtime/

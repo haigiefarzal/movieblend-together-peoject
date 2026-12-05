@@ -72,7 +72,8 @@
   },
   "meta": {
     "title": "MovieBlend",
-    "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen 3D, dan film buat ditonton bareng."
+    "description": "Gabungin dua profil Letterboxd jadi satu skor kecocokan, momen 3D, dan film buat ditonton bareng.",
+    "ogAlt": "Logo MovieBlend"
   },
   "home": {
     "tagline": "Spotify Blend versi film. Segera hadir.",
@@ -87,5 +88,113 @@
     "invalidEmail": "Masukin alamat email yang valid.",
     "error": "Ada yang salah. Coba lagi sebentar lagi.",
     "signOut": "Keluar"
+  },
+  "common": {
+    "close": "Tutup"
+  },
+  "scoreDial": {
+    "aria": "Cocok {score}%, {tier}"
+  },
+  "ticket": {
+    "admitTwo": "Untuk berdua",
+    "date": "Tanggal",
+    "seat": "Kursi"
+  },
+  "character": {
+    "loading": "Memuat karakter…",
+    "stillAlt": "Karakter dalam pose",
+    "videoLabel": "Animasi karakter 3D"
+  },
+  "styleguide": {
+    "metaTitle": "Styleguide",
+    "eyebrow": "Design system",
+    "title": "Midnight Premiere",
+    "intro": "Semua token dan komponen di halaman ini kode beneran. Teks dari file pesan, warna dari logo.",
+    "directions": {
+      "title": "Dua arah visual",
+      "body": "Token dan komponennya sama. Yang beda cuma nilai token. Premiere jadi default dulu; pilih satu, yang lain dihapus.",
+      "premiere": "A · Premiere",
+      "premiereNote": "Gelap dan tenang, kayak lampu studio baru diredupin.",
+      "boxoffice": "B · Box Office",
+      "boxofficeNote": "Kertas tiket gading dicetak di atas arang.",
+      "preview": "Lihat halaman ini pakai"
+    },
+    "colors": {
+      "title": "Warna",
+      "logo": "Dari logo",
+      "roles": "Peran",
+      "bg": "Latar",
+      "surface": "Permukaan",
+      "line": "Garis rambut",
+      "text": "Teks",
+      "muted": "Sekunder",
+      "subtle": "Tersier",
+      "a": "Orang A",
+      "b": "Orang B"
+    },
+    "blend": {
+      "title": "Gradasi blend",
+      "body": "Warna orang A melebur ke orang B. Kalau belum ada warna selera, balik ke gradasi logo.",
+      "default": "Default logo",
+      "custom": "Dua warna selera"
+    },
+    "type": {
+      "title": "Huruf",
+      "display": "Display · Instrument Serif",
+      "sans": "Teks · Geist",
+      "mono": "Data tiket · Geist Mono",
+      "sampleDisplay": "Udah ditonton berdua",
+      "sampleSans": "Dua profil Letterboxd, satu skor kecocokan, dan film buat ditonton bareng malam ini.",
+      "sampleMono": "Kursi {seat} · {date}"
+    },
+    "components": "Komponen",
+    "chips": "Chip",
+    "buttons": "Tombol",
+    "posters": "Kartu poster",
+    "postersLoading": "Memuat poster",
+    "ticketTitle": "Tiket kenangan",
+    "dial": {
+      "title": "Dial skor",
+      "body": "Nama tier selalu dari tierLabelKey(score, relationship). Skor 90+ jadi Couple cuma di mode pasangan."
+    },
+    "sheet": {
+      "title": "Sheet",
+      "open": "Buka sheet",
+      "body": "Bottom sheet di HP, dialog di tengah di layar lebar. Esc atau klik latar buat nutup."
+    },
+    "motion": {
+      "title": "Gerak & tekstur",
+      "body": "Pelan dan berat, kayak kamera dolly. Nggak mantul. Grain film statis. Mode hemat gerak matiin semua animasi."
+    },
+    "characterLink": "Preview karakter"
+  },
+  "characterLab": {
+    "metaTitle": "Lab karakter",
+    "title": "Karakter 2D",
+    "intro": "Cek pipeline karakter Rive. Export character.riv dari editor Rive ke public/rive/, terus refresh halaman ini.",
+    "hair": "Rambut",
+    "outfit": "Outfit",
+    "clip": "Klip",
+    "color": "Warna selera",
+    "skin": "Warna kulit",
+    "motion": "Animasi",
+    "moving": "Gerak",
+    "still": "Diam",
+    "accessory": "Aksesori · {socket}",
+    "none": "Nggak ada",
+    "missing": "Belum ada file Rive di {url}. Ikutin docs/characters.md, terus export ke sana.",
+    "failed": "File Rive gagal dimuat. Cocokin nama artboard, state machine, dan view model sama docs/characters.md.",
+    "archived": "Pipeline 3D (arsip)"
+  },
+  "characterLab3d": {
+    "metaTitle": "Lab karakter 3D (arsip)",
+    "title": "Karakter 3D (arsip)",
+    "intro": "Pipeline 3D diparkir selama MovieBlend pakai karakter 2D Rive. Disimpan kalau-kalau balik ke 3D.",
+    "clip": "Klip",
+    "color": "Warna selera",
+    "mode": "Mode render",
+    "none": "Nggak ada",
+    "auto": "Otomatis",
+    "missing": "Model nggak ketemu di {url}. Jalanin pnpm models:optimize dulu."
   }
 }

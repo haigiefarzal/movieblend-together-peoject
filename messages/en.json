@@ -72,7 +72,8 @@
   },
   "meta": {
     "title": "MovieBlend",
-    "description": "Blend two Letterboxd profiles into one match score, a 3D moment, and films to watch together."
+    "description": "Blend two Letterboxd profiles into one match score, a 3D moment, and films to watch together.",
+    "ogAlt": "MovieBlend logo"
   },
   "home": {
     "tagline": "Spotify Blend for movies. Coming soon.",
@@ -87,5 +88,113 @@
     "invalidEmail": "Enter a valid email address.",
     "error": "Something went wrong. Try again in a minute.",
     "signOut": "Sign out"
+  },
+  "common": {
+    "close": "Close"
+  },
+  "scoreDial": {
+    "aria": "{score}% match, {tier}"
+  },
+  "ticket": {
+    "admitTwo": "Admit two",
+    "date": "Date",
+    "seat": "Seat"
+  },
+  "character": {
+    "loading": "Loading character…",
+    "stillAlt": "Character in its pose",
+    "videoLabel": "3D character animation"
+  },
+  "styleguide": {
+    "metaTitle": "Styleguide",
+    "eyebrow": "Design system",
+    "title": "Midnight Premiere",
+    "intro": "Every token and component on this page is live code. Text comes from the message files, colors from the logo.",
+    "directions": {
+      "title": "Two visual directions",
+      "body": "Same tokens and components. Only the token values change. Premiere is the default for now; pick one and the other gets deleted.",
+      "premiere": "A · Premiere",
+      "premiereNote": "Dark and quiet, like the house lights just dimmed.",
+      "boxoffice": "B · Box Office",
+      "boxofficeNote": "Ivory ticket paper printed on charcoal.",
+      "preview": "Preview this page in"
+    },
+    "colors": {
+      "title": "Color",
+      "logo": "From the logo",
+      "roles": "Roles",
+      "bg": "Background",
+      "surface": "Surface",
+      "line": "Hairline",
+      "text": "Text",
+      "muted": "Secondary",
+      "subtle": "Tertiary",
+      "a": "Person A",
+      "b": "Person B"
+    },
+    "blend": {
+      "title": "Blend gradient",
+      "body": "Person A melts into person B. Without taste colors it falls back to the logo gradient.",
+      "default": "Logo default",
+      "custom": "Two taste colors"
+    },
+    "type": {
+      "title": "Type",
+      "display": "Display · Instrument Serif",
+      "sans": "Text · Geist",
+      "mono": "Ticket data · Geist Mono",
+      "sampleDisplay": "Seen together",
+      "sampleSans": "Two Letterboxd profiles, one match score, and films to watch together tonight.",
+      "sampleMono": "Seat {seat} · {date}"
+    },
+    "components": "Components",
+    "chips": "Chip",
+    "buttons": "Button",
+    "posters": "Poster card",
+    "postersLoading": "Loading poster",
+    "ticketTitle": "Ticket stub",
+    "dial": {
+      "title": "Score dial",
+      "body": "Tier names always come from tierLabelKey(score, relationship). Score 90+ reads Couple only in partner mode."
+    },
+    "sheet": {
+      "title": "Sheet",
+      "open": "Open sheet",
+      "body": "A bottom sheet on phones and a centered dialog on wide screens. Esc or the backdrop closes it."
+    },
+    "motion": {
+      "title": "Motion & texture",
+      "body": "Slow and heavy, like a dolly shot. No bounce. Film grain is static. Reduced motion switches every animation off."
+    },
+    "characterLink": "Character preview"
+  },
+  "characterLab": {
+    "metaTitle": "Character lab",
+    "title": "2D character",
+    "intro": "Pipeline check for the Rive character. Export character.riv from the Rive editor to public/rive/ and refresh this page.",
+    "hair": "Hair",
+    "outfit": "Outfit",
+    "clip": "Clip",
+    "color": "Taste color",
+    "skin": "Skin tone",
+    "motion": "Motion",
+    "moving": "Moving",
+    "still": "Still",
+    "accessory": "Accessory · {socket}",
+    "none": "None",
+    "missing": "No Rive file at {url} yet. Follow docs/characters.md, then export it there.",
+    "failed": "The Rive file failed to load. Check the artboard, state machine, and view model names against docs/characters.md.",
+    "archived": "Archived 3D pipeline"
+  },
+  "characterLab3d": {
+    "metaTitle": "3D character lab (archived)",
+    "title": "3D character (archived)",
+    "intro": "The 3D pipeline is parked while MovieBlend uses 2D Rive characters. Kept in case we go back to 3D.",
+    "clip": "Clip",
+    "color": "Taste color",
+    "mode": "Render mode",
+    "none": "None",
+    "auto": "Auto",
+    "missing": "No model found at {url}. Run pnpm models:optimize first."
   }
 }
