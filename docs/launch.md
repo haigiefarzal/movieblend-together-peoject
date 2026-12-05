@@ -257,4 +257,4 @@ sheet Top up nampilin "segera hadir" dan trial tetap jalan. Nyalain cuma setelah
 - Cabut token Supabase/Vercel yang dipakai setup (Account → Access Tokens), termasuk PAT buat migration.
 - Kalibrasi skor pakai 20 pasangan asli (`pnpm engine:calibrate`), docs/PROGRESS.md › Open items.
 - ✅ Konfirmasi umur: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B.
-- Polar: baru setelah izin komersial TMDB.
+- Polar: baru setelah izin komersial TMDB. Setup sandbox/produksi, alur uang, dan syarat nyala: `docs/polar.md`.

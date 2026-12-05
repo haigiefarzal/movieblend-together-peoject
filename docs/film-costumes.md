@@ -123,7 +123,14 @@ Aksesori tambahan (item sendiri): `alex-bowler-a-clockwork-orange` (head), `ziss
     dibalikin (`adjust`, ref `revoke:<id purchase>`) sampai saldo nggak minus. Ini prinsip A6: refund penuh = barangnya dicabut.
     Diganti 5 Des, hasil audit: sebelumnya item tetap dipegang, jadi beli paket → belanjain → refund = kostum gratis.
   - Item yang dicabut bisa dibeli lagi: ref pembelian `<user>:<item>:<n>`.
-- Checkout cuma 18+ yang umurnya udah dikonfirmasi server (`adults_only`, keputusan owner 5 Des + syarat Polar). Kode diskon Polar
+  - Refund penuh setelah refund sebagian cuma narik sisa koin yang belum ditarik.
+- `billing_partial_refund` (refund sebagian, status Polar `partially_refunded`): koin ditarik ceil(koin top-up × `refunded_amount` /
+  `net_amount`), dua-duanya tanpa pajak dalam sen. Kumulatif per order (ref `polar:<order>:<total refund>`), jadi event dobel / telat
+  nggak narik dua kali. Saldo minus → aturan cabut yang sama (`coin_settle_negative`). Item premium: tetap dipunya (A6).
+- `billing_grant` / `billing_revoke` / `billing_partial_refund` ngunci order (`pg_advisory_xact_lock`), jadi `order.paid` dan
+  `order.refunded` yang nyampe barengan diproses satu-satu.
+- Checkout cuma 18+ (`purchaseAgeError`, lib/billing/age.ts, punya A): `age_required` (tahun lahir belum diisi) / `adults_only`.
+  Sheet Top up ngikut: belum isi = ajakan konfirmasi di Pengaturan tanpa nyebut 18, di bawah 18 = kalimat 18+. Kode diskon Polar
   dimatiin (`allow_discount_codes: false`).
 - Tes DB: orang lain nggak bisa baca wallet/ledger, client nggak bisa update saldo, beli dobel / saldo kurang ditolak, trial habis
   = equip ditolak, webhook paket koin idempotent.

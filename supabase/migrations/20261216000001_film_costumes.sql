@@ -12,7 +12,7 @@
 --   4. Trial 14 hari per akun (sejak daftar) + equip_item baru
 --   5. Beli pakai koin
 --   6. Trial habis -> kostum yang belum dibeli dilepas
---   7. Webhook: paket koin (grant + refund)
+--   7. Webhook: paket koin (grant + refund penuh / sebagian), satu order diproses satu-satu (advisory lock)
 --   8. cleanup_expired (+ lepas trial)
 --   9. Data: kostum film gelombang 1 + paket koin (nonaktif)
 
@@ -95,7 +95,7 @@ create table public.coin_ledger (
   user_id uuid not null references public.profiles (id) on delete cascade,
   delta integer not null check (delta <> 0),
   reason text not null check (reason in ('topup', 'purchase', 'refund', 'adjust')),
-  -- topup/refund: `polar:<order>`, purchase: `<user>:<item>:<n>` (n = pembelian ke-berapa item itu; beli lagi setelah dicabut
+  -- topup / refund penuh: `polar:<order>`, refund sebagian: `polar:<order>:<total refund sejauh ini>`, purchase: `<user>:<item>:<n>` (n = pembelian ke-berapa item itu; beli lagi setelah dicabut
   -- refund = n+1), adjust: `revoke:<id baris purchase>`. Unik per alasan = penjaga kedua biar nggak dobel.
   ref text not null check (char_length(ref) between 1 and 200),
   item_id uuid references public.items (id) on delete set null,
@@ -384,6 +384,8 @@ declare
   v_rows integer;
   v_active boolean;
 begin
+  -- Satu order diproses satu-satu (paid vs refunded bisa nyampe barengan dari Polar).
+  perform pg_advisory_xact_lock(hashtextextended('polar:' || p_order, 0));
   insert into public.webhook_events (provider, event_id, type) values ('polar', p_event_id, p_type) on conflict do nothing;
   get diagnostics v_rows = row_count;
   if v_rows = 0 then
@@ -425,11 +427,67 @@ end;
 $$;
 
 /**
- * Refund / chargeback -> entitlement refunded. Item: dicabut + dilepas. Paket koin: saldo dikurangi sebanyak yang dulu beneran
- * masuk (baris `topup` di buku besar, bukan isi paket sekarang). Kalau saldo jadi minus (koinnya udah kepakai), item yang dibeli
- * pakai koin SETELAH top-up itu dicabut + dilepas, paling baru dulu, harganya dibalikin ke saldo, sampai saldo nggak minus
- * (prinsip A6: refund penuh = barangnya dicabut). Item yang dibeli sebelum top-up itu nggak disentuh. Order tanpa entitlement
- * dicatat tombstone.
+ * Saldo minus setelah koin top-up ditarik (refund penuh / sebagian): item yang dibeli pakai koin SETELAH top-up itu
+ * (`p_after` = id baris topup) dicabut + dilepas, paling baru dulu, harganya dibalikin ke saldo, sampai saldo nggak minus
+ * (prinsip A6: refund = barangnya dicabut). Item yang dibeli sebelum top-up itu nggak disentuh. Balikin jumlah item dicabut.
+ */
+create or replace function public.coin_settle_negative(p_user uuid, p_after bigint)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_balance integer;
+  v_buy public.coin_ledger%rowtype;
+  v_item public.items%rowtype;
+  v_revoked integer := 0;
+begin
+  select balance into v_balance from public.coin_wallets where user_id = p_user for update;
+  if v_balance is null or v_balance >= 0 then
+    return 0;
+  end if;
+  for v_buy in
+    select l.* from public.coin_ledger l
+    where l.user_id = p_user and l.reason = 'purchase' and l.item_id is not null and l.id > p_after
+      and exists (select 1 from public.inventory inv where inv.user_id = l.user_id and inv.item_id = l.item_id)
+    order by l.id desc
+  loop
+    exit when v_balance >= 0;
+    select * into v_item from public.items where id = v_buy.item_id;
+    delete from public.inventory where user_id = v_buy.user_id and item_id = v_buy.item_id;
+    perform public.unequip_everywhere(v_buy.user_id, v_item.slug);
+    v_balance := coalesce(
+      public.coin_apply(v_buy.user_id, -v_buy.delta, 'adjust', 'revoke:' || v_buy.id, v_buy.item_id),
+      (select balance from public.coin_wallets where user_id = p_user)
+    );
+    v_revoked := v_revoked + 1;
+  end loop;
+  return v_revoked;
+end;
+$$;
+
+revoke execute on function public.coin_settle_negative(uuid, bigint) from public, anon, authenticated;
+
+/** Koin yang udah ditarik buat satu order (refund sebagian `polar:<order>:<jumlah>` + refund penuh `polar:<order>`). */
+create or replace function public.coin_refunded_for_order(p_user uuid, p_order text)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(sum(-delta), 0)::integer from public.coin_ledger
+  where user_id = p_user and reason = 'refund'
+    and (ref = 'polar:' || p_order or left(ref, char_length(p_order) + 7) = 'polar:' || p_order || ':');
+$$;
+
+revoke execute on function public.coin_refunded_for_order(uuid, text) from public, anon, authenticated;
+
+/**
+ * Refund penuh / chargeback -> entitlement refunded. Item: dicabut + dilepas. Paket koin: saldo dikurangi sisa koin yang dulu
+ * beneran masuk (baris `topup` di buku besar, bukan isi paket sekarang) dikurangi yang udah ditarik refund sebagian. Saldo minus
+ * -> `coin_settle_negative`. Order tanpa entitlement dicatat tombstone.
  */
 create or replace function public.billing_revoke(p_event_id text, p_type text, p_order text, p_status text default 'refunded')
 returns text
@@ -443,13 +501,14 @@ declare
   v_product public.products%rowtype;
   v_item public.items%rowtype;
   v_topup public.coin_ledger%rowtype;
-  v_buy public.coin_ledger%rowtype;
-  v_balance integer;
+  v_rest integer;
   v_revoked integer := 0;
 begin
   if p_status not in ('refunded', 'revoked') then
     raise exception 'invalid_status' using errcode = '22023';
   end if;
+  -- Satu order diproses satu-satu (paid vs refunded bisa nyampe barengan dari Polar).
+  perform pg_advisory_xact_lock(hashtextextended('polar:' || p_order, 0));
   insert into public.webhook_events (provider, event_id, type) values ('polar', p_event_id, p_type) on conflict do nothing;
   get diagnostics v_rows = row_count;
   if v_rows = 0 then
@@ -471,22 +530,11 @@ begin
     -- Cuma kalau topup-nya beneran pernah masuk (ref sama), biar refund nggak ngurangin koin yang nggak pernah dikasih.
     select * into v_topup from public.coin_ledger where reason = 'topup' and ref = 'polar:' || p_order;
     if found then
-      v_balance := public.coin_apply(v_topup.user_id, -v_topup.delta, 'refund', 'polar:' || p_order);
-      if v_balance is not null and v_balance < 0 then
-        for v_buy in
-          select l.* from public.coin_ledger l
-          where l.user_id = v_topup.user_id and l.reason = 'purchase' and l.item_id is not null and l.id > v_topup.id
-            and exists (select 1 from public.inventory inv where inv.user_id = l.user_id and inv.item_id = l.item_id)
-          order by l.id desc
-        loop
-          exit when v_balance >= 0;
-          select * into v_item from public.items where id = v_buy.item_id;
-          delete from public.inventory where user_id = v_buy.user_id and item_id = v_buy.item_id;
-          perform public.unequip_everywhere(v_buy.user_id, v_item.slug);
-          v_balance := public.coin_apply(v_buy.user_id, -v_buy.delta, 'adjust', 'revoke:' || v_buy.id, v_buy.item_id);
-          v_revoked := v_revoked + 1;
-        end loop;
+      v_rest := v_topup.delta - public.coin_refunded_for_order(v_topup.user_id, p_order);
+      if v_rest > 0 then
+        perform public.coin_apply(v_topup.user_id, -v_rest, 'refund', 'polar:' || p_order);
       end if;
+      v_revoked := public.coin_settle_negative(v_topup.user_id, v_topup.id);
     end if;
   else
     select * into v_item from public.items where id = v_product.item_id;
@@ -501,10 +549,80 @@ begin
 end;
 $$;
 
+/**
+ * Refund sebagian (`order.refunded`, status `partially_refunded`). Item: tetap dipunya (aturan A6). Paket koin: koin ditarik
+ * sebanding uang yang balik, dibulatkan ke atas: ceil(koin top-up × refunded / net), maks semua koin top-up itu.
+ * `p_refunded` = total refund order itu sejauh ini (kumulatif, tanpa pajak), `p_net` = harga order setelah diskon, tanpa pajak
+ * (field Polar `refunded_amount` / `net_amount`). Yang ditarik = target dikurangi yang udah ditarik sebelumnya, jadi event yang
+ * nyampe dobel / nggak urut nggak narik dua kali. Saldo minus -> `coin_settle_negative`.
+ * Order yang belum di-grant -> error (event nggak kecatat), Polar kirim ulang nanti setelah `order.paid` masuk.
+ */
+create or replace function public.billing_partial_refund(p_event_id text, p_type text, p_order text, p_refunded integer, p_net integer)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_rows integer;
+  v_ent public.entitlements%rowtype;
+  v_product public.products%rowtype;
+  v_topup public.coin_ledger%rowtype;
+  v_target integer;
+  v_step integer := 0;
+  v_revoked integer := 0;
+  v_result text;
+begin
+  if p_refunded is null or p_net is null or p_refunded <= 0 or p_net <= 0 then
+    raise exception 'invalid_amount' using errcode = '22023';
+  end if;
+  -- Satu order diproses satu-satu (paid vs refunded bisa nyampe barengan dari Polar).
+  perform pg_advisory_xact_lock(hashtextextended('polar:' || p_order, 0));
+  insert into public.webhook_events (provider, event_id, type) values ('polar', p_event_id, p_type) on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return 'duplicate';
+  end if;
+
+  select * into v_ent from public.entitlements where provider = 'polar' and provider_order_id = p_order;
+  if not found then
+    raise exception 'order_not_granted' using errcode = 'P0002';
+  end if;
+  select * into v_product from public.products where sku = v_ent.sku;
+
+  if v_ent.status <> 'active' then
+    v_result := 'already_refunded';
+  elsif v_product.coins is null then
+    v_result := 'partial_item_kept';
+  else
+    select * into v_topup from public.coin_ledger where reason = 'topup' and ref = 'polar:' || p_order;
+    if not found then
+      v_result := 'no_topup';
+    else
+      v_target := least(v_topup.delta, ceil(v_topup.delta::numeric * p_refunded / p_net)::integer);
+      v_step := v_target - public.coin_refunded_for_order(v_topup.user_id, p_order);
+      if v_step > 0 then
+        perform public.coin_apply(v_topup.user_id, -v_step, 'refund', 'polar:' || p_order || ':' || p_refunded);
+        v_revoked := public.coin_settle_negative(v_topup.user_id, v_topup.id);
+      end if;
+      v_result := case
+        when v_step <= 0 then 'partial_noop'
+        when v_revoked > 0 then 'partial:-' || v_step || ':revoked:' || v_revoked || '_items'
+        else 'partial:-' || v_step
+      end;
+    end if;
+  end if;
+  update public.webhook_events set result = v_result where provider = 'polar' and event_id = p_event_id;
+  return 'partial_refund';
+end;
+$$;
+
 revoke execute on function public.billing_grant(text, text, uuid, text, text) from public, anon, authenticated;
 revoke execute on function public.billing_revoke(text, text, text, text) from public, anon, authenticated;
 grant execute on function public.billing_grant(text, text, uuid, text, text) to service_role;
 grant execute on function public.billing_revoke(text, text, text, text) to service_role;
+revoke execute on function public.billing_partial_refund(text, text, text, integer, integer) from public, anon, authenticated;
+grant execute on function public.billing_partial_refund(text, text, text, integer, integer) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 8. Retensi (gantiin versi 20261215000001_lobby.sql, + lepas kostum trial yang habis)
@@ -557,7 +675,14 @@ begin
   get diagnostics v_mutes = row_count;
 
   v_adults := public.refresh_adults();
-  v_trials := public.release_expired_trials();
+  -- Lepas kostum trial di sub-transaksi sendiri: kalau gagal, hapus retensi di atas tetap jalan (dicatat di ops_events).
+  begin
+    v_trials := public.release_expired_trials();
+  exception when others then
+    v_trials := null;
+    insert into public.ops_events (level, source, code, message)
+    values ('error', 'cleanup.release_expired_trials', left(sqlstate, 100), left(sqlerrm, 500));
+  end;
 
   return jsonb_build_object(
     'rateLimits', v_rate, 'claims', v_claims, 'invites', v_invites, 'opsEvents', v_ops, 'events', v_events,

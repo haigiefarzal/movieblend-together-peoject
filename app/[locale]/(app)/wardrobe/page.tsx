@@ -7,6 +7,7 @@ import { Link } from '@/i18n/navigation';
 import { hitLimit } from '@/lib/security/rate-limit.server';
 import { loadWardrobe } from '../../_lib/wardrobe.server';
 import { getOwnProfile, requireUser } from '../../_lib/session';
+import { purchaseAgeError } from '@/lib/billing/age';
 
 const DEFAULT_TAB: WardrobeTab = 'film';
 
@@ -54,7 +55,8 @@ export default async function WardrobePage({
       coins={data.coins}
       trial={data.trial}
       coinPacks={data.coinPacks}
-      canPay={me?.isAdult === true}
+      // Sama persis dengan cek di POST /api/billing/checkout (server tetap ngecek ulang).
+      payBlock={purchaseAgeError(me && { is_adult: me.isAdult, age_confirmed_at: me.ageConfirmed ? 'confirmed' : null })}
       checkoutReturn={checkoutId !== null}
       initialTab={tab}
     />

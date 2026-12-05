@@ -315,6 +315,7 @@ export type Database = {
       set_skin_tone: { Args: { p_tone: string }; Returns: Json };
       billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
       billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
+      billing_partial_refund: { Args: { p_event_id: string; p_type: string; p_order: string; p_refunded: number; p_net: number }; Returns: string };
       /** Service role. Error di pesan: not_for_sale, already_owned, insufficient_coins, no_profile. */
       buy_item_with_coins: { Args: { p_user: string; p_item_id: string }; Returns: { balance: number; itemId: string; slug: string } };
       /** Service role. Lepas kostum film yang belum dibeli kalau trial udah habis; balikin jumlah yang dilepas. */

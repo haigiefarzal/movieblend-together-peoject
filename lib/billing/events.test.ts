@@ -15,9 +15,26 @@ describe('event Polar -> aksi', () => {
     });
   });
 
-  it('refund penuh -> revoke; refund sebagian -> abaikan', () => {
+  it('refund penuh -> revoke', () => {
     expect(toAction({ type: 'order.refunded', data: { id: 'ord_1', status: 'refunded' } })).toEqual({ kind: 'revoke', type: 'order.refunded', orderId: 'ord_1' });
-    expect(toAction({ type: 'order.refunded', data: { id: 'ord_1', status: 'partially_refunded' } })).toMatchObject({ kind: 'ignore', reason: 'partial_refund' });
+  });
+
+  it('refund sebagian -> partial_refund (refunded_amount vs net_amount, tanpa pajak, sen)', () => {
+    const partial = (data: Record<string, unknown>) => toAction({ type: 'order.refunded', data: { id: 'ord_1', status: 'partially_refunded', ...data } });
+    expect(partial({ net_amount: 499, refunded_amount: 250, refunded_tax_amount: 20, total_amount: 539 })).toEqual({
+      kind: 'partial_refund',
+      type: 'order.refunded',
+      orderId: 'ord_1',
+      refunded: 250,
+      net: 499,
+    });
+    // Udah sebesar harga = penuh.
+    expect(partial({ net_amount: 499, refunded_amount: 499 })).toEqual({ kind: 'revoke', type: 'order.refunded', orderId: 'ord_1' });
+    // Jumlah nggak kebaca -> abaikan (dicatat 202), bukan nebak.
+    expect(partial({})).toMatchObject({ kind: 'ignore', reason: 'partial_refund_unreadable' });
+    expect(partial({ net_amount: 0, refunded_amount: 0 })).toMatchObject({ kind: 'ignore', reason: 'partial_refund_unreadable' });
+    expect(partial({ net_amount: 499, refunded_amount: -5 })).toBeNull();
+    expect(partial({ net_amount: 499, refunded_amount: 1.5 })).toBeNull();
   });
 
   it('event lain / data kurang / user bukan UUID -> abaikan; payload rusak -> null', () => {

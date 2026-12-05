@@ -41,7 +41,7 @@ export async function SettingsView({ locale, me, email }: { locale: string; me: 
         </div>
       </Section>
 
-      <Section title={t('settings.ageTitle')}>
+      <Section id="age" title={t('settings.ageTitle')}>
         <AgeSection confirmed={me.ageConfirmed} birthYear={me.birthYear} />
       </Section>
 
@@ -67,9 +67,9 @@ export async function SettingsView({ locale, me, email }: { locale: string; me: 
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 rounded-card border border-line bg-surface p-5 sm:p-7">
+    <section id={id} className="flex scroll-mt-24 flex-col gap-5 rounded-card border border-line bg-surface p-5 sm:p-7">
       <h2 className="font-display text-display-sm">{title}</h2>
       {children}
     </section>

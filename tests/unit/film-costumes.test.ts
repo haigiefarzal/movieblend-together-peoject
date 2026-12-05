@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { createElement, type ComponentProps, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { FILM_SEED, filmRaw } from '@/app/[locale]/styleguide/views/fixtures';
-import { CoinTopUp } from '@/components/identity/CoinTopUp';
+import { CoinTopUp, type PayBlock } from '@/components/identity/CoinTopUp';
 import { FILMS } from '@/components/identity/films';
 import { ItemInfo } from '@/components/identity/ItemInfo';
 import { ItemTile } from '@/components/identity/ItemTile';
@@ -31,12 +31,22 @@ import { DEFAULT_LOADOUT } from '@/lib/profile/public';
 import en from '@/messages/en.json';
 import id from '@/messages/id.json';
 
+// Link next-intl butuh router Next; di tes cukup <a> biasa (sama dengan tes Lobi).
+vi.mock('@/i18n/navigation', async () => {
+  const react = await import('react');
+  function Link({ href, children, ...rest }: { href: string; children?: React.ReactNode } & Record<string, unknown>) {
+    return react.createElement('a', { href, ...rest }, children);
+  }
+  return { Link, useRouter: () => ({ refresh() {}, push() {}, replace() {} }), usePathname: () => '/wardrobe' };
+});
+
 /**
  * Kostum film (docs/film-costumes.md, Orang B tiruan/haigie): katalog migration = fixture = FILMS = messages, tab Film
  * ngumpulin per film, trial 14 hari, status koin per item, balik dari checkout paket koin, dan route beli lewat server.
  */
 const root = join(import.meta.dirname, '..', '..');
 const migration = readFileSync(join(root, 'supabase', 'migrations', '20261216000001_film_costumes.sql'), 'utf8');
+const src = (p: string) => readFileSync(join(root, p), 'utf8');
 
 /** Baris kostum film di migration: slug, kind, rarity, socket, harga, film, tmdb. */
 const ROWS = [
@@ -162,7 +172,6 @@ describe('kostum film: trial + koin', () => {
 });
 
 describe('kostum film: server', () => {
-  const src = (p: string) => readFileSync(join(root, p), 'utf8');
 
   it('beli lewat route server: login + rate limit + zod ketat, user dari sesi (bukan body), fungsi DB service role', () => {
     const r = src('app/api/me/items/buy/route.ts');
@@ -178,12 +187,28 @@ describe('kostum film: server', () => {
     expect(r).toMatch(/if \(product\.coins === null\) \{[\s\S]*already_owned/);
   });
 
-  it('checkout cuma 18+ yang dikonfirmasi server, dicek sebelum Polar dipanggil; kode diskon mati', () => {
+  it('checkout: cek 18+ cuma satu (punya A, lib/billing/age.ts), sebelum Polar dipanggil; kode diskon mati', () => {
     const r = src('app/api/billing/checkout/route.ts');
-    expect(r).toMatch(/select\('is_adult'\)\.eq\('id', user\.id\)/);
-    expect(r.indexOf("throw new HttpError('adults_only', 403)")).toBeGreaterThan(-1);
-    expect(r.indexOf("throw new HttpError('adults_only', 403)")).toBeLessThan(r.indexOf('createCheckout('));
+    expect(r.match(/purchaseAgeError\(/g)).toHaveLength(1);
+    expect(r.match(/is_adult/g)).toHaveLength(1);
+    expect(r).not.toMatch(/HttpError\('adults_only'/);
+    expect(r.indexOf('purchaseAgeError(')).toBeLessThan(r.indexOf('createCheckout('));
     expect(src('lib/billing/polar.ts')).toMatch(/allow_discount_codes: false/);
+  });
+
+  it('webhook: grant, refund penuh, refund sebagian dikunci per order; refund sebagian lewat fungsi server', () => {
+    for (const fn of ['billing_grant', 'billing_revoke', 'billing_partial_refund']) {
+      const body = migration.slice(migration.indexOf(`create or replace function public.${fn}(`));
+      const end = body.indexOf('$$;');
+      expect(body.slice(0, end), fn).toMatch(/perform pg_advisory_xact_lock\(hashtextextended\('polar:' \|\| p_order, 0\)\);\s*insert into public\.webhook_events/);
+    }
+    expect(migration).toMatch(/grant execute on function public\.billing_partial_refund\(text, text, text, integer, integer\) to service_role/);
+    expect(migration).toMatch(/revoke execute on function public\.billing_partial_refund\(text, text, text, integer, integer\) from public, anon, authenticated/);
+    expect(src('lib/billing/webhook.server.ts')).toMatch(/rpc\('billing_partial_refund'/);
+  });
+
+  it('cron: lepas trial di sub-transaksi sendiri (gagal = dicatat, retensi tetap jalan)', () => {
+    expect(migration).toMatch(/begin\s+v_trials := public\.release_expired_trials\(\);\s+exception when others then/);
   });
 
   it('paket koin: harga seed = keputusan owner 5 Des (300 / 650 / 1400 koin, $4,99 / $9,99 / $19,99), nonaktif', () => {
@@ -298,22 +323,40 @@ describe('kostum film: render', () => {
 
 describe('sheet top-up: 18+', () => {
   const packs = [{ sku: 'coins-300', coins: 300, priceCents: 499, currency: 'USD' }];
-  const sheet = (canPay: boolean, billingEnabled = true) =>
-    render(createElement(CoinTopUp, { open: true, onClose: noop, packs, billingEnabled, canPay, coins: 0, missing: 0, busySku: null, onBuy: noop }));
+  const sheet = (payBlock: PayBlock, billingEnabled = true, locale: 'en' | 'id' = 'en') =>
+    render(createElement(CoinTopUp, { open: true, onClose: noop, packs, billingEnabled, payBlock, coins: 0, missing: 0, busySku: null, onBuy: noop }), locale);
   const esc = (x: string) => x.replace(/'/g, '&#x27;');
   it('18+ yang dikonfirmasi: daftar paket + harga', () => {
-    const html = sheet(true);
+    const html = sheet(null);
     expect(html).toContain(esc(en.wardrobe.coins.lede));
     expect(html).toContain('$4.99');
   });
-  it('belum 18+ / umur belum dikonfirmasi: kalimat 18+, tanpa tombol beli', () => {
-    const html = sheet(false);
+  it('tahun lahir belum diisi: ajakan konfirmasi di Pengaturan, nggak nyebut 18 (kalimat umur netral)', () => {
+    for (const [locale, m] of [['en', en], ['id', id]] as const) {
+      const html = sheet('age_required', true, locale);
+      expect(html).toContain(esc(m.wardrobe.coins.ageRequired));
+      expect(html).toContain(m.wardrobe.coins.confirmAge);
+      expect(html).toContain('href="/settings#age"'); // Link next-intl nambah prefix locale sendiri
+      expect(html).not.toContain('$4.99');
+      expect(html.replace(/<[^>]+>/g, ' ')).not.toMatch(/\b18\b/); // teks yang kebaca, bukan atribut / path SVG
+    }
+  });
+  it('udah dikonfirmasi di bawah 18: kalimat 18+, tanpa tombol beli', () => {
+    const html = sheet('adults_only');
     expect(html).toContain(esc(en.wardrobe.coins.adultsOnly));
+    expect(html).not.toContain(en.wardrobe.coins.confirmAge);
     expect(html).not.toContain('$4.99');
   });
-  it('bayar mati: "segera hadir" (bukan kalimat 18+)', () => {
-    const html = sheet(false, false);
-    expect(html).toContain(esc(en.wardrobe.coins.comingSoon));
-    expect(html).not.toContain(esc(en.wardrobe.coins.adultsOnly));
+  it('bayar mati: "segera hadir" (bukan kalimat umur)', () => {
+    for (const block of [null, 'age_required', 'adults_only'] as const) {
+      const html = sheet(block, false);
+      expect(html).toContain(esc(en.wardrobe.coins.comingSoon));
+      expect(html).not.toContain(esc(en.wardrobe.coins.adultsOnly));
+      expect(html).not.toContain(esc(en.wardrobe.coins.ageRequired));
+    }
+  });
+  it('halaman Ruang Ganti pakai purchaseAgeError yang sama dengan checkout; Pengaturan punya #age', () => {
+    expect(src('app/[locale]/(app)/wardrobe/page.tsx')).toMatch(/payBlock=\{purchaseAgeError\(/);
+    expect(src('components/settings/SettingsView.tsx')).toContain('<Section id="age"');
   });
 });

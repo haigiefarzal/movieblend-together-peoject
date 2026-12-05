@@ -14,7 +14,15 @@ export async function applyBillingAction(eventId: string, action: Exclude<Billin
           p_polar_product: action.polarProductId,
           p_order: action.orderId,
         })
-      : await db.rpc('billing_revoke', { p_event_id: eventId, p_type: action.type, p_order: action.orderId });
+      : action.kind === 'partial_refund'
+        ? await db.rpc('billing_partial_refund', {
+            p_event_id: eventId,
+            p_type: action.type,
+            p_order: action.orderId,
+            p_refunded: action.refunded,
+            p_net: action.net,
+          })
+        : await db.rpc('billing_revoke', { p_event_id: eventId, p_type: action.type, p_order: action.orderId });
   if (error) throw error;
   return data;
 }

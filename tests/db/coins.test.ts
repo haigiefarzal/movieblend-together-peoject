@@ -10,6 +10,8 @@ const url = process.env.DATABASE_URL;
 const NEW = '00000000-0000-4000-8000-0000000000c1'; // akun baru (masih trial)
 const OLD = '00000000-0000-4000-8000-0000000000c2'; // akun lama (trial habis)
 const OTHER = '00000000-0000-4000-8000-0000000000c3';
+const PART = '00000000-0000-4000-8000-0000000000c4'; // refund sebagian
+const PART2 = '00000000-0000-4000-8000-0000000000c5';
 const DENIED = '42501';
 
 describe.skipIf(!url)('kostum film: koin + trial', () => {
@@ -36,11 +38,14 @@ describe.skipIf(!url)('kostum film: koin + trial', () => {
     as(db, 'service_role', null, async (q) => (await q("select public.billing_grant($1, 'order.paid', $2, $3, $4) as r", [event, user, product, order])).rows[0].r, { commit: true });
   const revoke = (event: string, order: string) =>
     as(db, 'service_role', null, async (q) => (await q("select public.billing_revoke($1, 'order.refunded', $2) as r", [event, order])).rows[0].r, { commit: true });
+  const partial = (event: string, order: string, refunded: number, net: number) =>
+    as(db, 'service_role', null, async (q) => (await q("select public.billing_partial_refund($1, 'order.refunded', $2, $3, $4) as r", [event, order, refunded, net])).rows[0].r, { commit: true });
+  const eventResult = async (event: string) => (await db.query('select result from public.webhook_events where event_id = $1', [event])).rows[0]?.result;
 
   beforeAll(async () => {
     await db.connect();
     await resetDatabase(db);
-    await db.query('insert into auth.users (id) values ($1), ($2), ($3)', [NEW, OLD, OTHER]);
+    await db.query('insert into auth.users (id) values ($1), ($2), ($3), ($4), ($5)', [NEW, OLD, OTHER, PART, PART2]);
     // Daftar 20 hari lalu -> trial (14 hari) udah lewat.
     await db.query("update public.profiles set created_at = now() - interval '20 days' where id = $1", [OLD]);
     // Owner nyalain paket koin setelah produknya ada di Polar (runbook).
@@ -258,5 +263,94 @@ describe.skipIf(!url)('kostum film: koin + trial', () => {
     expect(await owns(OTHER, 'neon-frame')).toBe(false);
     expect(await loadout(OTHER)).toMatchObject({ equipped: { face: 'critic-eye-glasses' } });
     expect((await loadout(OTHER)).decoration).toBeUndefined();
+  });
+
+  it('refund sebagian paket koin: ditarik sebanding (bulat ke atas), kumulatif, event dobel / telat nggak narik dua kali', async () => {
+    expect(await grant('evt_p1', 'ord_p1', 'prod_coins_300', PART)).toBe('granted');
+    expect(await balance(PART)).toBe(300);
+    // $2,50 dari $4,99 balik -> ceil(300 × 250 / 499) = 151 koin.
+    expect(await partial('evt_p2', 'ord_p1', 250, 499)).toBe('partial_refund');
+    expect(await eventResult('evt_p2')).toBe('partial:-151');
+    expect(await balance(PART)).toBe(149);
+    expect(await partial('evt_p2', 'ord_p1', 250, 499)).toBe('duplicate');
+    // Refund kedua: total jadi $3,00 -> target 181, yang ditarik cuma selisihnya (30).
+    expect(await partial('evt_p3', 'ord_p1', 300, 499)).toBe('partial_refund');
+    expect(await balance(PART)).toBe(119);
+    // Event lama nyampe telat (total $2,50) -> nggak narik apa-apa.
+    expect(await partial('evt_p4', 'ord_p1', 250, 499)).toBe('partial_refund');
+    expect(await eventResult('evt_p4')).toBe('partial_noop');
+    expect(await balance(PART)).toBe(119);
+    // Akhirnya refund penuh: sisa 119 ditarik, total yang ditarik = 300 (persis yang dulu masuk).
+    expect(await revoke('evt_p5', 'ord_p1')).toBe('revoked');
+    expect(await balance(PART)).toBe(0);
+    const refunds = (await db.query("select coalesce(sum(delta), 0)::int as n from public.coin_ledger where user_id = $1 and reason = 'refund'", [PART])).rows[0].n;
+    expect(refunds).toBe(-300);
+    // Refund sebagian setelah penuh -> nggak ngapa-ngapain.
+    expect(await partial('evt_p6', 'ord_p1', 400, 499)).toBe('partial_refund');
+    expect(await eventResult('evt_p6')).toBe('already_refunded');
+    expect(await balance(PART)).toBe(0);
+  });
+
+  it('refund sebagian, koinnya udah kepakai: kostum terakhir yang dibeli pakai koin itu dicabut', async () => {
+    expect(await grant('evt_p7', 'ord_p7', 'prod_coins_300', PART2)).toBe('granted');
+    await buy(PART2, await id('superman-justice-league')); // 200
+    expect(await balance(PART2)).toBe(100);
+    // ceil(300 × 300 / 499) = 181 -> 100 - 181 = -81 -> Superman dicabut (+200) -> 119.
+    expect(await partial('evt_p8', 'ord_p7', 300, 499)).toBe('partial_refund');
+    expect(await eventResult('evt_p8')).toBe('partial:-181:revoked:1_items');
+    expect(await balance(PART2)).toBe(119);
+    expect(await owns(PART2, 'superman-justice-league')).toBe(false);
+  });
+
+  it('refund sebagian sebelum "paid" = error (event nggak kecatat, Polar kirim ulang nanti); item = tetap dipunya', async () => {
+    expect(await failure(() => partial('evt_p9', 'ord_p9', 100, 499))).toMatch(/order_not_granted/);
+    expect(await eventResult('evt_p9')).toBeUndefined();
+    expect(await failure(() => partial('evt_p0', 'ord_p9', 0, 499))).toMatch(/invalid_amount/);
+
+    expect(await grant('evt_p10', 'ord_p10', 'prod_neon', PART)).toBe('granted');
+    expect(await partial('evt_p11', 'ord_p10', 100, 499)).toBe('partial_refund');
+    expect(await eventResult('evt_p11')).toBe('partial_item_kept');
+    expect(await owns(PART, 'neon-frame')).toBe(true);
+  });
+
+  it('paid + refunded barengan buat order yang sama: diproses satu-satu (refund duluan -> koin nggak pernah masuk)', async () => {
+    const other = new pg.Client({ connectionString: url });
+    await other.connect();
+    try {
+      // Refund (belum commit) megang kunci order. Grant dari koneksi lain harus nunggu, lalu lihat tombstone-nya.
+      await db.query('begin');
+      await db.query('set local role service_role');
+      expect((await db.query("select public.billing_revoke('evt_l1', 'order.refunded', 'ord_l1') as r")).rows[0].r).toBe('unknown_order');
+      let settled = false;
+      const grantLater = (async () => {
+        await other.query('begin');
+        await other.query('set local role service_role');
+        const r = (await other.query("select public.billing_grant('evt_l2', 'order.paid', $1, 'prod_coins_300', 'ord_l1') as r", [PART])).rows[0].r;
+        await other.query('commit');
+        settled = true;
+        return r;
+      })();
+      await new Promise((r) => setTimeout(r, 300));
+      expect(settled).toBe(false); // ketahan kunci
+      await db.query('commit');
+      expect(await grantLater).toBe('refunded_before_paid');
+      expect(await balance(PART)).toBe(0);
+    } finally {
+      await other.end();
+    }
+  });
+
+  it('cron: lepas trial gagal nggak ngebatalin hapus retensi lain (dicatat di ops_events)', async () => {
+    await db.query('begin');
+    try {
+      await db.query("create or replace function public.release_expired_trials() returns integer language plpgsql as $$ begin raise exception 'boom_trials'; end; $$");
+      const s = (await db.query('select public.cleanup_expired() as s')).rows[0].s;
+      expect(s.trialItemsReleased).toBeNull();
+      expect(typeof s.rateLimits).toBe('number');
+      const ops = (await db.query("select level, code, message from public.ops_events where source = 'cleanup.release_expired_trials'")).rows;
+      expect(ops).toEqual([{ level: 'error', code: 'P0001', message: 'boom_trials' }]);
+    } finally {
+      await db.query('rollback'); // fungsi asli balik lagi
+    }
   });
 });

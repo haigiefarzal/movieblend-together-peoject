@@ -55,6 +55,10 @@ describe('route API', () => {
     expect(src('app/api/lobby/invite/[userId]/route.ts')).toMatch(/turnstile: 'invite'/);
     expect(src('app/api/lobby/invite/[userId]/route.ts')).toMatch(/pause: 'invites'/);
     expect(src('app/api/lobby/chat/[id]/messages/route.ts')).toMatch(/limit: \['chatSend', 'chatSendDaily'\]/);
+    // Beli cuma 18+ (syarat Polar, docs/polar.md): cek umur sebelum checkout Polar dibikin.
+    const checkout = src('app/api/billing/checkout/route.ts');
+    expect(checkout).toMatch(/purchaseAgeError\(/);
+    expect(checkout.indexOf('purchaseAgeError(')).toBeLessThan(checkout.indexOf('createCheckout('));
   });
 
   it('semua route Lobi di belakang LOBBY_ENABLED (assertLobby di tiap handler)', () => {
