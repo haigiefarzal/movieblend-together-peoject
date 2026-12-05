@@ -57,3 +57,28 @@ describe('kontak developer', () => {
     }
   });
 });
+
+describe('baris akun (pagar login CSRF)', () => {
+  it('email kelihatan + "Ganti akun" = form POST ke /auth/signout bawa next', async () => {
+    const { AccountLine } = await import('@/components/nav/AccountLine');
+    for (const [locale, m] of [['en', en], ['id', id]] as const) {
+      const html = render(createElement(AccountLine, { email: 'rafi@example.com', next: `/${locale}/start` }), locale);
+      expect(html).toContain('<strong class="font-medium text-text">rafi@example.com</strong>');
+      expect(html).toContain('action="/auth/signout" method="post"');
+      expect(html).toContain(`name="next" value="/${locale}/start"`);
+      expect(html).toContain(m.account.notYou);
+    }
+    expect(render(createElement(AccountLine, { email: null, next: '/en/start' }))).toBe('');
+  });
+
+  it('dipasang di /start + halaman undangan (yang udah login), sign out balik ke login bawa next yang divalidasi', () => {
+    const src = (f: string) => readFileSync(join(root, f), 'utf8');
+    expect(src('components/onboarding/Onboarding.tsx')).toContain('<AccountLine email={email} next={self}');
+    expect(src('app/[locale]/(app)/start/page.tsx')).toContain('email={user.email ?? null}');
+    expect(src('components/blend/InviteView.tsx')).toContain("{viewer !== 'anon' && <AccountLine email={email} next={self} />}");
+    expect(src('app/[locale]/invite/[token]/page.tsx')).toContain('email={user?.email ?? null}');
+    const signout = src('app/auth/signout/route.ts');
+    expect(signout).toMatch(/appNextPath\(raw, locale\)/);
+    expect(signout).toContain('/login?next=${encodeURIComponent(next)}');
+  });
+});

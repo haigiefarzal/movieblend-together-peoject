@@ -566,7 +566,7 @@
     "unauthorized": "Masuk dulu buat lanjut.",
     "invalid_json": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
     "invalid_body": "Ada yang aneh sama permintaannya. Muat ulang terus coba lagi.",
-    "too_large": "Kegedean.",
+    "too_large": "Kegedean buat dikirim. Coba file yang lebih kecil.",
     "unavailable": "Lagi nggak bisa dihubungi. Coba lagi sebentar lagi.",
     "rate_limited": "Pelan-pelan dulu. Coba lagi sebentar lagi.",
     "bad_origin": "Permintaan ini diblokir demi keamanan kamu. Muat ulang halaman terus coba lagi.",
@@ -613,6 +613,10 @@
     "invalid_target": "Nggak bisa ke diri sendiri.",
     "not_for_sale": "Item ini nggak dijual.",
     "insufficient_coins": "Koin kamu kurang. Top up dulu."
+  },
+  "account": {
+    "signedInAs": "Masuk sebagai <b>{email}</b>.",
+    "notYou": "Bukan kamu? Ganti akun"
   },
   "nav": {
     "main": "Utama",

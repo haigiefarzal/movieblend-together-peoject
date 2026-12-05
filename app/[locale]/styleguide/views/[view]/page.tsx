@@ -47,7 +47,7 @@ const VIEWS: Record<string, View> = {
   home: () => <App><DashboardView me={meVerified} blends={blends} /></App>,
   'home-new': () => <App><DashboardView me={meNew} blends={[]} /></App>,
   'home-lobby': () => <App><DashboardView me={meVerified} blends={blends} lobby /></App>,
-  'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} /></App>,
+  'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} email="rafi.fixture@example.com" self={`/${l}/start`} /></App>,
   'start-code': (l) => (
     <App>
       <Onboarding
@@ -67,7 +67,7 @@ const VIEWS: Record<string, View> = {
     </App>
   ),
   'invite-anon': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
-  'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" />,
+  'invite-ready': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="ready" email="rafi.fixture@example.com" />,
   'invite-films': (l) => <InviteView locale={l} token={TOKEN} state="pending" expiresAt={iso(5)} inviter={{ name: null, verified: false, loadout: loadoutB }} viewer="needsFilms" />,
   'invite-expired': (l) => <InviteView locale={l} token={TOKEN} state="expired" expiresAt={iso(-1)} inviter={{ name: 'reelrosa', verified: true, loadout: loadoutB }} viewer="anon" />,
   blend: () => <App><BlendResultView data={blendPage} forcedReveal={false} fixture={{ status: 'ready', shelves: blendShelves }} /></App>,

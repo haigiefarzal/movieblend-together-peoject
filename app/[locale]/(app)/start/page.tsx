@@ -23,7 +23,8 @@ export default async function StartPage({
   setRequestLocale(locale);
   const raw = (await searchParams).next;
   const next = typeof raw === 'string' && raw ? appNextPath(raw, locale) : null;
-  const user = await requireUser(locale, `/${locale}/start${next ? `?next=${encodeURIComponent(next)}` : ''}`);
+  const self = `/${locale}/start${next ? `?next=${encodeURIComponent(next)}` : ''}`;
+  const user = await requireUser(locale, self);
   const me = await getOwnProfile(user.id);
 
   return (
@@ -42,6 +43,8 @@ export default async function StartPage({
       regions={regionOptions(locale)}
       timeZones={timeZoneOptions()}
       next={next}
+      email={user.email ?? null}
+      self={self}
     />
   );
 }
