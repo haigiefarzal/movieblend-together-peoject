@@ -13,8 +13,7 @@ import { DEVELOPERS, type ContactPlatform } from './developers';
  * nutup, Escape balikin fokus ke tombol. Panel nempel ke `<header>` (yang manggil wajib kasih `relative`), bukan ke
  * tombol, biar di HP 390 px nggak kepotong layar.
  *
- * Huruf: judul + nama "Developer" Instrument Serif (serif display ramping, udah dimuat di semua halaman), baris link
- * Geist biar gampang dibaca.
+ * Huruf: Geist semua (font UI biasa), judul semibold. Serif sempat dicoba, owner minta yang biasa aja (5 Des).
  */
 export function ContactDevelopers({ className }: { className?: string }) {
   const t = useTranslations();
@@ -86,7 +85,7 @@ export function ContactPanel({ id, onPick }: { id?: string; onPick?: () => void 
     >
       <div aria-hidden className="h-0.5 mb-blend-bg" />
       <div className="px-5 pb-2 pt-4">
-        <h2 id={titleId} className="font-serif text-[1.625rem] leading-tight tracking-[-0.005em] text-ivory">
+        <h2 id={titleId} className="text-lg font-semibold leading-snug tracking-[-0.01em] text-ivory">
           {t('contact.title')}
         </h2>
         <p className="mt-1 text-sm leading-relaxed text-muted">{t('contact.lede')}</p>
@@ -94,7 +93,7 @@ export function ContactPanel({ id, onPick }: { id?: string; onPick?: () => void 
       <ul className="flex flex-col pb-2">
         {DEVELOPERS.map((dev, i) => (
           <li key={dev.n} className={cx('px-3 pb-2 pt-3', i > 0 && 'border-t border-line')}>
-            <h3 className="px-2 font-serif text-xl italic leading-none text-ivory">{t('contact.developer', { n: dev.n })}</h3>
+            <h3 className="px-2 text-sm font-semibold text-ivory">{t('contact.developer', { n: dev.n })}</h3>
             <ul className="mt-2 flex flex-col">
               {dev.links.map((l) => (
                 <li key={l.href}>
