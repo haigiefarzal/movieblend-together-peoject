@@ -10,9 +10,12 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
   Berikutnya: H-2 (merge + migration + env Vercel + CAPTCHA Supabase, setelah B review), H-1 smoke, hari H pantau, lalu A7 Lobi.
-- **Orang B tiruan (haigie)** (sesi cloud, keputusan owner 4 Des) ngerjain sisa B hari 4–21 di `b/hari-4-7` (dari `a/hari-12-14`):
+- **Orang B tiruan (haigie)** (sesi cloud, keputusan owner 4 Des) ngerjain sisa B hari 4–21. `b/hari-4-7` (dari `a/hari-12-14`):
   Bagian 1 fondasi Midnight Pixel + avatar pixel ✅, Bagian 2 alur inti setelah login ✅, latar landing "Malam Nonton" ✅,
-  **B3 Reveal ✅** (20 momen berkoreografi + halaman `/blend/[id]` versi awal). Berikutnya: B4 halaman hasil + cerita + share. **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
+  **B3 Reveal ✅** (20 momen berkoreografi). `b/hari-8-13` (dari `b/hari-4-7`): **B4 halaman hasil ✅** (cerita ala Wrapped,
+  4 rak, panel share, halaman publik `/b/[id]`), **B5 Ruang Ganti + profil publik `/u/[username]` ✅, B6 item premium ✅** (di belakang
+  `BILLING_ENABLED`). **QA + review hari 12–13 ✅** (reviewer + audit security per PR, semua temuan dibenerin; axe 0, target ≥ 44 px),
+  PR B-1 + B-2 dibuka. Berikutnya: **B7 Lobi** di `b/hari-15-21` (dari `b/hari-8-13` + `a/hari-15-21`). **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
 ### Tahap Orang A
@@ -40,9 +43,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B1v2 — Midnight Pixel + avatar pixel (B tiruan) | hari 4 | ✅ Selesai (`b/hari-4-7`) |
 | Alur inti: onboarding, home, undangan, settings, about/privacy (B tiruan) | hari 4–5 | ✅ Selesai (dicek pakai fixture; Supabase asli belum) |
 | B3 — Reveal & momen ketemu | hari 4–7 | ✅ Selesai (B tiruan, avatar pixel; Rive `Duo` nyusul pas .riv ada) |
-| B4 — Halaman hasil & template share (B tiruan) | hari 8–11 | ▶️ Berikutnya |
-| B5 — Ruang Ganti & profil publik | hari 8–11 | ⬜ Belum |
-| B6 — Item premium & halaman beli | hari 10–11 | ⬜ Belum |
+| B4 — Halaman hasil & template share (B tiruan) | hari 8–11 | ✅ Selesai (`b/hari-8-13`; dicek pakai fixture, Supabase asli belum) |
+| B5 — Ruang Ganti & profil publik | hari 8–11 | ✅ Selesai (B tiruan, `b/hari-8-13`; dicek pakai fixture, Supabase asli belum) |
+| B6 — Item premium & halaman beli | hari 10–11 | ✅ Selesai (B tiruan; di belakang `BILLING_ENABLED`, katalog v1 belum punya item premium) |
+| QA + review B-1/B-2 (B tiruan) | hari 12–13 | ✅ Selesai (temuan reviewer + security dibenerin; tes HP beneran nunggu owner/Fadli) |
 | B7 — Lobi tampilan | hari 15–21 | ⬜ Belum |
 - Gerbang "Fondasi jalan": **LOLOS**. Live di https://movieblend.vercel.app (Vercel, fungsi di `sin1` Singapore) + Supabase project `movieblend` (ref `kcxkdueulaoiydpcchny`, `ap-southeast-1`). Dideploy dari branch `a/hari-1-3` lewat Vercel CLI.
 - Gerbang "Data masuk (≥ 95% film ketemu)": **LOLOS**. Export asli haigie: 102/102 film = 100% (+ 8 serial TV dipisah). Dites juga end-to-end di produksi.
@@ -131,7 +135,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `Rec.genreIds` ditambah (file bareng `lib/types.ts`, B approve). `pnpm share:preview` bikin `motifs.png` (lembar kontak)
 - [x] **A · Hari 14 — launch**: `docs/launch.md` (H-3 sampai hari H, env, Supabase Auth, Google, rollback, kill switch), `pnpm smoke <url>`
   (22 cek cuma-baca, aman ke produksi), kill switch `PAUSE_SIGNUPS` / `PAUSE_INVITES`
-- [x] Total test A+B: 346 unit + 137 tes database (RLS/IDOR/billing/struktur)
+- [x] Total test A+B: 549 unit + 137 tes database (RLS/IDOR/billing/struktur), per QA hari 12–13 (`b/hari-8-13`, 4 Des)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -188,6 +192,95 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - 67 tes baru (`tests/unit/reveal.test.ts`): 20 sel + penjaga partner + caption en/id, fase & hitung mundur, koreografi
     (posisi bulat, beat urut di dalam durasi, key efek unik, pose akhir sesuai cerita), lengan di dalam grid, pita pembuka,
     odometer. `pnpm moments:preview <folder>` = lembar kontak semua beat tanpa browser
+- [x] **B tiruan (haigie) · B4 halaman hasil** (`b/hari-8-13`, lab `/[locale]/styleguide/views/blend*`)
+  - `/blend/[id]` lengkap, urutan: hero (nama, skor + tier dari `tierLabelKey`, chip mode/keyakinan, pose akhir momen, tombol
+    Putar cerita / Putar reveal / Bagikan) → **Kenapa segini** (3 alasan: cocok + sprite genre, beda + kotak bintang kalau alasannya
+    "paling berantem", fakta seru; persona A / duo / B pakai headshot avatar) → **4 rak** → **Cara ngitungnya** (3 sub-skor R/O/D
+    sebagai `role=meter` + keyakinan + catatan bobot) → **panel share** → hapus blend
+  - Data hidup `BlendLive` (context client): rak diambil dari `GET /api/blends/<id>?locale=`, pas `shelvesPending` polling
+    8 / 15 / 30 detik lalu berhenti (`stalled` + tombol Coba lagi); error jaringan/429 juga tombol Coba lagi. Skeleton `aria-hidden`
+  - **4 rak** (docs/recs.md): chip lompat, baris geser snap (tombol panah di desktop, bisa Tab + panah), kartu `RecCard`: poster
+    `next/image` + tab nomor urut (cuma Tonton Bareng & Segera Tayang), judul (`letterboxdTitle` menang) + tahun · durasi, alasan
+    `recWhy.*` (bergaris A → B), sinopsis `line-clamp-3`, prediksi suka per orang, tanggal + platform per region unik
+    (`Intl.DisplayNames`, label JustWatch), link Letterboxd (tab baru, dibacain pembaca layar). `oneHasSeen` dipecah "buat kamu" /
+    "buat dia". `seenTogether`: satu kartu besar per badge (Telepati, Paling Berantem, Paling Kompak) + daftar, "Lihat lagi" (+24).
+    Rak kosong = sprite + kalimat per rak (bukan disembunyiin)
+  - **Cerita ala Wrapped** (`components/story/StoryShell.tsx` generik + `components/blend/BlendStory.tsx`): 9 slide maks (skor muter →
+    tier + pose → 3 alasan → persona → badge → Tonton Bareng 3 poster → ringkasan + Bagikan / Tonton lagi). Progress bersegmen yang
+    jalan dari animasi CSS (pause = `animation-play-state`), tap kiri 1/3 mundur, kanan 2/3 maju, tahan = pause, panah keyboard,
+    Escape, tombol pause; reduced motion = nggak autoplay; tab disembunyiin = pause. Slide dibikin fungsi murni `blendStorySlides()`
+    (`slides.ts`): tier dari `tierLabelKey`, ringkasan nggak bawa rating
+  - **Panel share** (`SharePanel.tsx`): 4 format, preview blob, Bagikan (`navigator.share` file) / Unduh 2×, toggle publik +
+    sembunyi nama per anggota, status publik / nunggu partner / partner minta / privat, Salin link. Detail: `docs/share.md`
+  - **`/[locale]/b/[id]`** publik (`PublicBlendView`): kartu + skor + tier + CTA bikin Blend; 404 kalau belum dua-duanya setuju
+  - Teks dari sudut pandang yang baca: key baru `recWhy.oneLovedForYou` / `oneLovedByYou`, `reason.differ.genreSplit` pakai
+    `{fan, select}` (kamu / @nama). 113 key baru en + id
+  - Fixture: `blend`, `blend-pending`, `blend-stalled`, `blend-low` (skor 23, keyakinan rendah, nama disembunyiin, rak kosong),
+    `blend-public`. Dicek Playwright 390 × 844 + 1440 × 900 (semua slide cerita, overflow horizontal = 0)
+  - 23 tes baru: `tests/unit/blend-result.test.ts` (teks per sudut pandang en/id, polling, status share, slide cerita, render
+    `RecCard` + `SeenTogether`) + `tests/unit/public-blend.test.ts` (loader `/b/[id]`: cuma publik kalau dua-duanya setuju,
+    nama ikut disembunyiin, anggota dialihin, id aneh / pending = 404)
+- [x] **B tiruan (haigie) · B5 Ruang Ganti + profil publik, B6 item premium** (`b/hari-8-13`, lab `/[locale]/styleguide/views/wardrobe*`, `profile*`)
+  - **`/wardrobe`** (`WardrobeView`): panggung karakter di atas latarnya (nempel di bawah nav pas digulir; HP ringkas, desktop kolom kiri)
+    + PFP berdekorasi di pojok + pilihan klip (`idle`/`walk`/`sit`/`wave`, desktop). 8 tab (Rambut & kulit, Outfit, Aksesori, Aura,
+    Pose, Latar, Foto profil, Dekorasi) pakai pola ARIA tablist (panah / Home / End, tab aktif digeser masuk layar di HP) + hitungan
+    `punya/total`. Grid item: preview = item itu dipakai karakter kamu sendiri (rambut & aksesori kepala/wajah = headshot,
+    latar = adegan, dekorasi = PFP berbingkai), tanda dipakai / gembok + bar progres / bintang premium
+  - Kartu info item: nama, kelangkaan (permata), asal (Starter / Item Selera / Set Duo / Premium), soket, "didapet {tanggal}"; yang
+    kekunci: syarat (`unlock` → "Tonton 50 film horor", genre dari `genre.<slug>`), `role=progressbar` + "tinggal N lagi". Tombol:
+    Pakai / Lepas (slot opsional) / keterangan "Dipakai" (slot wajib) / Beli seharga {harga} / "Belum dijual"
+  - Pasang lewat `POST /api/me/loadout` dengan **update optimis** (gagal = balik ke sebelumnya + pesan `error.<kode>`). Item kekunci bisa
+    **dicoba** di panggung ("Lagi nyoba" + "Balik ke tampilanku"), nggak pernah dikirim ke server. Warna kulit 8 preset (`{ skinTone }`)
+  - **Foto profil** (`PfpPanel`): "Bikin dari karakter" (`headshotBlob`, canvas) atau upload JPEG/PNG/WebP ≤ 5 MB (dicek client, server
+    tetap ngecek) → draf + Pakai/Batal → `POST /api/me/pfp`. Server crop 512 WebP + buang EXIF (A5)
+  - **`AvatarWithDecoration`**: PFP bulat 75% kotak + bingkai 48 × 48 di atasnya, `<picture>` + media reduced-motion = versi diam tanpa
+    JS (bisa dirender server). Belum ada PFP → headshot karakter di atas lingkaran warna selera (sama dengan hasil "Bikin dari karakter")
+  - **B6**: tombol beli cuma muncul kalau `billingConfig()` nyala + item ada di tabel `products` (harga cuma tampilan, diformat locale).
+    Beli → `POST /api/billing/checkout` → `location.assign` ke Polar (bukan iframe). Balik `?checkout_id=` → `CheckoutReturn` polling
+    `GET /api/billing/status` (0 / 2 / 3 / 5 / 8 / 12 detik) sampai ada entitlement aktif < 30 menit → refresh data; kalau webhook
+    telat → "masih diproses" + Cek lagi. **Status bayar nggak pernah dibaca dari URL**
+  - **`/u/[username]`** publik (`ProfileView`): panggung karakter + PFP berdekorasi, `@username` + Letterboxd terverifikasi, persona
+    selera (sprite), **Rak Film** (top 4, link Letterboxd; kalau privat / pemilik < 18 → kalimat privat, versi pemilik ada link
+    Settings), **Item Selera** (badge berpermata, urut paling langka), CTA **"Blend with me"** di atas + kartu penutup. Pemilik lihat
+    banner Ganti tampilan + Bagikan (`navigator.share` / salin). 404 kalau username nggak ada / belum verified / kena rate limit
+    `publicProfile`. `noindex, follow` + OG `profile`
+  - `/blend/new?with=<username>` (dari "Blend with me"): judul + lede nyebut orangnya; undangan tetap link yang dikirim sendiri
+  - **Fix penting (berlaku buat semua halaman login):** `getSessionUser` dulu nangkep sinyal "dynamic" dari `cookies()`, jadi
+    `/home`, `/settings`, `/wardrobe` dibangun **statis** sebagai "belum login" (redirect ke login bisa kebakar ke HTML build dan kena
+    semua orang). Sekarang `cookies()` dibaca di luar `try` + `unstable_rethrow`. Hasil build: tiga halaman itu jadi ƒ (per request,
+    `Cache-Control: private, no-store`), landing / about / privacy tetap statis. Ada tes regresi di `tests/unit/app-pages.test.ts`
+  - Kecil: nama item & persona pakai font UI (Pixelify Sans bikin "C" kebaca kayak "O" di ukuran kecil: "Curls" → "Ourls");
+    `styleguide.directions.pixel` yang hilang ditambah (sebelumnya error `MISSING_MESSAGE` pas build)
+  - 121 key baru en + id (`wardrobe.*` 94, `profile.*` 23, `blendNew.with*`, `item.velvetCurtain` = item premium khusus fixture)
+  - Fixture: `wardrobe`, `wardrobe-outfit`, `-accessory`, `-decoration`, `-pfp`, `-checkout`, `-new` (akun baru, belum verified),
+    `profile`, `profile-own`, `profile-private`. Dicek Playwright 390 × 844 + 1440 × 900, en + id, overflow horizontal = 0
+  - 34 tes baru: `tests/unit/wardrobe.test.ts` (30 item katalog asli kebaca utuh + bingkai ada filenya + nama en/id, validasi
+    kind/slug/soket/bingkai, pasang/lepas = aturan `equip_item`, slot UI = slot API, syarat unlock, urutan grid, batas upload = server,
+    entitlement baru, render bingkai diam / progres / tombol beli, loader profil: bingkai premium nggak tampil, badge cuma selera/duo)
+    + 2 tes regresi sesi di `app-pages.test.ts`
+
+- [x] **B tiruan (haigie) · QA + review hari 12–13** (`b/hari-4-7` commit `ca2672e`, `b/hari-8-13` commit `be3dca8` + merge B-1)
+  - **Sapu QA** (skrip Playwright + axe-core 4.14, fixture `/[locale]/styleguide/views/*` + 5 halaman, 390 × 844 / 1440 × 900, en / id,
+    reduced motion): axe WCAG 2.1 AA, overflow horizontal, console error, animasi tanpa henti pas reduced motion, target sentuh ≥ 44 px,
+    fokus keliatan pas Tab. Yang ketemu & dibenerin: `--mb-subtle` #8A9099 → **#99A0A8** (4.21:1 di kartu), swatch warna onboarding
+    4 kolom di HP (34 → 44 px), link "verifikasi Letterboxd" Ruang Ganti 16 → 44 px, ukuran judul item/persona
+  - **Review per PR** (subagent `reviewer` + audit `security`, nggak ada blocker/high). B-1 dibenerin:
+    - `/styleguide/**` **mati di produksi** (`styleguideEnabled()` → `notFound()` di tiap `page.tsx`, tes struktural; di layout nggak
+      cukup karena Next 16 tetap ngirim isi halaman). Fixture pakai komponen asli (hapus akun, simpan profil, bikin undangan)
+    - `appNextPath` dinormalisasi parser URL dulu (`/en/../auth/…`, `%2e%2e`, backslash ditolak), pindah ke `lib/next-path.ts`;
+      `app/auth/confirm` ikut pakai itu
+    - Reveal: event `close` native = sumber kebenaran (Chrome 120+ bisa nutup dialog tanpa `cancel` yang bisa dibatalin → dulu scroll
+      kekunci + putar ulang mati). Penjaga `cheek-kiss` beneran: `verifiedRelationship()` (partner cuma kalau pilihan dua anggota partner)
+    - Ganti bahasa + redirect error Google bawa `?next=`; nama bahasa dari `Intl.DisplayNames`
+    - Zona waktu cadangan: cookie fungsional `mb_tz` (zona browser) → `viewerTimeZone()` di layout `(app)`, dashboard, undangan
+    - `NavIsland` pola disclosure (Escape balikin fokus), `useFocusTarget()` pas isi diganti (undangan siap, kode verifikasi, hasil ZIP,
+      undangan ditolak + jalan ke Ajak Blend)
+  - B-2 dibenerin: guard rate limit `cache()` sebelum loader `/u` + `/b` (metadata nggak bisa lewatin batas), `/wardrobe` + `userRead`,
+    polling rak nggak bisa ngebalikin "sembunyikan nama" (`versionGate`), checkout cocokin SKU yang dibeli + banner nggak hilang + reset
+    bfcache, pasang optimis per slot, Ajak Blend di profil sendiri, radio asli buat pilihan (`ChipRadio`), cerita `aria-disabled`, live
+    region Ruang Ganti, `aria-pressed` cuma slot opsional, rating format locale, harga satuan terkecil ISO 4217, kartu tanpa poster disaring
+  - Tes baru: `next-path` (11 kasus serangan), `styleguide-gate` (env + tiap page), penjaga partner, `public-guard`, SKU/slot/harga, polling
+    vs share, radio, kartu tanpa poster → 549 unit (+33)
 
 ## Keputusan
 
@@ -238,8 +331,35 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (B tiruan) **Reveal pakai avatar pixel + koreografi per sel** sampai `character.riv` ada. Begitu artboard `Duo` jadi, panggung
   `DuoStage` bisa diganti Rive (nilai `moment` dari `momentFor()` = enum di .riv); 20 caption & urutan 12 detik tetap.
 - (B tiruan) Reveal nggak nunggu rak (cuma butuh skor dari `accept`). Pengundang juga dapet reveal sekali pas pertama buka hasil.
+- (B4) Rak diambil **client** dari `GET /api/blends/<id>` (bukan server component), karena rak bisa belum jadi pas halaman dibuka
+  dan halaman hasil nggak boleh nunggu TMDB. Polling 8 / 15 / 30 detik lalu berhenti, biar nggak ada loop tanpa batas.
+- (B4) Preview kartu diambil sebagai blob scale 1 → tombol Bagikan langsung `navigator.share` di dalam gesture (kalau nunggu fetch
+  2× dulu, browser nolak share). Unduh tetap 2×.
+- (B4) `/b/[id]` privat = 404 yang sama persis dengan blend yang nggak ada (nggak bocorin ada/nggak). Anggota di-redirect ke
+  halaman hasil. Rate limit pakai bucket `inviteView` yang udah ada.
+- (B4) Poster TMDB pakai `next/image` `unoptimized` (TMDB udah ngirim ukuran pas; hemat kuota optimasi Vercel).
+- (B4) Cerita ala Wrapped cuma pakai data yang udah ada di halaman (nggak ada fetch baru). Kalau rak belum jadi, slide badge &
+  Tonton Bareng dilewati.
 - (B tiruan) Hero landing = adegan original. Konsep dari referensi owner (dua orang nonton dari belakang), tapi tanpa kursi taman, tirai jendela,
   atau tokoh dari adegan aslinya (aturan "jangan niru").
+- (B5) "Blend with me" di profil = `/blend/new?with=<username>`: undangan MovieBlend itu link yang dikirim sendiri (nggak ada undangan
+  langsung ke akun), jadi tombolnya cuma bawa nama buat judul. Pengunjung belum login → login dulu, `next` balik ke situ.
+- (B5) Item kekunci bisa dicoba di panggung (preview lokal). Yang nentuin boleh dipasang tetap server (`equip_item`).
+- (B5) Dekorasi = bingkai PFP aja (Ruang Ganti + profil publik; nav masih PFP polos). Aura udah kepasang di avatar pixel; dekorasi nggak ikut ke avatar badan.
+- (B5) Profil publik cuma nampilin bingkai **non-premium**: aset premium ada di bucket privat (`GET /api/items/<slug>/asset` butuh sesi
+  pemiliknya), jadi pengunjung nggak bisa lihat. Perlu diputusin A: bingkai premium dibikin publik (aset diam) atau tetap privat.
+- (B5) Profil publik `noindex, follow` (pengguna bisa < 18; dibagikan lewat link aja). Top 4 ikut aturan A5 (dewasa + Rak Film publik).
+- (B5) Halaman yang wajib login harus dinamis: `cookies()` dibaca sebelum `try`, error internal Next dilempar balik (`unstable_rethrow`).
+- (B6) Data Ruang Ganti dibaca server component (`app/[locale]/_lib/wardrobe.server.ts` → `wardrobeFor` milik A), produk dari tabel
+  `products` pakai sesi user (RLS boleh baca yang aktif) dan cuma kalau billing nyala.
+- (QA) `/styleguide` mati di build produksi (`STYLEGUIDE=1` / `0` buat maksa, dibaca pas build karena lab statis). Vercel preview + dev tetap nyala buat review.
+- (QA) Zona waktu: Profile dulu, lalu cookie `mb_tz` (zona browser, fungsional, 1 tahun), lalu UTC. Server component yang format tanggal
+  wajib dikasih `timeZone` eksplisit (`viewerTimeZone()`), karena `getFormatter` server = zona server.
+- (QA) Mode `partner` di halaman hasil = pilihan dua anggota partner (`verifiedRelationship`), bukan cuma kolom `relationship` hasil sepakat.
+- (QA) Harga premium: satuan terkecil dari tabel ISO 4217 (`priceAmount`), bukan `Intl` (CLDR nampilin IDR tanpa desimal, padahal
+  prosesor nyimpen sen).
+- (QA) Pilihan satu-dari-banyak = radio asli (`ChipRadio`), bukan tombol `aria-pressed`. Isi yang diganti setelah aksi = fokus pindah
+  (`useFocusTarget`), menu akun = disclosure, bukan `role=menu`.
 
 ## Cara jalanin
 
@@ -301,7 +421,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
 - [ ] Konfirmasi umur (`is_adult`) dari server: wajib sebelum Lobi beta (A7). Sampai itu semua orang diperlakukan < 18 (Rak Film privat, chat `nobody`).
-- [ ] Aset item: bingkai 2D `/items/frames/<slug>.webp` (+ `-still`) dan aset premium di bucket `premium/<slug>/frame*.webp` (B5/B6).
+- [x] Aset item: bingkai 2D `/items/frames/<slug>.webp` (+ `-still`) buat semua dekorasi katalog (B tiruan, `pnpm art:build`).
+- [ ] Aset premium di bucket `premium/<slug>/frame*.webp`: nunggu item premium pertama (katalog v1 belum punya).
 
 ## Buat Orang B (baca ini dulu)
 
@@ -365,6 +486,23 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - **Dari B tiruan (haigie), file wilayah A yang disentuh** (kecil, tolong cek di PR B-1): `app/[locale]/login/actions.ts` (parameter `next`),
   `app/auth/confirm/route.ts` (error balik ke login bawa `next`), `lib/blend/list.server.ts` (baru: daftar blend + undangan buat `/home`),
   `lib/import/client.ts` (`ImportSummary.unlocked` = gabungan `unlocked` dari tiap batch `/api/import/watches`).
+- **B4 (PR B-2)**: nggak nyentuh file wilayah A. Halaman publik `/b/[id]` (folder B) manggil `hitLimit('inviteView', ip)` dan
+  `findById` / `identity` dari repo A lewat loader `app/[locale]/_lib/blend.server.ts`. `docs/share.md` (file bareng) ditambah
+  bagian halaman publik + panel share, dan baris `public = true` disamain sama aturan dua anggota (hari 13).
+- **B5/B6 (PR B-2), file wilayah A yang disentuh, tolong cek:**
+  - `lib/items/wardrobe.server.ts` (baru): isi `GET /api/me/items` dipindah ke `wardrobeFor(userId)` biar halaman `/wardrobe`
+    (server component) bisa pakai tanpa fetch ke API sendiri. Logikanya sama persis (progres, kasih item selera yang kelewat, owned).
+  - `app/api/me/items/route.ts`: tinggal manggil `wardrobeFor`. Kontrak respons nggak berubah.
+  - `lib/profile/public.ts` + `public.server.ts`: `PublicProfile.signatureColor` (hex 6 digit atau null, `safeSignature`) biar
+    panggung & tombol di profil publik pakai warna selera pemiliknya. Ini data publik (udah tampil di kartu share & undangan).
+  - Usul: bingkai dekorasi premium di profil publik (lihat Keputusan B5).
+- **QA hari 12–13 (PR B-1 + B-2), file wilayah A yang disentuh, tolong cek:**
+  - `lib/next-path.ts` (baru, dipindah dari `app/[locale]/_lib/`): `appNextPath` sekarang normalisasi URL dulu (segmen titik ditolak).
+  - `app/auth/confirm/route.ts`: `next` lewat `appNextPath` (dulu `safeNextPath` doang); tanpa `next` → `/<locale>/home`, bukan `/`.
+  - `app/[locale]/login/actions.ts`: `loginWithError()`, redirect error Google `limited` / `oauth` bawa `next`.
+  - `docs/privacy.md` (bareng): baris "di perangkat" (cookie sesi, `mb_tz`, flag localStorage reveal).
+  - Harga premium di UI (`priceAmount`) anggap `price_cents` = satuan terkecil ISO 4217 (JPY 0 desimal, KWD 3). Kalau Polar nyimpen
+    beda, kabarin.
 
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
@@ -388,6 +526,10 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - [x] (B tiruan) Bagian 1 fondasi Midnight Pixel + Bagian 2 alur inti + latar landing "Malam Nonton".
   - [x] **B3 — Reveal (hari 4–7)** (B tiruan): urutan 12 detik + 20 momen avatar pixel + `/blend/[id]` versi awal. Sisa buat Rive:
     artboard `Duo` (Fadli) + avatar berdua di kartu share (B4).
-  - [ ] Hari 8–11: **B4** halaman hasil + 6 template share, **B5** Ruang Ganti + profil publik (karakter 2D, PFP + dekorasi).
-  - [ ] Hari 10–11: **B6** tampilan item premium (di belakang `BILLING_ENABLED`). Hari 12–13: tes di HP beneran + checklist a11y.
+  - [x] **B4 — halaman hasil** (B tiruan, `b/hari-8-13`): cerita Wrapped + 4 rak + panel share + `/b/[id]`. Template share
+    tetap "Marquee" bikinan A (satu template, 4 format); avatar berdua di kartu nyusul.
+  - [x] **B5** Ruang Ganti + profil publik (B tiruan, `b/hari-8-13`): avatar pixel, PFP + dekorasi, coba item kekunci, `/u/[username]`.
+  - [x] **B6** item premium (B tiruan): tombol beli + balik dari checkout, di belakang `BILLING_ENABLED`.
+  - [x] Hari 12–13 (B tiruan): QA semua view + audit a11y + reviewer + security, temuan dibenerin, PR B-1 / B-2 dibuka.
+  - [ ] Tes di HP beneran (owner/Fadli) + alur dua akun di Supabase asli (setelah migration H-2).
   - [ ] Hari 15–21: **B7** Lobi (isometrik 2D).

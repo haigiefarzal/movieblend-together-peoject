@@ -64,12 +64,17 @@
     "oneLoved": "{name} suka banget film ini. Tunjukin ke {other}",
     "similarTo": "Rasanya mirip {title}",
     "safePick": "Rating tinggi, gampang disepakati",
-    "releaseIn": "Tayang di bioskop {date}"
+    "releaseIn": "Tayang di bioskop {date}",
+    "oneLovedForYou": "{name} suka banget film ini. Minta dia nunjukin ke kamu",
+    "oneLovedByYou": "Kamu suka banget film ini. Tunjukin ke {other}"
   },
   "recCard": {
     "openInLetterboxd": "Buka di Letterboxd",
     "forPerson": "{name}: cocok {percent}%",
-    "streamingSource": "Data streaming: JustWatch"
+    "streamingSource": "Data streaming: JustWatch",
+    "runtime": "{minutes} mnt",
+    "rank": "Nomor {rank}",
+    "opens": "Tayang {date}"
   },
   "meta": {
     "title": "MovieBlend",
@@ -273,8 +278,8 @@
       "sharedGenre": "Kalian ketemu di {genre}"
     },
     "differ": {
-      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
-      "genreSplit": "{fan, select, a {Pasanganmu} other {Kamu}} jarang nonton {genre}",
+      "biggestFight": "{title}: {ratingA, number}★ vs {ratingB, number}★",
+      "genreSplit": "{fan, select, a {{name}} other {Kamu}} jarang nonton {genre}",
       "fewShared": "Baru {count} film yang sama-sama ditonton"
     },
     "fun": {
@@ -334,7 +339,8 @@
     "timeTravelerHourglass": "Jam Pasir Penjelajah Waktu",
     "animatorSketchbook": "Buku Sketsa Animator",
     "rosePetals": "Kelopak Mawar",
-    "tornTicket": "Tiket Robek (Set Duo)"
+    "tornTicket": "Tiket Robek (Set Duo)",
+    "velvetCurtain": "Tirai Beludru"
   },
   "error": {
     "unauthorized": "Masuk dulu buat lanjut.",
@@ -505,7 +511,9 @@
     "linkLabel": "Link undangan",
     "shareText": "Yuk blend Letterboxd kita di MovieBlend",
     "another": "Bikin undangan lain",
-    "privacyNote": "Nggak ada data film kamu yang keliatan sampai dia setuju."
+    "privacyNote": "Nggak ada data film kamu yang keliatan sampai dia setuju.",
+    "withTitle": "Blend sama {name}",
+    "withLede": "Bikin link undangan, terus kirim ke {name}. Nggak ada yang dibagi sebelum dia setuju."
   },
   "invite": {
     "metaTitle": "Kamu diajak Blend",
@@ -661,7 +669,8 @@
   "blendResult": {
     "metaTitle": "Blend kalian",
     "srTitle": "Kecocokan selera {score}%",
-    "stageAlt": "{a} dan {b}: {scene}"
+    "stageAlt": "{a} dan {b}: {scene}",
+    "jumpShare": "Bagikan"
   },
   "revealLab": {
     "metaTitle": "Lab reveal",
@@ -672,5 +681,285 @@
     "play": "Putar reveal",
     "grid": "Semua 20 pose akhir",
     "cell": "{score}% · {mode}"
+  },
+  "shelves": {
+    "jump": "Rak",
+    "prev": "Geser ke kiri",
+    "next": "Geser ke kanan",
+    "loading": "Lagi ngambil rak kalian…",
+    "pending": "Lagi milihin film buat kalian berdua. Tunggu beberapa detik…",
+    "stalled": "Rak kalian lebih lama dari biasanya. Coba lagi semenit lagi.",
+    "error": "Rak kalian gagal dimuat.",
+    "notReady": "Belum siap.",
+    "body": {
+      "watchTogether": "Film yang belum ditonton kalian berdua, diurut biar nggak ada yang tersiksa semalaman.",
+      "oneHasSeen": "Salah satu kasih 4 bintang atau lebih. Satunya lagi belum nonton.",
+      "comingSoon": "Film yang bakal rilis di region kalian berdua, bioskop dulu.",
+      "seenTogether": "Semua film yang udah kalian tonton berdua: di mana kompak, di mana nggak."
+    },
+    "empty": {
+      "watchTogether": "Belum ada pilihan. Catat beberapa film lagi di Letterboxd, nanti kami cariin.",
+      "oneHasSeen": "Nggak ada film bintang 4 yang belum ditonton satunya. Keren juga.",
+      "comingSoon": "Belum ada film baru yang tayang di region kalian. Rak ini diperbarui tiap hari.",
+      "seenTogether": "Belum ada film yang sama. Mulai dari Tonton Bareng Malam Ini."
+    },
+    "forYou": "{name} suka banget. Kamu belum nonton",
+    "forThem": "Kamu suka banget. {name} belum nonton",
+    "emptyDirection": "Belum ada."
+  },
+  "seen": {
+    "inSyncHint": "Nilai kalian sama persis",
+    "biggestFightHint": "Nilai kalian paling jauh di film ini",
+    "telepathyHint": "Kalian nonton di minggu yang sama, tanpa janjian",
+    "more": "Lihat lagi ({count} tersisa)",
+    "rated": "{name}: {rating} bintang",
+    "notRated": "{name}: belum dinilai"
+  },
+  "insights": {
+    "title": "Kenapa kalian cocok",
+    "body": "Tiga hal yang kami lihat di diary kalian.",
+    "match": "Ketemu di",
+    "differ": "Beda di",
+    "fun": "Fakta lucu",
+    "personas": "Persona nonton kalian",
+    "together": "Berdua",
+    "howTitle": "Cara kami ngitung",
+    "howBody": "Skor kalian gabungan tiga sinyal dari dua diary. Ini angkanya, apa adanya.",
+    "sub": {
+      "R": {
+        "label": "Kompak ngasih nilai",
+        "body": "Seberapa mirip nilai kalian di film yang sama-sama kalian nilai. Garis di tengah artinya belum ada pola."
+      },
+      "O": {
+        "label": "Riwayat bareng",
+        "body": "Film yang udah kalian tonton berdua, dibanding semua yang pernah kalian catat. Film langka dihitung lebih berat dari film laris, jadi angka ini memang kecil buat semua orang."
+      },
+      "D": {
+        "label": "DNA selera",
+        "body": "Seberapa dekat genre, sutradara, dekade, negara, dan bahasa favorit kalian."
+      }
+    },
+    "confidenceBody": {
+      "high": "Banyak film bareng di balik skor ini.",
+      "medium": "Datanya lumayan. Skornya masih bisa geser kalau kalian nyatet lebih banyak.",
+      "low": "Irisannya masih sedikit, jadi anggap skor ini tebakan pertama. Rak kalian lebih banyak isi film aman yang disukai banyak orang."
+    },
+    "mixNote": "Kalau film yang dinilai berdua masih sedikit, \"kompak ngasih nilai\" dihitung lebih ringan dan \"DNA selera\" lebih berat."
+  },
+  "story": {
+    "open": "Putar cerita Blend",
+    "label": "Cerita Blend kalian",
+    "progress": "Slide {current} dari {total}",
+    "play": "Putar",
+    "pause": "Jeda",
+    "close": "Tutup cerita",
+    "prev": "Slide sebelumnya",
+    "next": "Slide berikutnya",
+    "scoreLead": "Kecocokan selera kalian",
+    "scoreTail": "Dari dua diary Letterboxd kalian.",
+    "tierLead": "Berarti kalian",
+    "personasTitle": "Kalau sendiri-sendiri, kalian…",
+    "togetherLead": "Kalau berdua, kalian",
+    "badgesTitle": "Film yang udah kalian tonton berdua",
+    "tonightTitle": "Mulai malam ini dari",
+    "summaryTitle": "Blend kalian.",
+    "duoLabel": "Persona duo",
+    "pickLabel": "Malam ini",
+    "share": "Bagikan cerita ini",
+    "replay": "Tonton lagi"
+  },
+  "sharePanel": {
+    "title": "Bagikan Blend kalian",
+    "body": "Pilih ukuran buat story, feed, atau link. Kartu nggak pernah nampilin nilai siapa pun.",
+    "format": "Ukuran kartu",
+    "formats": {
+      "story": "Story",
+      "post": "Post",
+      "x": "X",
+      "og": "Link"
+    },
+    "previewAlt": "Pratinjau kartu {format} kalian",
+    "previewFailed": "Pratinjau gagal dibikin. Muat ulang halaman buat coba lagi.",
+    "previewFixture": "Pratinjau kartu muncul di sini di Blend beneran.",
+    "preparing": "Lagi disiapin…",
+    "shareTitle": "MovieBlend kami",
+    "shareFailed": "Bagikan nggak jalan di sini. Pakai Unduh PNG aja.",
+    "downloadedInstead": "Browser ini nggak bisa bagikan file, jadi kartunya kami unduh.",
+    "downloadFailed": "Unduhan gagal dibikin. Coba lagi sebentar.",
+    "publicTitle": "Link publik",
+    "publicToggle": "Siapa pun yang punya link boleh lihat kartunya",
+    "publicHint": "Link baru jalan kalau kalian berdua nyalain ini.",
+    "status": {
+      "public": "Publik. Siapa pun yang punya link bisa lihat kartu kalian, tapi nggak pernah rak atau nilai kalian.",
+      "waiting": "Nunggu {name}. Kartunya tetap privat sampai kalian berdua setuju.",
+      "asked": "{name} pengin kartunya publik. Nyalain kalau kamu setuju.",
+      "private": "Privat. Cuma kalian berdua yang bisa lihat Blend ini."
+    },
+    "hideNames": "Sembunyikan username di kartu",
+    "hideNamesHint": "Langsung berlaku kalau salah satu dari kalian nyalain.",
+    "hideNamesPartner": "{name} udah nyalain ini, jadi nama udah disembunyikan.",
+    "neverRatings": "Kartu yang dibagikan bawa skor, tier, dan poster. Nilai nggak pernah ikut."
+  },
+  "deleteBlend": {
+    "title": "Hapus Blend ini",
+    "body": "Skor, cerita, rak, dan kartu publiknya hilang buat kamu dan {name}.",
+    "open": "Hapus Blend",
+    "confirmTitle": "Hapus Blend ini?",
+    "confirmBody": "Blend-nya hilang buat kamu dan {name}, termasuk kartu publiknya. Nggak bisa dibalikin.",
+    "confirm": "Hapus",
+    "deleting": "Lagi dihapus…"
+  },
+  "publicBlend": {
+    "metaTitle": "{a} × {b}: kecocokan selera {score}%",
+    "metaTitleAnon": "Kecocokan selera {score}% di MovieBlend",
+    "metaDescription": "{tier}. Dua diary Letterboxd, satu malam nonton.",
+    "anonDuo": "Dua diary Letterboxd",
+    "cardAlt": "{duo}: kecocokan selera {score}%, {tier}",
+    "lede": "MovieBlend ngebandingin dua diary Letterboxd, ngitung seberapa cocok selera kalian, dan nyariin film yang bakal kalian suka berdua.",
+    "cta": "Bikin Blend kamu sendiri",
+    "how": "Cara kerjanya",
+    "privacy": "Cuma kartu ini yang publik. Nilai dan rak tetap di antara mereka berdua."
+  },
+  "wardrobe": {
+    "lede": "Dandanin karakter kamu. Semua yang nge-blend sama kamu lihat tampilan ini, begitu juga profil publikmu.",
+    "seeProfile": "Lihat profil publik",
+    "needsVerify": "Verifikasi username Letterboxd biar punya profil publik",
+    "tabs": {
+      "hair": "Rambut & kulit",
+      "outfit": "Outfit",
+      "accessory": "Aksesori",
+      "aura": "Aura",
+      "pose": "Pose",
+      "backdrop": "Latar",
+      "pfp": "Foto profil",
+      "decoration": "Dekorasi"
+    },
+    "tabCount": "{owned} dari {total} kebuka",
+    "intro": {
+      "hair": "Pilih gaya rambut dan warna kulit.",
+      "outfit": "Bagian yang berwarna ngikutin warna selera kamu. Ganti di Pengaturan.",
+      "accessory": "Item Selera yang didapet dari diary kamu sendiri. Satu per tempat: kepala, muka, tangan, dan lainnya.",
+      "aura": "Cahaya yang melayang di sekitar karakter kamu.",
+      "pose": "Gaya berdiri karakter kamu di profil.",
+      "backdrop": "Pemandangan di belakang karakter kamu.",
+      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu."
+    },
+    "skinTitle": "Warna kulit",
+    "skinTone": "Warna kulit {n}",
+    "stageAlt": "Karakter kamu",
+    "stagePreviewAlt": "Karakter kamu lagi nyobain {name}",
+    "pfpAlt": "Foto profil kamu",
+    "previewing": "Lagi dicoba. Belum punya kamu.",
+    "backToMine": "Balik ke tampilanku",
+    "clipLabel": "Coba gerakan",
+    "clips": {
+      "idle": "Berdiri",
+      "walk": "Jalan",
+      "wave": "Lambai",
+      "sit": "Duduk"
+    },
+    "wear": "Pakai",
+    "wearing": "Dipakai",
+    "takeOff": "Lepas",
+    "none": "Kosong",
+    "locked": "Kekunci",
+    "nowWearing": "Sekarang pakai {name}",
+    "removed": "Dilepas",
+    "tryingOn": "Nyobain {name}",
+    "since": "Punya kamu sejak {date}",
+    "starterNote": "Gratis buat semua",
+    "rarity": {
+      "common": "Biasa",
+      "rare": "Langka",
+      "epic": "Epik"
+    },
+    "source": {
+      "starter": "Starter",
+      "taste": "Item Selera",
+      "duo": "Set Duo",
+      "premium": "Premium"
+    },
+    "socket": {
+      "head": "Kepala",
+      "face": "Muka",
+      "back": "Punggung",
+      "handL": "Tangan kiri",
+      "handR": "Tangan kanan",
+      "feet": "Kaki"
+    },
+    "unlock": {
+      "genre": "Tonton {count} film {genre}",
+      "rating4plus": "Kasih {count} film bintang 4★ atau lebih",
+      "decades": "Tonton film dari {count} dekade berbeda",
+      "week": "Tonton {count} film dalam 7 hari",
+      "duo": "Didapet berdua: dapetin Blend 75% atau lebih sama seseorang. Segera hadir.",
+      "premium": "Item premium"
+    },
+    "progressLabel": "Progres menuju {name}",
+    "progress": "{current} dari {target}",
+    "remaining": "{count, plural, other {tinggal # lagi}}",
+    "tasteHint": "Kebuka sendiri begitu diary kamu nyampe. Film baru dihitung setelah import berikutnya.",
+    "buy": "Beli",
+    "buyFor": "Beli {price}",
+    "buying": "Buka halaman bayar…",
+    "notOnSale": "Belum dijual",
+    "emptyTab": "Belum ada isinya.",
+    "showOff": "Suka tampilan barunya? Pamerin ke seseorang.",
+    "checkout": {
+      "checking": "Lagi mastiin pembayaran kamu…",
+      "done": "Pembayaran masuk. Itemnya udah ada di Ruang Ganti.",
+      "slow": "Pembayaran kamu masih diproses. Itemnya muncul di sini begitu dikonfirmasi.",
+      "again": "Cek lagi",
+      "dismiss": "Tutup",
+      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini."
+    },
+    "pfp": {
+      "title": "Foto profil",
+      "body": "Pakai foto, atau jadiin karakter kamu sebagai muka kamu.",
+      "current": "Yang tampil sekarang: {kind}",
+      "kind": {
+        "upload": "foto kamu",
+        "headshot": "karakter kamu",
+        "auto": "karakter kamu (otomatis)"
+      },
+      "fromCharacterHelp": "Headshot pixel dari tampilan kamu sekarang.",
+      "upload": "Upload foto",
+      "uploadHelp": "JPG, PNG, atau WebP, maksimal 5 MB.",
+      "tooLarge": "Fotonya lebih dari 5 MB. Coba yang lebih kecil.",
+      "draftTitle": "Pakai gambar ini?",
+      "draftUpload": "Kami crop jadi persegi di bagian yang paling menarik.",
+      "draftHeadshot": "Dibikin dari karakter kamu yang sekarang.",
+      "draftAlt": "Preview foto profil baru kamu",
+      "use": "Pakai gambar ini",
+      "cancel": "Batal",
+      "saving": "Nyimpen…",
+      "saved": "Foto profil diganti",
+      "privacy": "Foto diperkecil di server kami dan metadatanya (misalnya lokasi) dibuang. Foto profil kamu publik."
+    }
+  },
+  "profile": {
+    "metaTitle": "{name} di MovieBlend",
+    "metaDescription": "{persona}. Lihat karakternya dan blend diary Letterboxd kalian.",
+    "verified": "Letterboxd terverifikasi",
+    "personaLabel": "Persona selera",
+    "blendWith": "Blend sama {name}",
+    "blendPrivacy": "Kalian nggak lihat diary satu sama lain. Skornya baru muncul setelah {name} setuju.",
+    "shelfBody": "Empat film teratas {name}, langsung dari diary-nya.",
+    "shelfPrivate": "{name} nyimpen Rak Film-nya buat diri sendiri.",
+    "shelfPrivateOwn": "Rak Film kamu disembunyiin dari orang lain. Atur siapa yang boleh lihat di Pengaturan.",
+    "badgesBody": "Didapet dari diary sendiri. Yang ini nggak bisa dibeli.",
+    "noBadges": "{name} belum buka satu pun.",
+    "noBadgesOwn": "Belum ada. Terus catat film, nanti kebuka sendiri.",
+    "closingTitle": "Seberapa cocok kamu sama {name}?",
+    "closingBody": "Satu link, dua diary, satu skor. Plus empat rak film buat ditonton bareng.",
+    "ownTitle": "Ini profil publik kamu",
+    "ownBody": "Siapa pun yang punya link bisa lihat halaman ini. Rating dan diary kamu tetap privat.",
+    "editLook": "Ubah di Ruang Ganti",
+    "share": "Bagikan profil",
+    "copyLink": "Salin link profil",
+    "shareTitle": "{name} di MovieBlend",
+    "shareText": "Blend Letterboxd kita di MovieBlend yuk",
+    "characterAlt": "Karakter {name}",
+    "pfpAlt": "Foto profil {name}"
   }
 }

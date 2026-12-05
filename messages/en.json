@@ -64,12 +64,17 @@
     "oneLoved": "{name} loved this. Show it to {other}",
     "similarTo": "Feels like {title}",
     "safePick": "Highly rated and easy to agree on",
-    "releaseIn": "In theaters {date}"
+    "releaseIn": "In theaters {date}",
+    "oneLovedForYou": "{name} loved this. Ask them to show you",
+    "oneLovedByYou": "You loved this. Show it to {other}"
   },
   "recCard": {
     "openInLetterboxd": "Open in Letterboxd",
     "forPerson": "{name}: {percent}% match",
-    "streamingSource": "Streaming data: JustWatch"
+    "streamingSource": "Streaming data: JustWatch",
+    "runtime": "{minutes} min",
+    "rank": "Number {rank}",
+    "opens": "Opens {date}"
   },
   "meta": {
     "title": "MovieBlend",
@@ -273,8 +278,8 @@
       "sharedGenre": "You meet in {genre}"
     },
     "differ": {
-      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
-      "genreSplit": "{fan, select, a {Your partner} other {You}} skip a lot of {genre}",
+      "biggestFight": "{title}: {ratingA, number}★ vs {ratingB, number}★",
+      "genreSplit": "{fan, select, a {{name} skips} other {You skip}} a lot of {genre}",
       "fewShared": "Only {count} films in common so far"
     },
     "fun": {
@@ -334,7 +339,8 @@
     "timeTravelerHourglass": "Time Traveler Hourglass",
     "animatorSketchbook": "Animator Sketchbook",
     "rosePetals": "Rose Petals",
-    "tornTicket": "Torn Ticket (Duo Set)"
+    "tornTicket": "Torn Ticket (Duo Set)",
+    "velvetCurtain": "Velvet Curtain"
   },
   "error": {
     "unauthorized": "Sign in to continue.",
@@ -505,7 +511,9 @@
     "linkLabel": "Invite link",
     "shareText": "Blend our Letterboxd with me on MovieBlend",
     "another": "Create another invite",
-    "privacyNote": "Nothing about your films is shown to them until they accept."
+    "privacyNote": "Nothing about your films is shown to them until they accept.",
+    "withTitle": "Blend with {name}",
+    "withLede": "Create your invite link, then send it to {name}. Nothing is shared until they accept."
   },
   "invite": {
     "metaTitle": "You're invited to Blend",
@@ -661,7 +669,8 @@
   "blendResult": {
     "metaTitle": "Your Blend",
     "srTitle": "{score}% taste match",
-    "stageAlt": "{a} and {b}: {scene}"
+    "stageAlt": "{a} and {b}: {scene}",
+    "jumpShare": "Share"
   },
   "revealLab": {
     "metaTitle": "Reveal lab",
@@ -672,5 +681,285 @@
     "play": "Play reveal",
     "grid": "All 20 final poses",
     "cell": "{score}% · {mode}"
+  },
+  "shelves": {
+    "jump": "Shelves",
+    "prev": "Scroll back",
+    "next": "Scroll forward",
+    "loading": "Loading your shelves…",
+    "pending": "Picking films for you two. This takes a few seconds…",
+    "stalled": "Your shelves are taking longer than usual. Try again in a minute.",
+    "error": "We couldn't load your shelves.",
+    "notReady": "Not ready yet.",
+    "body": {
+      "watchTogether": "Films neither of you has seen, ranked so nobody has to sit through the night.",
+      "oneHasSeen": "One of you rated it 4 stars or more. The other hasn't seen it yet.",
+      "comingSoon": "Upcoming releases in both your regions, theaters first.",
+      "seenTogether": "Every film you've both logged: where you agreed, and where you didn't."
+    },
+    "empty": {
+      "watchTogether": "No picks yet. Log a few more films on Letterboxd and we'll find some.",
+      "oneHasSeen": "Neither of you has a 4-star favorite the other hasn't seen. Impressive.",
+      "comingSoon": "Nothing new is opening in your regions soon. This shelf refreshes every day.",
+      "seenTogether": "No films in common yet. Start with Watch Together Tonight."
+    },
+    "forYou": "{name} loved these. You haven't seen them",
+    "forThem": "You loved these. {name} hasn't seen them",
+    "emptyDirection": "Nothing here yet."
+  },
+  "seen": {
+    "inSyncHint": "You gave it the exact same rating",
+    "biggestFightHint": "Your ratings are furthest apart here",
+    "telepathyHint": "You both watched it in the same week, without planning it",
+    "more": "Show more ({count} left)",
+    "rated": "{name}: {rating} stars",
+    "notRated": "{name}: no rating"
+  },
+  "insights": {
+    "title": "Why you match",
+    "body": "Three things we noticed in your diaries.",
+    "match": "Where you meet",
+    "differ": "Where you split",
+    "fun": "Fun fact",
+    "personas": "Your viewing personas",
+    "together": "Together",
+    "howTitle": "How we scored it",
+    "howBody": "Your score mixes three signals from both diaries. Here are all three, straight from the engine.",
+    "sub": {
+      "R": {
+        "label": "Rating agreement",
+        "body": "How alike you rate the films you have both rated. The line in the middle means no pattern yet."
+      },
+      "O": {
+        "label": "Shared history",
+        "body": "Films you have both seen, out of everything either of you logged. Rare films count more than blockbusters, so this one runs low for everyone."
+      },
+      "D": {
+        "label": "Taste DNA",
+        "body": "How close your favorite genres, directors, decades, countries and languages are."
+      }
+    },
+    "confidenceBody": {
+      "high": "Plenty of shared films behind this score.",
+      "medium": "A fair amount of data. The score can still move as you both log more.",
+      "low": "Not much overlap yet, so treat this score as a first guess. Your shelves lean on safe, well-loved picks."
+    },
+    "mixNote": "With few films rated by both of you, rating agreement counts less and taste DNA counts more."
+  },
+  "story": {
+    "open": "Play your Blend story",
+    "label": "Your Blend story",
+    "progress": "Slide {current} of {total}",
+    "play": "Play",
+    "pause": "Pause",
+    "close": "Close story",
+    "prev": "Previous slide",
+    "next": "Next slide",
+    "scoreLead": "Your taste match is",
+    "scoreTail": "Based on both of your Letterboxd diaries.",
+    "tierLead": "That makes you",
+    "personasTitle": "On your own, you are…",
+    "togetherLead": "Together, you are",
+    "badgesTitle": "Films you both saw",
+    "tonightTitle": "Start tonight with",
+    "summaryTitle": "Your Blend.",
+    "duoLabel": "Duo persona",
+    "pickLabel": "Tonight",
+    "share": "Share this story",
+    "replay": "Watch again"
+  },
+  "sharePanel": {
+    "title": "Share your Blend",
+    "body": "Pick a size for your story, feed or link. Cards never show anyone's ratings.",
+    "format": "Card size",
+    "formats": {
+      "story": "Story",
+      "post": "Post",
+      "x": "X",
+      "og": "Link"
+    },
+    "previewAlt": "Preview of your {format} card",
+    "previewFailed": "We couldn't make the preview. Refresh the page to try again.",
+    "previewFixture": "The card preview appears here on a real Blend.",
+    "preparing": "Preparing…",
+    "shareTitle": "Our MovieBlend",
+    "shareFailed": "Sharing didn't work here. Use Download PNG instead.",
+    "downloadedInstead": "This browser can't share files, so we downloaded the card instead.",
+    "downloadFailed": "We couldn't make the download. Try again in a moment.",
+    "publicTitle": "Public link",
+    "publicToggle": "Let anyone with the link see the card",
+    "publicHint": "The link only works once you both turn this on.",
+    "status": {
+      "public": "Public. Anyone with the link can see your card, never your shelves or ratings.",
+      "waiting": "Waiting for {name}. The card stays private until you both say yes.",
+      "asked": "{name} wants to make the card public. Turn it on to agree.",
+      "private": "Private. Only you two can see this Blend."
+    },
+    "hideNames": "Hide usernames on the card",
+    "hideNamesHint": "Applies as soon as one of you turns it on.",
+    "hideNamesPartner": "{name} turned this on, so names are already hidden.",
+    "neverRatings": "Shared cards carry the score, tier and posters. Never ratings."
+  },
+  "deleteBlend": {
+    "title": "Delete this Blend",
+    "body": "Removes the score, story, shelves and any public card for you and {name}.",
+    "open": "Delete Blend",
+    "confirmTitle": "Delete this Blend?",
+    "confirmBody": "It disappears for you and {name}, including the public card. This can't be undone.",
+    "confirm": "Delete",
+    "deleting": "Deleting…"
+  },
+  "publicBlend": {
+    "metaTitle": "{a} × {b}: {score}% taste match",
+    "metaTitleAnon": "A {score}% taste match on MovieBlend",
+    "metaDescription": "{tier}. Two Letterboxd diaries, one movie night.",
+    "anonDuo": "Two Letterboxd diaries",
+    "cardAlt": "{duo}: {score}% taste match, {tier}",
+    "lede": "MovieBlend compares two Letterboxd diaries, scores how well your tastes match, and finds films you will both enjoy.",
+    "cta": "Make your own Blend",
+    "how": "How it works",
+    "privacy": "Only this card is public. Ratings and shelves stay between the two of them."
+  },
+  "wardrobe": {
+    "lede": "Dress your character. Everyone you blend with sees this look, and so does your public profile.",
+    "seeProfile": "See public profile",
+    "needsVerify": "Verify your Letterboxd username to get a public profile",
+    "tabs": {
+      "hair": "Hair & skin",
+      "outfit": "Outfit",
+      "accessory": "Accessories",
+      "aura": "Aura",
+      "pose": "Pose",
+      "backdrop": "Backdrop",
+      "pfp": "Profile picture",
+      "decoration": "Decoration"
+    },
+    "tabCount": "{owned} of {total} unlocked",
+    "intro": {
+      "hair": "Pick a hairstyle and a skin tone.",
+      "outfit": "The colored parts follow your taste color. Change it in Settings.",
+      "accessory": "Taste Unlocks earned from your own diary. One per spot: head, face, hands and so on.",
+      "aura": "A glow that floats around your character.",
+      "pose": "How your character stands on your profile.",
+      "backdrop": "The scene behind your character.",
+      "decoration": "A frame around your profile picture. It shows on your profile and on your invites."
+    },
+    "skinTitle": "Skin tone",
+    "skinTone": "Skin tone {n}",
+    "stageAlt": "Your character",
+    "stagePreviewAlt": "Your character trying on {name}",
+    "pfpAlt": "Your profile picture",
+    "previewing": "Trying on. Not yours yet.",
+    "backToMine": "Back to my look",
+    "clipLabel": "Try a move",
+    "clips": {
+      "idle": "Stand",
+      "walk": "Walk",
+      "wave": "Wave",
+      "sit": "Sit"
+    },
+    "wear": "Wear",
+    "wearing": "Wearing",
+    "takeOff": "Take off",
+    "none": "None",
+    "locked": "Locked",
+    "nowWearing": "Now wearing {name}",
+    "removed": "Taken off",
+    "tryingOn": "Trying on {name}",
+    "since": "Yours since {date}",
+    "starterNote": "Free for everyone",
+    "rarity": {
+      "common": "Common",
+      "rare": "Rare",
+      "epic": "Epic"
+    },
+    "source": {
+      "starter": "Starter",
+      "taste": "Taste Unlock",
+      "duo": "Duo Set",
+      "premium": "Premium"
+    },
+    "socket": {
+      "head": "Head",
+      "face": "Face",
+      "back": "Back",
+      "handL": "Left hand",
+      "handR": "Right hand",
+      "feet": "Feet"
+    },
+    "unlock": {
+      "genre": "Watch {count} {genre} films",
+      "rating4plus": "Rate {count} films 4★ or higher",
+      "decades": "Watch films from {count} different decades",
+      "week": "Watch {count} films within 7 days",
+      "duo": "Earned together: get a Blend of 75% or more with someone. Coming soon.",
+      "premium": "Premium item"
+    },
+    "progressLabel": "Progress toward {name}",
+    "progress": "{current} of {target}",
+    "remaining": "{count, plural, one {# more to go} other {# more to go}}",
+    "tasteHint": "It unlocks by itself once your diary gets there. New films count after your next import.",
+    "buy": "Buy",
+    "buyFor": "Buy for {price}",
+    "buying": "Opening checkout…",
+    "notOnSale": "Not on sale yet",
+    "emptyTab": "Nothing here yet.",
+    "showOff": "Like the new look? Show it to someone.",
+    "checkout": {
+      "checking": "Confirming your payment…",
+      "done": "Payment confirmed. Your item is in your wardrobe.",
+      "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
+      "again": "Check again",
+      "dismiss": "Dismiss",
+      "preview": "Preview only. Checkout doesn't run on this page."
+    },
+    "pfp": {
+      "title": "Profile picture",
+      "body": "Use a photo, or let your character be your face.",
+      "current": "Showing now: {kind}",
+      "kind": {
+        "upload": "your photo",
+        "headshot": "your character",
+        "auto": "your character (automatic)"
+      },
+      "fromCharacterHelp": "A pixel headshot of how you look right now.",
+      "upload": "Upload a photo",
+      "uploadHelp": "JPG, PNG or WebP, up to 5 MB.",
+      "tooLarge": "That photo is over 5 MB. Try a smaller one.",
+      "draftTitle": "Use this picture?",
+      "draftUpload": "We'll crop it to a square around the most interesting part.",
+      "draftHeadshot": "Made from your character as it looks right now.",
+      "draftAlt": "Preview of your new profile picture",
+      "use": "Use this picture",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "saved": "Profile picture updated",
+      "privacy": "Photos are resized on our server and their metadata, like location, is removed. Your profile picture is public."
+    }
+  },
+  "profile": {
+    "metaTitle": "{name} on MovieBlend",
+    "metaDescription": "{persona}. See their character and blend your Letterboxd diaries.",
+    "verified": "Verified Letterboxd",
+    "personaLabel": "Taste persona",
+    "blendWith": "Blend with {name}",
+    "blendPrivacy": "Neither of you sees the other's diary. The score appears only after {name} accepts.",
+    "shelfBody": "{name}'s top four, straight from their diary.",
+    "shelfPrivate": "{name} keeps their Film Shelf private.",
+    "shelfPrivateOwn": "Your Film Shelf is hidden from others. Change who can see it in Settings.",
+    "badgesBody": "Earned from their own diary. These can't be bought.",
+    "noBadges": "{name} hasn't unlocked any yet.",
+    "noBadgesOwn": "None yet. Keep logging films and they unlock by themselves.",
+    "closingTitle": "How well do you match with {name}?",
+    "closingBody": "One link, two diaries, one score. Plus four shelves of films to watch together.",
+    "ownTitle": "This is your public profile",
+    "ownBody": "Anyone with the link sees this page. Your ratings and diary stay private.",
+    "editLook": "Edit in Wardrobe",
+    "share": "Share profile",
+    "copyLink": "Copy profile link",
+    "shareTitle": "{name} on MovieBlend",
+    "shareText": "Blend your Letterboxd with me on MovieBlend",
+    "characterAlt": "{name}'s character",
+    "pfpAlt": "{name}'s profile picture"
   }
 }

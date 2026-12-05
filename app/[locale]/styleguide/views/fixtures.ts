@@ -1,6 +1,8 @@
 import type { BlendPageData } from '@/app/[locale]/_lib/blend.server';
 import type { BlendListItem } from '@/lib/blend/list.server';
+import type { Rec, SharedWatch, Shelves } from '@/lib/types';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
+import { toWardrobeItems, type RawWardrobeItem } from '@/components/identity/wardrobe';
 
 /**
  * Data contoh buat /styleguide/views (QA visual tanpa Supabase). Semua nama & angka karangan; nggak ada data orang asli.
@@ -85,4 +87,181 @@ export const blendPage: BlendPageData = {
     a: { name: 'reelrosa', verified: true, signatureColor: '#198294', loadout: loadoutB },
     b: { name: 'popcornpilot', verified: true, signatureColor: '#ED7524', loadout: loadoutA },
   },
+  share: {
+    public: false,
+    hideRatings: true,
+    hideUsernames: false,
+    yours: { public: false, hideRatings: true, hideUsernames: false },
+    partnerPublic: true,
+  },
 };
+
+/* ---------- Rak contoh (judul & sinopsis karangan; poster = path palsu, dicegat waktu screenshot) ---------- */
+
+const dateOnly = (offsetDays: number) => iso(offsetDays).slice(0, 10);
+const lb = (id: number) => `https://letterboxd.com/tmdb/${id}`;
+
+function rec(
+  id: number,
+  title: string,
+  year: number,
+  synopsis: string,
+  forA: number,
+  forB: number,
+  why: Rec['why'],
+  extra: Partial<Rec> = {},
+): Rec {
+  return {
+    film: { tmdbId: id, title, year, posterPath: `/mb-fixture-${id}.jpg` },
+    synopsis,
+    runtime: 95 + (id % 5) * 11,
+    director: 'Fixture Director',
+    genreIds: [18],
+    forA,
+    forB,
+    together: 0.6 * Math.min(forA, forB) + 0.4 * ((forA + forB) / 2),
+    why,
+    letterboxdUrl: lb(id),
+    byRegion: [
+      { region: 'ID', releaseDate: `${year}-03-14`, providers: id % 3 ? ['Netflix'] : ['MUBI', 'Prime Video'] },
+      { region: 'US', releaseDate: `${year}-02-02`, providers: id % 2 ? ['Max', 'Criterion Channel'] : [] },
+    ],
+    ...extra,
+  };
+}
+
+export const blendShelves: Shelves = {
+  watchTogether: [
+    rec(9101, 'Lanterns Over the Harbor', 2023, 'Two ferry workers trade night shifts and, slowly, the stories they never tell anyone else.', 0.91, 0.86, { key: 'sharedFavorite', params: { title: 'Past Lives' } }),
+    rec(9102, 'The Quiet Projectionist', 2022, 'A small-town cinema plays its last reel, and the man in the booth refuses to let the lights go down.', 0.84, 0.88, { key: 'sharedGenre', params: { genre: 'drama' } }),
+    rec(9103, 'Monsoon Postcards', 2024, 'A grandmother mails her granddaughter one postcard a week for a year. The last one never arrives.', 0.82, 0.8, { key: 'sharedDirector', params: { director: 'Mira Santoso' } }),
+    rec(9104, 'Static Bloom', 2021, 'A radio host starts getting calls from listeners who all describe the same dream.', 0.79, 0.83, { key: 'similarTo', params: { title: 'Aftersun' } }),
+    rec(9105, 'Second Breakfast in Bandung', 2023, 'Three old friends, one rainy weekend, and a recipe nobody can quite remember.', 0.88, 0.71, { key: 'sharedGenre', params: { genre: 'comedy' } }),
+    rec(9106, 'Paper Moons, Neon Tides', 2020, 'An animator and a fisherman build a festival float together in a town that has forgotten how to celebrate.', 0.74, 0.81, { key: 'safePick' }),
+  ],
+  oneHasSeen: [
+    rec(9201, 'Afterglow Motel', 2019, 'A road trip stalls at a desert motel where every guest is waiting for someone.', 0.62, 0.84, { key: 'oneLoved', params: { name: 'reelrosa', other: 'popcornpilot' } }, { recommendedTo: 'b' }),
+    rec(9202, 'The Long Intermission', 2018, 'During a power cut, an audience stuck in a cinema starts telling the ending they wish they had seen.', 0.6, 0.79, { key: 'oneLoved', params: { name: 'reelrosa', other: 'popcornpilot' } }, { recommendedTo: 'b' }),
+    rec(9203, 'Kites for the Lighthouse', 2022, 'A boy who cannot swim decides to fly a kite all the way to the island lighthouse.', 0.81, 0.58, { key: 'oneLoved', params: { name: '', other: '' } }, { recommendedTo: 'a' }),
+  ],
+  comingSoon: [
+    rec(9301, 'Velvet Departure', 2027, 'A retired stunt double gets one last call for a film that may not exist.', 0.77, 0.74, { key: 'releaseIn', params: { date: dateOnly(12) } }, {
+      byRegion: [
+        { region: 'ID', releaseDate: dateOnly(19) },
+        { region: 'US', releaseDate: dateOnly(12) },
+      ],
+    }),
+    rec(9302, 'Field Guide to Leaving', 2027, 'Two siblings clear out the family house and find a map their father never finished.', 0.72, 0.8, { key: 'releaseIn', params: { date: dateOnly(26) } }, {
+      byRegion: [
+        { region: 'ID', releaseDate: dateOnly(33) },
+        { region: 'US', releaseDate: dateOnly(26) },
+      ],
+    }),
+  ],
+  seenTogether: ([
+    ['Saltburn', 2023, 4.5, 1.5, 'biggest-fight'],
+    ['Past Lives', 2023, 5, 5, 'in-sync'],
+    ['Perfect Days', 2023, 4.5, 4, 'telepathy'],
+    ['Aftersun', 2022, 4.5, 4.5, 'in-sync'],
+    ['The Holdovers', 2023, 4, 4.5, undefined],
+    ['Fallen Leaves', 2023, 4, 3.5, undefined],
+    ['Decision to Leave', 2022, 4.5, 3.5, undefined],
+    ['Anatomy of a Fall', 2023, 4, 4, 'in-sync'],
+    ['Godland', 2022, 3.5, 3, undefined],
+    ['Close', 2022, 4, undefined, undefined],
+    ['Return to Seoul', 2022, 3.5, 4, undefined],
+    ['Tár', 2022, 3, 4, undefined],
+    ['The Zone of Interest', 2023, 4, 3.5, undefined],
+    ['Poor Things', 2023, 3.5, 2.5, undefined],
+    ['May December', 2023, 3, 3.5, undefined],
+    ['Monster', 2023, 4.5, 4, undefined],
+  ] as const).map(([title, year, ratingA, ratingB, badge], i): SharedWatch => ({
+    film: { tmdbId: 9400 + i, title, year, posterPath: `/mb-fixture-${9400 + i}.jpg` },
+    ratingA,
+    ratingB,
+    badge,
+  })),
+};
+
+export const emptyShelves: Shelves = { watchTogether: [], oneHasSeen: [], comingSoon: [], seenTogether: [] };
+
+// ---------- Ruang Ganti + profil publik (B5/B6) ----------
+
+type SeedRow = [slug: string, kind: string, rarity: string, source: string, extra?: { socket?: string; unlock?: [string, number]; frame?: boolean; premium?: boolean }];
+/** Sama dengan supabase/migrations/20261209000001_items_seed.sql (+ satu item premium contoh buat B6). */
+const SEED: SeedRow[] = [
+  ['default', 'hair', 'common', 'starter'], ['bob', 'hair', 'common', 'starter'], ['curly', 'hair', 'common', 'starter'],
+  ['buzz', 'hair', 'common', 'starter'], ['long', 'hair', 'common', 'starter'], ['bun', 'hair', 'common', 'starter'],
+  ['default-outfit', 'outfit', 'common', 'starter'], ['hoodie', 'outfit', 'common', 'starter'], ['cardigan', 'outfit', 'common', 'starter'],
+  ['denim-jacket', 'outfit', 'common', 'starter'], ['turtleneck', 'outfit', 'common', 'starter'], ['overalls', 'outfit', 'common', 'starter'],
+  ['idle', 'pose', 'common', 'starter'], ['thinker', 'pose', 'common', 'starter'], ['popcorn-hold', 'pose', 'common', 'starter'],
+  ['cinema-seats', 'backdrop', 'common', 'starter'], ['drive-in', 'backdrop', 'common', 'starter'],
+  ['neon-marquee', 'backdrop', 'common', 'starter'], ['rooftop-screen', 'backdrop', 'common', 'starter'],
+  ['film-strip', 'decoration', 'common', 'starter', { frame: true }], ['popcorn-spill', 'decoration', 'common', 'starter', { frame: true }],
+  ['marquee-lights', 'decoration', 'common', 'starter', { frame: true }], ['projector-glow', 'decoration', 'common', 'starter', { frame: true }],
+  ['horror-gremlin-hoodie', 'outfit', 'rare', 'taste', { unlock: ['genre:27:watched', 50] }],
+  ['critic-eye-glasses', 'accessory', 'rare', 'taste', { socket: 'face', unlock: ['rating4plus:count', 100] }],
+  ['marathoner-eyes', 'accessory', 'epic', 'taste', { socket: 'face', unlock: ['week:watched:max', 10] }],
+  ['time-traveler-hourglass', 'accessory', 'rare', 'taste', { socket: 'handR', unlock: ['decades:distinct', 5] }],
+  ['animator-sketchbook', 'accessory', 'rare', 'taste', { socket: 'handL', unlock: ['genre:16:watched', 30] }],
+  ['rose-petals', 'aura', 'rare', 'taste', { unlock: ['genre:10749:watched', 30] }],
+  ['torn-ticket', 'decoration', 'epic', 'duo', { frame: true }],
+  ['velvet-curtain', 'decoration', 'epic', 'premium', { premium: true }],
+];
+
+const itemId = (i: number) => `00000000-0000-4000-9000-${String(i + 1).padStart(12, '0')}`;
+
+/** Katalog contoh: `owned` = slug item selera/duo/premium yang udah dimiliki, `progress` = [sekarang] per slug. */
+export function wardrobeRaw(owned: readonly string[], progress: Record<string, number>): RawWardrobeItem[] {
+  return SEED.map(([slug, kind, rarity, source, extra = {}], i) => {
+    const has = source === 'starter' || owned.includes(slug);
+    const target = extra.unlock?.[1];
+    const current = progress[slug] ?? 0;
+    return {
+      id: itemId(i),
+      slug,
+      kind,
+      rarity,
+      source: source === 'premium' ? 'shop' : source,
+      premium: Boolean(extra.premium),
+      frame2d: extra.frame ? { animated: `/items/frames/${slug}.webp`, still: `/items/frames/${slug}-still.webp` } : null,
+      rig2d: { socket: extra.socket ?? kind, value: slug },
+      unlock: extra.unlock ? { rule: extra.unlock[0], target: extra.unlock[1] } : null,
+      owned: has,
+      acquiredAt: has && source !== 'starter' ? iso(-12) : null,
+      progress: target ? { current: has ? Math.max(current, target) : current, target, remaining: has ? 0 : Math.max(0, target - current) } : null,
+    };
+  });
+}
+
+export const wardrobeLoadout: PublicLoadout = {
+  ...loadoutA,
+  decoration: 'film-strip',
+  equipped: { face: 'critic-eye-glasses', aura: 'rose-petals' },
+};
+
+export const wardrobeItems = toWardrobeItems(
+  wardrobeRaw(['critic-eye-glasses', 'rose-petals'], { 'horror-gremlin-hoodie': 38, 'marathoner-eyes': 6, 'time-traveler-hourglass': 4, 'animator-sketchbook': 9 }),
+  [{ sku: 'velvet-curtain', itemId: itemId(SEED.findIndex((s) => s[0] === 'velvet-curtain')), priceCents: 299, currency: 'USD' }],
+);
+
+export const wardrobeItemsNew = toWardrobeItems(wardrobeRaw([], {}));
+
+export const profileFixture = {
+  username: 'popcornpilot',
+  verified: true,
+  signatureColor: '#ED7524',
+  loadout: { ...wardrobeLoadout, pose: 'popcorn-hold' },
+  persona: 'ghibliGuardian' as const,
+  top4: [
+    { tmdbId: 9001, title: 'Lanterns Over the Harbor', year: 2023, letterboxdTitle: 'Lanterns Over the Harbor', posterPath: '/mb-fixture-9001.jpg' },
+    { tmdbId: 9002, title: 'The Quiet Projectionist', year: 2021, letterboxdTitle: 'The Quiet Projectionist', posterPath: '/mb-fixture-9002.jpg' },
+    { tmdbId: 9003, title: 'Kites for the Lighthouse', year: 2022, letterboxdTitle: 'Kites for the Lighthouse', posterPath: '/mb-fixture-9003.jpg' },
+    { tmdbId: 9004, title: 'Afterglow Motel', year: 2019, letterboxdTitle: 'Afterglow Motel', posterPath: '/mb-fixture-9004.jpg' },
+  ],
+};
+
+export const profileBadges = [
+  { slug: 'critic-eye-glasses', rarity: 'rare' as const, source: 'taste' as const },
+  { slug: 'rose-petals', rarity: 'rare' as const, source: 'taste' as const },
+];

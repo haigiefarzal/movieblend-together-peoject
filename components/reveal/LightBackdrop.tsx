@@ -13,7 +13,20 @@ const ROWS = 72;
  * dither Bayer (sama dengan lampu kartu share, lib/share/render/light.ts). Digambar sekali ke canvas kecil
  * (48 baris), diperbesar `pixelated`. Ukuran kolom ikut rasio layar biar pixelnya tetap kotak.
  */
-export function LightBackdrop({ colorA, colorB, level, className }: { colorA: string; colorB: string; level: 0 | 1 | 2; className?: string }) {
+export function LightBackdrop({
+  colorA,
+  colorB,
+  level,
+  stars = true,
+  className,
+}: {
+  colorA: string;
+  colorB: string;
+  level: 0 | 1 | 2;
+  /** Bintang di pojok atas. Matikan di bingkai sempit (cerita B4): pixelnya jadi kegedean. */
+  stars?: boolean;
+  className?: string;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -35,12 +48,14 @@ export function LightBackdrop({ colorA, colorB, level, className }: { colorA: st
         stops: [a, mix(a, b, 0.5), b],
         background: CHARCOAL,
         // Bintang kecil cuma di pojok atas, jauh dari angka skor di tengah.
-        stars: [
-          { x: cols * 0.08, y: ROWS * 0.07 },
-          { x: cols * 0.17, y: ROWS * 0.16 },
-          { x: cols * 0.86, y: ROWS * 0.05 },
-          { x: cols * 0.93, y: ROWS * 0.19 },
-        ],
+        stars: stars
+          ? [
+              { x: cols * 0.08, y: ROWS * 0.07 },
+              { x: cols * 0.17, y: ROWS * 0.16 },
+              { x: cols * 0.86, y: ROWS * 0.05 },
+              { x: cols * 0.93, y: ROWS * 0.19 },
+            ]
+          : [],
       });
       canvas.width = grid.cols;
       canvas.height = grid.rows;
@@ -59,7 +74,7 @@ export function LightBackdrop({ colorA, colorB, level, className }: { colorA: st
     const ro = new ResizeObserver(draw);
     ro.observe(box);
     return () => ro.disconnect();
-  }, [colorA, colorB]);
+  }, [colorA, colorB, stars]);
 
   return (
     <canvas

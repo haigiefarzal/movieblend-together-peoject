@@ -19,6 +19,8 @@ export interface PublicLoadout {
 export interface PublicProfile {
   username: string;
   verified: boolean;
+  /** Warna selera (dekoratif: outfit karakter + lingkaran PFP), udah publik juga di kartu share. Hex 6 digit atau null. */
+  signatureColor: string | null;
   loadout: PublicLoadout;
   top4: FilmRef[];
   persona: PersonaKey;
@@ -27,6 +29,7 @@ export interface PublicProfile {
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX = /^#[0-9A-Fa-f]{6}$/;
+export const safeSignature = (v: unknown): string | null => (typeof v === 'string' && HEX.test(v) ? v : null);
 const SOCKETS: readonly Socket[] = ['head', 'face', 'back', 'handL', 'handR', 'feet', 'aura'];
 export const DEFAULT_LOADOUT: PublicLoadout = {
   pfp: null,
