@@ -71,6 +71,14 @@ const filmAccessory: Record<string, { outfit: string; socket: string }> = {
   'soap-bar-fight-club': { outfit: 'tyler-durden-fight-club', socket: 'handR' },
   'olive-glasses-little-miss-sunshine': { outfit: 'olive-hoover-little-miss-sunshine', socket: 'face' },
   'wonder-tiara-justice-league': { outfit: 'wonder-woman-justice-league', socket: 'head' },
+  // Aksesori tangan cuma muncul di tangan kulit: kostum bersarung tangan (Iron Man, Batman) nyembunyiin palunya.
+  'thor-hammer-avengers': { outfit: 'turtleneck', socket: 'handR' },
+  'alex-bowler-a-clockwork-orange': { outfit: 'alex-delarge-a-clockwork-orange', socket: 'head' },
+  'zissou-beanie-the-life-aquatic': { outfit: 'steve-zissou-the-life-aquatic', socket: 'head' },
+  'holly-sunglasses-breakfast-at-tiffanys': { outfit: 'holly-golightly-breakfast-at-tiffanys', socket: 'face' },
+  'neo-sunglasses-the-matrix': { outfit: 'neo-the-matrix', socket: 'face' },
+  'beatrix-katana-kill-bill': { outfit: 'beatrix-kiddo-kill-bill', socket: 'back' },
+  'jack-axe-the-shining': { outfit: 'jack-torrance-the-shining', socket: 'handR' },
 };
 await sheet(
   [
