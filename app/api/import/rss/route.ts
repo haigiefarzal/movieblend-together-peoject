@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { fail, readJson, requireUser } from '@/lib/api/http';
+import { evaluateAndGrant, userWatches } from '@/lib/items/grant.server';
 import { fetchRss } from '@/lib/import/rss.server';
 import { rssRequest } from '@/lib/import/schemas';
 import { saveWatches } from '@/lib/import/save.server';
@@ -45,9 +46,20 @@ export async function POST(request: NextRequest) {
       })),
       { overwrite: false },
     );
-    return NextResponse.json({ ...result, entries: feed.watches.length, skipped: feed.skipped });
+    const unlocked = await unlockAfterImport(auth.user.id);
+    return NextResponse.json({ ...result, entries: feed.watches.length, skipped: feed.skipped, unlocked });
   } catch (error) {
     console.error('rss import failed', error instanceof Error ? error.message : error);
     return fail('unavailable', 503);
+  }
+}
+
+/** Item selera yang kebuka (slug). Gagal di sini nggak bikin import gagal. */
+async function unlockAfterImport(userId: string): Promise<string[]> {
+  try {
+    return (await evaluateAndGrant(userId, await userWatches(userId))).filter((p) => p.unlocked).map((p) => p.slug);
+  } catch (error) {
+    console.error('unlock failed', error instanceof Error ? error.message : error);
+    return [];
   }
 }

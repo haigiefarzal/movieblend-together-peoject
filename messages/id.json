@@ -196,5 +196,86 @@
     "none": "Nggak ada",
     "auto": "Otomatis",
     "missing": "Model nggak ketemu di {url}. Jalanin pnpm models:optimize dulu."
+  },
+  "persona": {
+    "a24Devotee": "Si Paling A24",
+    "ghibliGuardian": "Penjaga Ghibli",
+    "horrorGremlin": "Gremlin Horor",
+    "eclectic": "Penonton Segala Rasa"
+  },
+  "duoPersona": {
+    "festivalDuo": "Duo Festival",
+    "same": "Dobel {persona}",
+    "eclectic": "Duo Segala Rasa"
+  },
+  "reason": {
+    "match": {
+      "bothLoved": "Kalian sama-sama ngasih nilai tertinggi ke {title}",
+      "sharedDirector": "Kalian sama-sama balik lagi ke {director}",
+      "sharedGenre": "Kalian ketemu di {genre}"
+    },
+    "differ": {
+      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "genreSplit": "{fan, select, a {Pasanganmu} other {Kamu}} jarang nonton {genre}",
+      "fewShared": "Baru {count} film yang sama-sama ditonton"
+    },
+    "fun": {
+      "telepathy": "Kalian nonton {title} di minggu yang sama tanpa janjian",
+      "rareOverlap": "Cuma {votes} orang yang ngasih nilai {title} di TMDB, dan kalian berdua udah nonton",
+      "sharedCount": "{count} film udah ditonton berdua"
+    }
+  },
+  "genre": {
+    "action": "aksi",
+    "adventure": "petualangan",
+    "animation": "animasi",
+    "comedy": "komedi",
+    "crime": "kriminal",
+    "documentary": "dokumenter",
+    "drama": "drama",
+    "family": "film keluarga",
+    "fantasy": "fantasi",
+    "history": "sejarah",
+    "horror": "horor",
+    "music": "film musik",
+    "mystery": "misteri",
+    "romance": "romansa",
+    "scienceFiction": "fiksi ilmiah",
+    "tvMovie": "film TV",
+    "thriller": "thriller",
+    "war": "film perang",
+    "western": "western"
+  },
+  "item": {
+    "default": "Klasik",
+    "bob": "Bob",
+    "curly": "Keriting",
+    "buzz": "Cepak",
+    "long": "Rambut Panjang",
+    "bun": "Cepol",
+    "defaultOutfit": "Kaos Harian",
+    "hoodie": "Hoodie",
+    "cardigan": "Kardigan",
+    "denimJacket": "Jaket Denim",
+    "turtleneck": "Turtleneck",
+    "overalls": "Overall",
+    "idle": "Berdiri",
+    "thinker": "Mikir Keras",
+    "popcornHold": "Siap Popcorn",
+    "cinemaSeats": "Kursi Bioskop",
+    "driveIn": "Bioskop Mobil",
+    "neonMarquee": "Marquee Neon",
+    "rooftopScreen": "Layar Atap",
+    "filmStrip": "Pita Film",
+    "popcornSpill": "Popcorn Tumpah",
+    "marqueeLights": "Lampu Marquee",
+    "projectorGlow": "Cahaya Proyektor",
+    "horrorGremlinHoodie": "Hoodie Gremlin Horor",
+    "criticEyeGlasses": "Kacamata Mata Kritikus",
+    "marathonerEyes": "Mata Panda Maraton",
+    "timeTravelerHourglass": "Jam Pasir Penjelajah Waktu",
+    "animatorSketchbook": "Buku Sketsa Animator",
+    "rosePetals": "Kelopak Mawar",
+    "tornTicket": "Tiket Robek (Set Duo)"
   }
 }

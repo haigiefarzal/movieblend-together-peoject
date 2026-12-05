@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TmdbMovie } from './client';
-import { cacheKey, matchFilms, matchOne, normalizeTitle, scoreCandidate, type CachedMatch, type MatchCache, type SearchFn } from './match';
+import { cacheKey, canonicalTitle, matchFilms, matchOne, normalizeTitle, scoreCandidate, type CachedMatch, type MatchCache, type SearchFn } from './match';
 
 const movie = (id: number, title: string, release_date: string, extra: Partial<TmdbMovie> = {}): TmdbMovie => ({
   id,
@@ -121,7 +121,9 @@ describe('matchFilms', () => {
     expect(search.calls.filter((c) => (c as { query: string }).query.toLowerCase() === 'parasite')).toHaveLength(1);
     expect(search.calls.some((c) => (c as { query: string }).query === 'Spirited Away')).toBe(false);
     expect(cache.set).toHaveBeenCalledOnce();
-    expect(store.get(cacheKey('unknown thing', 2000))?.status).toBe('needs_review');
+    // "Perlu dicek" nggak disimpan ke cache bersama.
+    expect(store.has(cacheKey('unknown thing', 2000))).toBe(false);
+    expect(store.get(cacheKey('parasite', 2019))?.status).toBe('matched');
   });
 });
 
@@ -203,5 +205,56 @@ describe('serial TV & judul alternatif (kasus nyata dari export Letterboxd)', ()
     await matchFilms([{ name: 'Mouse', year: 2021 }], { ...deps(), cache });
     const again = await matchFilms([{ name: 'Mouse', year: 2021 }], { search: fakeSearch([]), cache });
     expect(again[0]).toMatchObject({ status: 'tv', tvId: 110356 });
+  });
+});
+
+describe('cache bersama nggak bisa diracuni (security review A6)', () => {
+  const catalog = [movie(496243, 'Parasite', '2019-05-30', { vote_count: 20000 })];
+  const memoryCache = (store: Map<string, CachedMatch>): MatchCache => ({
+    get: async () => new Map(store),
+    set: async (rows) => {
+      for (const { titleKey, year, result } of rows) store.set(cacheKey(titleKey, year), { ...result });
+    },
+  });
+
+  it('bentuk kanonik: huruf "aneh" jadi huruf biasa, karakter tak kelihatan dibuang', () => {
+    expect(canonicalTitle('𝐏𝐚𝐫𝐚𝐬𝐢𝐭𝐞')).toBe('Parasite');
+    expect(canonicalTitle('Ｐａｒａｓｉｔｅ')).toBe('Parasite');
+    expect(canonicalTitle('Para\uFE0Fsi\u200Bte\u034F')).toBe('Parasite');
+    expect(canonicalTitle('Amélie')).toBe('Amélie');
+    expect(canonicalTitle('Ⓟarasite')).toBe('Parasite');
+    expect(canonicalTitle('ﬁlm')).toBe('film');
+    // Angka khusus nggak diubah (kasus nyata: 8½ di export Letterboxd).
+    expect(canonicalTitle('8½')).toBe('8½');
+    expect(canonicalTitle('Alien³')).toBe('Alien³');
+    expect(canonicalTitle('千と千尋の神隠し')).toBe('千と千尋の神隠し');
+  });
+
+  it('judul versi aneh dicari ke TMDB pakai bentuk kanonik -> tetap ketemu, bukan "perlu dicek"', async () => {
+    const search = fakeSearch(catalog);
+    const store = new Map<string, CachedMatch>();
+    const [r] = await matchFilms([{ name: '𝐏𝐚𝐫𝐚𝐬𝐢𝐭𝐞', year: 2019 }], { search, cache: memoryCache(store) });
+    expect(r).toMatchObject({ status: 'matched', tmdbId: 496243 });
+    expect((search.calls[0] as { query: string }).query).toBe('Parasite');
+  });
+
+  it('input yang gagal nggak nempel di cache: user berikutnya tetap dapet hasil benar', async () => {
+    const store = new Map<string, CachedMatch>();
+    const cache = memoryCache(store);
+    // Penyerang: varian yang nggak ketemu di TMDB (search palsu balikin kosong).
+    const [bad] = await matchFilms([{ name: 'Par\u0336asite', year: 2019 }], { search: fakeSearch([]), cache });
+    expect(bad!.status).toBe('needs_review');
+    expect(store.size).toBe(0);
+    // User biasa sesudahnya.
+    const [good] = await matchFilms([{ name: 'Parasite', year: 2019 }], { search: fakeSearch(catalog), cache });
+    expect(good).toMatchObject({ status: 'matched', tmdbId: 496243 });
+  });
+
+  it('cache lama berstatus "perlu dicek" dicari ulang', async () => {
+    const store = new Map<string, CachedMatch>([[cacheKey('parasite', 2019), { tmdbId: null, tvId: null, status: 'needs_review', score: null }]]);
+    const search = fakeSearch(catalog);
+    const [r] = await matchFilms([{ name: 'Parasite', year: 2019 }], { search, cache: memoryCache(store) });
+    expect(r!.status).toBe('matched');
+    expect(search.calls.length).toBeGreaterThan(0);
   });
 });

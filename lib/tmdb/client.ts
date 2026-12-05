@@ -13,10 +13,44 @@ export const tmdbMovie = z.object({
   release_date: z.string().optional().nullable(),
   poster_path: z.string().nullable().optional(),
   vote_count: z.number().int().nonnegative().optional(),
+  vote_average: z.number().min(0).max(10).optional(),
   original_language: z.string().optional(),
   genre_ids: z.array(z.number().int()).optional(),
 });
 export type TmdbMovie = z.infer<typeof tmdbMovie>;
+
+const pagedMovies = z.object({ results: z.array(tmdbMovie), total_pages: z.number().int().optional() });
+
+const releaseDatesResponse = z.object({
+  results: z.array(
+    z.object({
+      iso_3166_1: z.string(),
+      release_dates: z.array(z.object({ release_date: z.string(), type: z.number().int() })),
+    }),
+  ),
+});
+export type TmdbReleaseDates = z.infer<typeof releaseDatesResponse>['results'];
+
+const provider = z.object({ provider_name: z.string(), provider_id: z.number().int() });
+const watchProvidersResponse = z.object({
+  results: z.record(
+    z.string(),
+    z.object({
+      link: z.string().optional(),
+      flatrate: z.array(provider).optional(),
+      free: z.array(provider).optional(),
+      ads: z.array(provider).optional(),
+    }),
+  ),
+});
+export type TmdbWatchProviders = z.infer<typeof watchProvidersResponse>['results'];
+
+export interface DiscoverParams {
+  withGenres?: number[]; // OR (dipisah |)
+  withCrew?: number[]; // OR
+  minVotes?: number;
+  page?: number;
+}
 
 const searchResponse = z.object({ results: z.array(tmdbMovie) });
 
@@ -32,6 +66,28 @@ const tmdbTv = z.object({
 });
 const searchTvResponse = z.object({ results: z.array(tmdbTv) });
 const altTitlesResponse = z.object({ titles: z.array(z.object({ title: z.string() })).default([]) });
+
+export const tmdbMovieDetails = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  original_title: z.string().optional(),
+  original_language: z.string().optional(),
+  overview: z.string().nullable().optional(),
+  release_date: z.string().nullable().optional(),
+  poster_path: z.string().nullable().optional(),
+  vote_count: z.number().int().nonnegative().optional(),
+  vote_average: z.number().min(0).max(10).optional(),
+  runtime: z.number().int().nullable().optional(),
+  genres: z.array(z.object({ id: z.number().int() })).default([]),
+  production_countries: z.array(z.object({ iso_3166_1: z.string() })).default([]),
+  production_companies: z.array(z.object({ id: z.number().int() })).default([]),
+  belongs_to_collection: z.object({ id: z.number().int() }).nullable().optional(),
+  credits: z
+    .object({ crew: z.array(z.object({ id: z.number().int(), name: z.string(), job: z.string().optional() })).default([]) })
+    .default({ crew: [] }),
+  keywords: z.object({ keywords: z.array(z.object({ id: z.number().int() })).default([]) }).default({ keywords: [] }),
+});
+export type TmdbMovieDetails = z.infer<typeof tmdbMovieDetails>;
 
 export class TmdbError extends Error {
   constructor(public readonly status: number) {
@@ -102,6 +158,46 @@ export function createTmdbClient({ token, fetchImpl = fetch, maxRetries = 3, sle
         original_language: tv.original_language,
         genre_ids: tv.genre_ids,
       }));
+    },
+
+    /** Detail film + kru + keyword dalam satu request (buat DNA selera & persona). */
+    async movieDetails(movieId: number, language = 'en-US'): Promise<TmdbMovieDetails> {
+      return tmdbMovieDetails.parse(
+        await get(`/movie/${movieId}`, { language, append_to_response: 'credits,keywords' }),
+      );
+    },
+
+    /** Rekomendasi TMDB buat satu film (halaman 1, ~20 film). */
+    async recommendations(movieId: number): Promise<TmdbMovie[]> {
+      return pagedMovies.parse(await get(`/movie/${movieId}/recommendations`, { language: 'en-US', page: '1' })).results;
+    },
+
+    /** Discover: film populer dari genre/sutradara tertentu. */
+    async discover({ withGenres, withCrew, minVotes = 200, page = 1 }: DiscoverParams): Promise<TmdbMovie[]> {
+      const params: Record<string, string> = {
+        language: 'en-US',
+        include_adult: 'false',
+        sort_by: 'vote_count.desc',
+        'vote_count.gte': String(minVotes),
+        page: String(page),
+      };
+      if (withGenres?.length) params.with_genres = withGenres.join('|');
+      if (withCrew?.length) params.with_crew = withCrew.join('|');
+      return pagedMovies.parse(await get('/discover/movie', params)).results;
+    },
+
+    /** Film yang segera tayang di satu negara (ISO 3166-1). */
+    async upcoming(region: string, page = 1): Promise<TmdbMovie[]> {
+      return pagedMovies.parse(await get('/movie/upcoming', { language: 'en-US', region, page: String(page) })).results;
+    },
+
+    async releaseDates(movieId: number): Promise<TmdbReleaseDates> {
+      return releaseDatesResponse.parse(await get(`/movie/${movieId}/release_dates`, {})).results;
+    },
+
+    /** Platform streaming per negara. Sumber data: JustWatch (wajib dikasih atribusi di UI). */
+    async watchProviders(movieId: number): Promise<TmdbWatchProviders> {
+      return watchProvidersResponse.parse(await get(`/movie/${movieId}/watch/providers`, {})).results;
     },
 
     /** Judul alternatif film (mis. judul rilisan AS yang beda dari judul utama TMDB). */

@@ -23,6 +23,7 @@ export type ProfileRow = {
   is_adult: boolean;
   signature_color: string | null;
   privacy: Json;
+  loadout: Json;
   created_at: string;
   updated_at: string;
 };
@@ -36,6 +37,23 @@ export type FilmRow = {
   poster_path: string | null;
   vote_count: number | null;
   genre_ids: number[];
+  director_ids: number[];
+  director_names: string[];
+  country_codes: string[];
+  keyword_ids: number[];
+  company_ids: number[];
+  runtime: number | null;
+  vote_average: number | null;
+  enriched_at: string | null;
+  collection_id: number | null;
+  updated_at: string;
+};
+
+export type FilmTextRow = {
+  tmdb_id: number;
+  locale: string;
+  title: string;
+  overview: string | null;
   updated_at: string;
 };
 
@@ -61,20 +79,110 @@ export type FilmMatchRow = {
   updated_at: string;
 };
 
+type Rel = 'bestie' | 'partner' | 'rival' | 'family';
+
+export type BlendRow = {
+  id: string;
+  inviter_id: string;
+  invitee_id: string | null;
+  token_hash: string;
+  expires_at: string;
+  inviter_relationship: Rel;
+  invitee_relationship: Rel | null;
+  relationship: Rel | null;
+  status: 'pending' | 'accepted' | 'declined';
+  accepted_at: string | null;
+  score: number | null;
+  confidence: 'high' | 'medium' | 'low' | null;
+  sub: Json | null;
+  reasons: Json | null;
+  personas: Json | null;
+  computed_at: string | null;
+  share: Json;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BlendShelvesRow = {
+  blend_id: string;
+  shelves: Json;
+  computed_at: string;
+};
+
+export type ItemRow = {
+  id: string;
+  slug: string;
+  name_key: string;
+  kind: 'hair' | 'outfit' | 'accessory' | 'aura' | 'pose' | 'backdrop' | 'decoration';
+  rarity: 'common' | 'rare' | 'epic' | 'legendary';
+  source: 'starter' | 'taste' | 'duo' | 'seasonal' | 'shop';
+  premium: boolean;
+  frame2d: Json | null;
+  rig2d: Json | null;
+  unlock_rule: string | null;
+  unlock_target: number | null;
+  active: boolean;
+  created_at: string;
+};
+
+export type InventoryRow = {
+  user_id: string;
+  item_id: string;
+  acquired_at: string;
+  duo_partner_id: string | null;
+};
+
+export type ProductRow = {
+  sku: string;
+  polar_product_id: string | null;
+  item_id: string;
+  price_cents: number | null;
+  currency: string | null;
+  active: boolean;
+  created_at: string;
+};
+
+export type EntitlementRow = {
+  id: string;
+  user_id: string;
+  sku: string;
+  provider: 'polar' | 'paddle';
+  provider_order_id: string;
+  provider_event_id: string;
+  status: 'active' | 'refunded' | 'revoked';
+  granted_at: string;
+  updated_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
       profiles: Table<
         ProfileRow,
         Partial<ProfileRow> & { id: string },
-        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at'>>
+        Partial<Omit<ProfileRow, 'id' | 'is_adult' | 'verified' | 'created_at' | 'loadout'>> & { loadout?: Json }
       >;
       films: Table<FilmRow, Pick<FilmRow, 'tmdb_id' | 'title'> & Partial<Omit<FilmRow, 'tmdb_id' | 'title'>>>;
       watches: Table<WatchRow, Pick<WatchRow, 'user_id' | 'tmdb_id' | 'source'> & Partial<Omit<WatchRow, 'user_id' | 'tmdb_id' | 'source'>>>;
       film_matches: Table<FilmMatchRow, Omit<FilmMatchRow, 'updated_at'> & Partial<Pick<FilmMatchRow, 'updated_at'>>>;
+      film_texts: Table<FilmTextRow, Omit<FilmTextRow, 'updated_at'> & Partial<Pick<FilmTextRow, 'updated_at'>>>;
+      blends: Table<
+        BlendRow,
+        Pick<BlendRow, 'inviter_id' | 'token_hash' | 'expires_at' | 'inviter_relationship'> & Partial<BlendRow>
+      >;
+      blend_shelves: Table<BlendShelvesRow, Pick<BlendShelvesRow, 'blend_id' | 'shelves'> & Partial<BlendShelvesRow>>;
+      items: Table<ItemRow, Pick<ItemRow, 'slug' | 'name_key' | 'kind' | 'rarity' | 'source'> & Partial<ItemRow>>;
+      inventory: Table<InventoryRow, Pick<InventoryRow, 'user_id' | 'item_id'> & Partial<InventoryRow>>;
+      products: Table<ProductRow, Pick<ProductRow, 'sku' | 'item_id'> & Partial<ProductRow>>;
+      entitlements: Table<EntitlementRow, never>;
     };
     Views: Record<never, never>;
-    Functions: Record<never, never>;
+    Functions: {
+      equip_item: { Args: { p_slot: string; p_item_id: string | null }; Returns: Json };
+      set_skin_tone: { Args: { p_tone: string }; Returns: Json };
+      billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
+      billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
+    };
     Enums: Record<never, never>;
     CompositeTypes: Record<never, never>;
   };

@@ -26,6 +26,16 @@ as $$
   select nullif(current_setting('request.jwt.claims', true)::json ->> 'sub', '')::uuid
 $$;
 
+-- Storage minimal (cukup buat migration yang bikin bucket).
+create schema storage;
+create table storage.buckets (
+  id text primary key,
+  name text not null,
+  public boolean default false,
+  file_size_limit bigint,
+  allowed_mime_types text[]
+);
+
 -- Supabase bawaan: role API dapat semua hak di schema public, RLS yang membatasi.
 grant usage on schema public to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;

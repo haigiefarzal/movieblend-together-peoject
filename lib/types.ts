@@ -55,14 +55,29 @@ export interface SubScores {
   V?: number; // 0..1, nyusul setelah launch
 }
 
+/** Teks UI yang dihitung server = key i18n + parameter (teksnya di messages/<locale>.json). */
+export interface I18nRef<K extends string = string> {
+  key: K;
+  params?: Record<string, string | number>;
+}
+
+export type MatchReason = 'reason.match.bothLoved' | 'reason.match.sharedDirector' | 'reason.match.sharedGenre';
+export type DifferReason = 'reason.differ.biggestFight' | 'reason.differ.genreSplit' | 'reason.differ.fewShared';
+export type FunReason = 'reason.fun.telepathy' | 'reason.fun.rareOverlap' | 'reason.fun.sharedCount';
+
+/** Persona per orang -> messages: persona.<key>. Copywriting = tugas bareng. */
+export type PersonaKey = 'a24Devotee' | 'ghibliGuardian' | 'horrorGremlin' | 'eclectic';
+/** Persona duo -> messages: duoPersona.<key>. 'same' = persona a dan b sama. */
+export type DuoPersonaKey = 'festivalDuo' | 'same' | 'eclectic';
+
 export interface BlendResult {
   score: number; // 0..100 setelah kalibrasi; tampilkan Math.round(score)
   confidence: 'high' | 'medium' | 'low';
   sub: SubScores;
   tier: Tier; // = tierFor(score); label UI = tierLabelKey(score, relationship)
   relationship: Relationship; // hasil kesepakatan, default 'bestie'
-  reasons: { match: string; differ: string; fun: string };
-  personas: { a: string; b: string; duo: string };
+  reasons: { match: I18nRef<MatchReason>; differ: I18nRef<DifferReason>; fun: I18nRef<FunReason> };
+  personas: { a: PersonaKey; b: PersonaKey; duo: DuoPersonaKey };
   shelves: Shelves;
 }
 
@@ -141,7 +156,8 @@ export interface Item {
   source: 'starter' | 'taste' | 'duo' | 'seasonal' | 'shop';
   premium: boolean; // true = cuma lewat entitlement dari webhook pembayaran
   frame2d?: { animated: string; still: string }; // wujud 2D: bingkai PFP
-  mesh3d?: { glb: string; socket: Socket }; // wujud 3D: ditempel ke soket rig
+  /** Wujud di karakter 2D Rive (docs/characters.md): value = nilai enum di soket/properti .riv (= slug item). */
+  rig2d?: { socket: Socket | 'hair' | 'outfit' | 'pose' | 'backdrop'; value: string };
   unlock?: { rule: string; target: number }; // mis. { rule: 'genre:horror:watched', target: 50 }
 }
 

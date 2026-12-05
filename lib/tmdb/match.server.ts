@@ -1,6 +1,7 @@
 import 'server-only';
 import { serverEnv } from '@/lib/env.server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { chunk } from '@/lib/util/pool';
 import { createTmdbClient, releaseYear } from './client';
 import { cacheKey, matchFilms, type CachedMatch, type MatchCache, type MatchQuery } from './match';
 
@@ -14,12 +15,25 @@ function supabaseCache(): MatchCache {
   return {
     async get(keys) {
       const out = new Map<string, CachedMatch>();
+      const wanted = new Set(keys.map((k) => cacheKey(k.titleKey, k.year)));
       const titles = [...new Set(keys.map((k) => k.titleKey))];
-      if (!titles.length) return out;
-      const { data, error } = await db.from('film_matches').select('title_key, year, tmdb_id, tv_id, status, score').in('title_key', titles);
-      if (error) throw error;
-      for (const row of data ?? []) {
-        out.set(cacheKey(row.title_key, row.year), { tmdbId: row.tmdb_id, tvId: row.tv_id, status: row.status, score: row.score });
+      // Dibaca per halaman (batas 1000 baris PostgREST) biar baris yang valid nggak "hilang" dan dicari ulang.
+      for (const part of chunk(titles, 200)) {
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await db
+            .from('film_matches')
+            .select('title_key, year, tmdb_id, tv_id, status, score')
+            .in('title_key', part)
+            .order('title_key')
+            .order('year')
+            .range(from, from + 999);
+          if (error) throw error;
+          for (const row of data ?? []) {
+            const key = cacheKey(row.title_key, row.year);
+            if (wanted.has(key)) out.set(key, { tmdbId: row.tmdb_id, tvId: row.tv_id, status: row.status, score: row.score });
+          }
+          if ((data ?? []).length < 1000) break;
+        }
       }
       return out;
     },
@@ -52,7 +66,8 @@ function supabaseCache(): MatchCache {
         status: result.status,
         score: result.score,
       }));
-      const { error } = await db.from('film_matches').upsert(rows, { onConflict: 'title_key,year' });
+      // Insert-only: hasil yang udah tersimpan nggak bisa ditimpa request berikutnya.
+      const { error } = await db.from('film_matches').upsert(rows, { onConflict: 'title_key,year', ignoreDuplicates: true });
       if (error) throw error;
     },
   };

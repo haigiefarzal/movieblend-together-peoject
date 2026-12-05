@@ -196,5 +196,86 @@
     "none": "None",
     "auto": "Auto",
     "missing": "No model found at {url}. Run pnpm models:optimize first."
+  },
+  "persona": {
+    "a24Devotee": "A24 Devotee",
+    "ghibliGuardian": "Ghibli Guardian",
+    "horrorGremlin": "Horror Gremlin",
+    "eclectic": "Eclectic Viewer"
+  },
+  "duoPersona": {
+    "festivalDuo": "Festival Duo",
+    "same": "Double {persona}",
+    "eclectic": "Eclectic Duo"
+  },
+  "reason": {
+    "match": {
+      "bothLoved": "You both gave {title} top marks",
+      "sharedDirector": "You both keep coming back to {director}",
+      "sharedGenre": "You meet in {genre}"
+    },
+    "differ": {
+      "biggestFight": "{title}: {ratingA}★ vs {ratingB}★",
+      "genreSplit": "{fan, select, a {Your partner} other {You}} skip a lot of {genre}",
+      "fewShared": "Only {count} films in common so far"
+    },
+    "fun": {
+      "telepathy": "You watched {title} in the same week without planning it",
+      "rareOverlap": "Only {votes} people rated {title} on TMDB, and you both saw it",
+      "sharedCount": "{count} films watched by both of you"
+    }
+  },
+  "genre": {
+    "action": "action",
+    "adventure": "adventure",
+    "animation": "animation",
+    "comedy": "comedy",
+    "crime": "crime",
+    "documentary": "documentaries",
+    "drama": "drama",
+    "family": "family films",
+    "fantasy": "fantasy",
+    "history": "history",
+    "horror": "horror",
+    "music": "music films",
+    "mystery": "mystery",
+    "romance": "romance",
+    "scienceFiction": "sci-fi",
+    "tvMovie": "TV movies",
+    "thriller": "thrillers",
+    "war": "war films",
+    "western": "westerns"
+  },
+  "item": {
+    "default": "Classic",
+    "bob": "Bob",
+    "curly": "Curls",
+    "buzz": "Buzz Cut",
+    "long": "Long Hair",
+    "bun": "Bun",
+    "defaultOutfit": "Everyday Tee",
+    "hoodie": "Hoodie",
+    "cardigan": "Cardigan",
+    "denimJacket": "Denim Jacket",
+    "turtleneck": "Turtleneck",
+    "overalls": "Overalls",
+    "idle": "Standing",
+    "thinker": "Deep in Thought",
+    "popcornHold": "Popcorn Ready",
+    "cinemaSeats": "Cinema Seats",
+    "driveIn": "Drive-in",
+    "neonMarquee": "Neon Marquee",
+    "rooftopScreen": "Rooftop Screen",
+    "filmStrip": "Film Strip",
+    "popcornSpill": "Popcorn Spill",
+    "marqueeLights": "Marquee Lights",
+    "projectorGlow": "Projector Glow",
+    "horrorGremlinHoodie": "Horror Gremlin Hoodie",
+    "criticEyeGlasses": "Critic Eye Glasses",
+    "marathonerEyes": "Marathoner Eyes",
+    "timeTravelerHourglass": "Time Traveler Hourglass",
+    "animatorSketchbook": "Animator Sketchbook",
+    "rosePetals": "Rose Petals",
+    "tornTicket": "Torn Ticket (Duo Set)"
   }
 }
