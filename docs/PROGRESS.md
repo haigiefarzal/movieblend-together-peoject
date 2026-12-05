@@ -183,7 +183,19 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - [x] **A · 5 Des — beli cuma 18+** (syarat Polar, `docs/polar.md`): `POST /api/billing/checkout` ngecek `profiles` dulu →
   403 `age_required` (tahun lahir belum dikonfirmasi) / `adults_only` (di bawah 18) sebelum checkout Polar dibikin. Logika `lib/billing/age.ts`
   + tes, tes struktural di `api-routes.test.ts`. Teks `error.age_required` / `error.adults_only` (en+id) dibikin umum (nggak cuma Lobi); file B, silakan rapikan.
-- [x] Total test A+B (`b/kostum-film`: A7 + B7 + review bagian 2 + kostum film + audit + penyelarasan A ↔ B 5 Des): **768 unit** (57 file) + **227 tes DB** (Postgres lokal), semua lolos
+- [x] **A · 5 Des — review PR B #6, #7, #9, #8 (wilayah A + file bareng)**: CI empat PR hijau di commit terakhir; audit keamanan
+  `b/kostum-film` (0 tinggi) + fix B di `1bc58ec` dicek (cek 18+ tinggal versi A, kunci per order, refund sebagian, cron trial). Review
+  kode: 0 blocker; temuan (CLAUDE.md Koleksi Film vs syarat HAKI Polar, saklar mati kostum film, docs refund/roster/privasi basi,
+  slug film di analitik, refund sebagian buat akun yang udah dihapus = 500 terus, dll.) dikirim ke sesi B lewat owner.
+  `docs/launch.md` disiapin buat jadwal maju (H-2 Sen 7 Des): urutan merge 9 PR (merge commit, base dipindah ke `main`), 14 migration
+  termasuk A7 + kostum film, env Polar/Rive. `docs/polar.md`: aturan refund koin disamain ke kode B
+- [x] **A · 5 Des — persiapan H-2 di komputer A (cuma baca ke produksi)**: Supabase CLI v3.5 login (owner) + `link`; `db push --dry-run
+  --remote` dari ujung tumpukan `1bc58ec`: produksi cuma punya `init`, 14 migration nunggu (jadi **15** sejak PR #10 masuk tumpukan:
+  `20261215000003_lobby_review_fix`). PostgreSQL 18 client (`pg_dump`, winget,
+  izin owner) + backup percobaan `public`/`auth`/`storage` (Postgres 17.12, 471 entri, di `Documents\movieblend-backups`, di luar repo;
+  password database di-reset + diketik owner di jendela cmd terpisah, karena prompt tersembunyi nggak jalan di panel Terminal app).
+  Runbook H-2 disesuaiin: `pnpm.cmd`, `--remote` wajib, backup pakai `pg_dump`. `db push` beneran nunggu merge `main`
+- [x] Total test A+B (`b/kostum-film` `cc2c948` + merge PR #10): **792 unit** (60 file) + **232 tes DB** (Postgres lokal), semua lolos
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
