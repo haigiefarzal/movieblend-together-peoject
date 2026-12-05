@@ -1,11 +1,12 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { PixelAvatar } from '@/components/character/pixel/PixelAvatar';
 import { BACKDROP, PixelArt, backdropSrc } from '@/components/ui/PixelArt';
 import { cx } from '@/components/ui/cx';
 import type { PublicLoadout } from '@/lib/profile/public';
 import { AvatarWithDecoration } from './AvatarWithDecoration';
+import { PixelCoin } from './FilmPass';
 import { itemKey } from './item-key';
 import { isMainSlot, progressPercent, slotFor, wear, type WardrobeItem } from './wardrobe';
 
@@ -25,6 +26,7 @@ export function ItemTile({
   selected,
   busy,
   onPick,
+  shortName,
 }: {
   item: WardrobeItem;
   loadout: PublicLoadout;
@@ -33,14 +35,21 @@ export function ItemTile({
   selected: boolean;
   busy: boolean;
   onPick: (item: WardrobeItem) => void;
+  /** Teks pendek di bawah kotak (mis. tanpa " – Judul Film" di grup film). Nama lengkap tetap dibacain pembaca layar. */
+  shortName?: string;
 }) {
   const t = useTranslations();
+  const format = useFormatter();
   const name = t(itemKey(item.slug));
-  const locked = !item.owned;
+  // Kostum film selama trial bisa dipakai walau belum dibeli (wearable), jadi nggak digembok.
+  const locked = !item.wearable;
   const pct = progressPercent(item.progress);
-  const toggle = item.owned && !isMainSlot(slotFor(item));
+  const toggle = item.wearable && !isMainSlot(slotFor(item));
+  // Kostum film yang belum dibeli: harga koin di pojok (gratis selama trial, tetap ditandai biar jelas nanti bayar).
+  const price = item.film && !item.owned && item.priceCoins !== null ? item.priceCoins : null;
   // Toggle: status dipakai dibacain lewat `aria-pressed`, nggak perlu diulang di nama.
   const state = worn && !toggle ? t('wardrobe.wearing') : locked ? t('wardrobe.locked') : null;
+  const priceLabel = price !== null ? (locked ? t('wardrobe.film.tilePrice', { count: price }) : t('wardrobe.film.tileTrial')) : null;
 
   return (
     <li className="min-w-0">
@@ -49,7 +58,6 @@ export function ItemTile({
         onClick={() => onPick(item)}
         aria-pressed={toggle ? worn : undefined}
         aria-busy={busy || undefined}
-        aria-label={[name, state, item.premium ? t('wardrobe.source.premium') : null].filter(Boolean).join(', ')}
         data-selected={selected || undefined}
         className={cx(
           'group flex w-full flex-col gap-1.5 rounded-card p-1.5 text-left outline-none transition-colors duration-150',
@@ -81,6 +89,12 @@ export function ItemTile({
               <PixelStar />
             </span>
           )}
+          {price !== null && (
+            <span aria-hidden className="absolute bottom-1.5 left-1.5 flex h-6 items-center gap-1 rounded-full border border-line-strong bg-bg/85 pl-1 pr-2 font-mono text-[11px] tabular-nums text-ivory">
+              <PixelCoin className="size-3.5" />
+              {format.number(price)}
+            </span>
+          )}
           {busy && <span aria-hidden className="mb-rv-spin mb-rv-anim absolute bottom-1.5 right-1.5 size-3 rounded-full border-2 border-text border-r-transparent" />}
           {locked && item.progress && (
             <span aria-hidden className="absolute inset-x-1.5 bottom-1.5 h-1.5 overflow-hidden rounded-full bg-bg/80">
@@ -88,7 +102,10 @@ export function ItemTile({
             </span>
           )}
         </span>
-        <span className={cx('truncate px-0.5 text-xs leading-tight', locked ? 'text-subtle' : 'text-muted group-data-[selected]:text-text')}>{name}</span>
+        {/* Nama tombol dari isi (bukan aria-label): angka harga di pojok itu teks kelihatan, jadi aria-label yang beda urutan
+            bikin nama yang dibacain nggak cocok sama yang dilihat (WCAG 2.5.3). Versi kelihatan disembunyiin dari pembaca layar. */}
+        <span className="sr-only">{[name, state, item.premium ? t('wardrobe.source.premium') : null, priceLabel].filter(Boolean).join(', ')}</span>
+        <span aria-hidden className={cx('truncate px-0.5 text-xs leading-tight', locked ? 'text-subtle' : 'text-muted group-data-[selected]:text-text')}>{shortName ?? name}</span>
       </button>
     </li>
   );

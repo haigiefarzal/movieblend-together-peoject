@@ -572,7 +572,9 @@
     "adults_only": "Fitur ini cuma buat sesama anggota umur 18 tahun ke atas.",
     "chat_closed": "Orang ini lagi nggak nerima ajakan ngobrol.",
     "too_many_requests": "Ajakan ngobrol kamu masih banyak yang nunggu. Kasih waktu buat dibales dulu.",
-    "invalid_target": "Nggak bisa ke diri sendiri."
+    "invalid_target": "Nggak bisa ke diri sendiri.",
+    "not_for_sale": "Item ini nggak dijual.",
+    "insufficient_coins": "Koin kamu kurang. Top up dulu."
   },
   "nav": {
     "main": "Utama",
@@ -1025,6 +1027,7 @@
     "seeProfile": "Lihat profil publik",
     "needsVerify": "Verifikasi username Letterboxd biar punya profil publik",
     "tabs": {
+      "film": "Film",
       "hair": "Rambut & kulit",
       "outfit": "Outfit",
       "accessory": "Aksesori",
@@ -1042,7 +1045,8 @@
       "aura": "Cahaya yang melayang di sekitar karakter kamu.",
       "pose": "Gaya berdiri karakter kamu di profil.",
       "backdrop": "Pemandangan di belakang karakter kamu.",
-      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu."
+      "decoration": "Bingkai di sekeliling foto profil. Muncul di profil dan undangan kamu.",
+      "film": "Kostum, properti, dan latar dari film. Pakai gratis selama 14 hari pertama, lalu simpan yang kamu suka pakai koin."
     },
     "skinTitle": "Warna kulit",
     "skinTone": "Warna kulit {n}",
@@ -1071,13 +1075,15 @@
     "rarity": {
       "common": "Biasa",
       "rare": "Langka",
-      "epic": "Epik"
+      "epic": "Epik",
+      "legendary": "Legendaris"
     },
     "source": {
       "starter": "Starter",
       "taste": "Item Selera",
       "duo": "Set Duo",
-      "premium": "Premium"
+      "premium": "Premium",
+      "film": "Koleksi Film"
     },
     "socket": {
       "head": "Kepala",
@@ -1111,7 +1117,9 @@
       "slow": "Pembayaran kamu masih diproses. Itemnya muncul di sini begitu dikonfirmasi.",
       "again": "Cek lagi",
       "dismiss": "Tutup",
-      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini."
+      "preview": "Cuma pratinjau. Checkout nggak jalan di halaman ini.",
+      "coinsDone": "Pembayaran dikonfirmasi. Koin udah masuk.",
+      "coinsSlow": "Pembayaran masih diproses. Koin muncul di sini begitu dikonfirmasi."
     },
     "pfp": {
       "title": "Foto profil",
@@ -1135,6 +1143,48 @@
       "saving": "Nyimpen…",
       "saved": "Foto profil diganti",
       "privacy": "Foto diperkecil di server kami dan metadatanya (misalnya lokasi) dibuang. Foto profil kamu publik."
+    },
+    "film": {
+      "trialTitle": "Trial kostum gratis",
+      "trialBody": "Pakai semua kostum film sampai {date}.",
+      "trialOverTitle": "Trial gratis kamu udah selesai",
+      "trialOverBody": "Kostum yang udah kamu buka tetap punyamu. Buka yang lain pakai koin.",
+      "daysLeft": "{count, plural, other {sisa # hari}}",
+      "ended": "Selesai",
+      "coinsLabel": "{count, plural, other {# koin}}",
+      "coinsUnit": "koin",
+      "topUp": "Top up",
+      "topUpCoins": "Top up koin",
+      "from": "Dari {title}",
+      "letterboxd": "Lihat di Letterboxd",
+      "trialItem": "Gratis dipakai sampai {date}. Buka pakai {price} koin biar tetap bisa dipakai setelahnya.",
+      "lockedItem": "Buka pakai {price} koin buat makenya.",
+      "needMore": "{count, plural, other {Kurang # koin}}",
+      "unlockFor": "Buka pakai {price} koin",
+      "confirm": "Pakai {price} dari {balance} koin kamu buat {name}?",
+      "confirmYes": "Buka",
+      "unlocking": "Membuka…",
+      "unlocked": "{name} udah jadi punyamu. Sisa {balance, plural, other {# koin}}.",
+      "tilePrice": "buka pakai {count} koin",
+      "tileTrial": "gratis selama trial",
+      "titles": {
+        "fightClub": "Fight Club",
+        "littleMissSunshine": "Little Miss Sunshine",
+        "justiceLeague": "Justice League"
+      }
+    },
+    "coins": {
+      "title": "Top up koin",
+      "lede": "Koin dipakai buat buka kostum film. Bayarnya di halaman checkout Polar yang aman.",
+      "comingSoon": "Top up koin segera dibuka. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
+      "balance": "Saldo: {count, plural, other {# koin}}",
+      "missing": "{count, plural, other {Kurang #.}}",
+      "enough": "Cukup buat yang kamu mau",
+      "packHint": "Sekali bayar",
+      "buyFor": "Beli {price}",
+      "buy": "Beli",
+      "opening": "Membuka checkout…",
+      "fineprint": "Koin nggak kedaluwarsa dan nggak bisa ditukar uang. Kostum yang udah dibuka jadi punyamu."
     }
   },
   "profile": {

@@ -572,7 +572,9 @@
     "adults_only": "That's only available between members who are 18 or older.",
     "chat_closed": "This person isn't taking chat requests right now.",
     "too_many_requests": "You have lots of chat requests waiting. Give people time to reply first.",
-    "invalid_target": "You can't do that to yourself."
+    "invalid_target": "You can't do that to yourself.",
+    "not_for_sale": "This item isn't for sale.",
+    "insufficient_coins": "Not enough coins. Top up first."
   },
   "nav": {
     "main": "Main",
@@ -1025,6 +1027,7 @@
     "seeProfile": "See public profile",
     "needsVerify": "Verify your Letterboxd username to get a public profile",
     "tabs": {
+      "film": "Film",
       "hair": "Hair & skin",
       "outfit": "Outfit",
       "accessory": "Accessories",
@@ -1042,7 +1045,8 @@
       "aura": "A glow that floats around your character.",
       "pose": "How your character stands on your profile.",
       "backdrop": "The scene behind your character.",
-      "decoration": "A frame around your profile picture. It shows on your profile and on your invites."
+      "decoration": "A frame around your profile picture. It shows on your profile and on your invites.",
+      "film": "Costumes, props and scenes from films. Wear any of them free for your first 14 days, then keep the ones you love with coins."
     },
     "skinTitle": "Skin tone",
     "skinTone": "Skin tone {n}",
@@ -1071,13 +1075,15 @@
     "rarity": {
       "common": "Common",
       "rare": "Rare",
-      "epic": "Epic"
+      "epic": "Epic",
+      "legendary": "Legendary"
     },
     "source": {
       "starter": "Starter",
       "taste": "Taste Unlock",
       "duo": "Duo Set",
-      "premium": "Premium"
+      "premium": "Premium",
+      "film": "Film Collection"
     },
     "socket": {
       "head": "Head",
@@ -1111,7 +1117,9 @@
       "slow": "Your payment is still being processed. The item shows up here as soon as it's confirmed.",
       "again": "Check again",
       "dismiss": "Dismiss",
-      "preview": "Preview only. Checkout doesn't run on this page."
+      "preview": "Preview only. Checkout doesn't run on this page.",
+      "coinsDone": "Payment confirmed. Your coins are in.",
+      "coinsSlow": "Your payment is still being processed. Your coins show up here as soon as it's confirmed."
     },
     "pfp": {
       "title": "Profile picture",
@@ -1135,6 +1143,48 @@
       "saving": "Saving…",
       "saved": "Profile picture updated",
       "privacy": "Photos are resized on our server and their metadata, like location, is removed. Your profile picture is public."
+    },
+    "film": {
+      "trialTitle": "Free costume trial",
+      "trialBody": "Wear every film costume until {date}.",
+      "trialOverTitle": "Your free trial has ended",
+      "trialOverBody": "Costumes you unlocked stay yours. Unlock more with coins.",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "ended": "Ended",
+      "coinsLabel": "{count, plural, one {# coin} other {# coins}}",
+      "coinsUnit": "coins",
+      "topUp": "Top up",
+      "topUpCoins": "Top up coins",
+      "from": "From {title}",
+      "letterboxd": "View on Letterboxd",
+      "trialItem": "Free to wear until {date}. Unlock it for {price} coins to keep wearing it after that.",
+      "lockedItem": "Unlock it for {price} coins to wear it.",
+      "needMore": "{count, plural, one {You need # more coin} other {You need # more coins}}",
+      "unlockFor": "Unlock for {price} coins",
+      "confirm": "Spend {price} of your {balance} coins on {name}?",
+      "confirmYes": "Unlock",
+      "unlocking": "Unlocking…",
+      "unlocked": "{name} is yours. {balance, plural, one {# coin} other {# coins}} left.",
+      "tilePrice": "{count} coins to unlock",
+      "tileTrial": "free during your trial",
+      "titles": {
+        "fightClub": "Fight Club",
+        "littleMissSunshine": "Little Miss Sunshine",
+        "justiceLeague": "Justice League"
+      }
+    },
+    "coins": {
+      "title": "Top up coins",
+      "lede": "Coins unlock film costumes. You pay on Polar's secure checkout.",
+      "comingSoon": "Coin top-ups open soon. Trial costumes keep working until your trial ends.",
+      "balance": "Balance: {count, plural, one {# coin} other {# coins}}",
+      "missing": "{count, plural, one {You need # more.} other {You need # more.}}",
+      "enough": "Covers what you need",
+      "packHint": "One-time purchase",
+      "buyFor": "Buy for {price}",
+      "buy": "Buy",
+      "opening": "Opening checkout…",
+      "fineprint": "Coins don't expire and can't be exchanged for money. Costumes you unlock are yours to keep."
     }
   },
   "profile": {

@@ -26,6 +26,9 @@ import {
   profileFixture,
   wardrobeItems,
   wardrobeItemsNew,
+  coinPacksFixture,
+  filmEnded,
+  filmTrial,
   wardrobeLoadout,
 } from '../fixtures';
 import { ProfileView } from '@/components/identity/ProfileView';
@@ -113,6 +116,10 @@ const VIEWS: Record<string, View> = {
   'wardrobe-decoration': () => <Wardrobe tab="decoration" />,
   'wardrobe-pfp': () => <Wardrobe tab="pfp" />,
   'wardrobe-checkout': () => <Wardrobe tab="decoration" checkout />,
+  // Kostum film: trial jalan / trial habis (saldo kurang) / sheet top-up kebuka.
+  'wardrobe-film': () => <WardrobeFilm data={filmTrial} />,
+  'wardrobe-film-ended': () => <WardrobeFilm data={filmEnded} selected="batman-justice-league" />,
+  'wardrobe-film-topup': () => <WardrobeFilm data={filmEnded} topUp />,
   'wardrobe-new': () => (
     <App>
       <WardrobeView items={wardrobeItemsNew} loadout={DEFAULT_LOADOUT} signatureColor={null} username={null} billingEnabled={false} checkoutReturn={false} fixture />
@@ -140,6 +147,28 @@ const VIEWS: Record<string, View> = {
   'lobby-thread': (l) => <App><LobbyFixture demo={{ room: 'main', panel: { tab: 'chats', sheet: true, thread: '00000000-0000-4000-8000-0000000000c1' } }} locale={l} /></App>,
   'lobby-inbox': (l) => <App><LobbyFixture inboxDemo locale={l} /></App>,
 };
+
+function WardrobeFilm({ data, selected, topUp = false }: { data: typeof filmTrial; selected?: string; topUp?: boolean }) {
+  return (
+    <App>
+      <WardrobeView
+        items={data.items}
+        loadout={data.loadout}
+        signatureColor="#198294"
+        username="popcornpilot"
+        billingEnabled
+        coins={data.coins}
+        trial={data.trial}
+        coinPacks={coinPacksFixture}
+        checkoutReturn={false}
+        fixture
+        initialTab="film"
+        initialSelected={selected ? data.items.find((i) => i.slug === selected)?.id : undefined}
+        initialTopUp={topUp}
+      />
+    </App>
+  );
+}
 
 function Wardrobe({ tab, checkout = false }: { tab: WardrobeTab; checkout?: boolean }) {
   return (

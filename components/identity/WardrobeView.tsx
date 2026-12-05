@@ -15,6 +15,9 @@ import type { PublicLoadout } from '@/lib/profile/public';
 import { AvatarStage } from './AvatarStage';
 import { AvatarWithDecoration } from './AvatarWithDecoration';
 import { CheckoutReturn } from './CheckoutReturn';
+import { CoinTopUp } from './CoinTopUp';
+import { FilmPass } from './FilmPass';
+import { filmInfo } from './films';
 import { ItemInfo } from './ItemInfo';
 import { ItemTile, NoneTile } from './ItemTile';
 import { itemKey } from './item-key';
@@ -22,15 +25,20 @@ import { PfpPanel, type PfpDraft } from './PfpPanel';
 import {
   SKIN_TONES,
   TABS,
+  filmGroups,
   isMainSlot,
   isWorn,
   itemsInTab,
+  rememberCheckoutCoins,
   rememberCheckoutSku,
   slotFor,
+  tabOf,
   takeOff,
   wear,
   withSlotFrom,
   wornSlug,
+  type CoinPack,
+  type CostumeTrial,
   type Slot,
   type WardrobeItem,
   type WardrobeTab,
@@ -47,11 +55,20 @@ export interface WardrobeProps {
   /** Username terverifikasi (buat link profil publik); null = belum punya profil publik. */
   username: string | null;
   billingEnabled: boolean;
+  /** Saldo koin dari server (kostum film). */
+  coins?: number;
+  /** Trial kostum film 14 hari sejak daftar. */
+  trial?: CostumeTrial | null;
+  /** Paket koin aktif (kosong = top-up "segera hadir"). */
+  coinPacks?: CoinPack[];
   /** Balik dari checkout (`?checkout_id=`): cek status ke server. */
   checkoutReturn: boolean;
   /** /styleguide/views: tanpa API, perubahan cuma di state lokal. */
   fixture?: boolean;
   initialTab?: WardrobeTab;
+  /** Lab: item yang langsung kepilih / sheet top-up langsung kebuka. */
+  initialSelected?: string;
+  initialTopUp?: boolean;
 }
 
 /**
@@ -59,13 +76,36 @@ export interface WardrobeProps {
  * 8 tab item, kartu detail. Item yang dimiliki langsung dipasang pas diklik (optimistic, server yang mutusin lewat
  * `equip_item`); item yang kekunci bisa DICOBA di panggung dulu, lengkap dengan syarat & progresnya.
  */
-export function WardrobeView({ items, loadout: initial, signatureColor, username, billingEnabled, checkoutReturn, fixture, initialTab = 'hair' }: WardrobeProps) {
+export function WardrobeView({
+  items: initialItems,
+  loadout: initial,
+  signatureColor,
+  username,
+  billingEnabled,
+  coins: initialCoins = 0,
+  trial = null,
+  coinPacks = [],
+  checkoutReturn,
+  fixture,
+  initialTab = 'film',
+  initialSelected,
+  initialTopUp = false,
+}: WardrobeProps) {
   const t = useTranslations();
   const locale = useLocale();
   const baseId = useId();
   const [loadout, setLoadout] = useState(initial);
+  // Koin & item yang baru dibeli di halaman ini (jawaban server), biar nggak perlu muat ulang.
+  const [coins, setCoins] = useState(initialCoins);
+  const [bought, setBought] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [unlocking, setUnlocking] = useState(false);
+  const [topUp, setTopUp] = useState<{ open: boolean; missing: number }>({ open: initialTopUp, missing: 0 });
+  const [packBusy, setPackBusy] = useState<string | null>(null);
+  const items = bought.size
+    ? initialItems.map((i) => (bought.has(i.id) ? { ...i, owned: true, wearable: true, acquiredAt: bought.get(i.id) ?? null } : i))
+    : initialItems;
   const [tab, setTab] = useState<WardrobeTab>(initialTab);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialSelected ?? null);
   const [busySlot, setBusySlot] = useState<Slot | 'skin' | null>(null);
   const [buying, setBuying] = useState(false);
   // Banner balik-dari-checkout disimpan lokal: `?checkout_id` dibuang dari URL pas pembelian masuk (prop jadi false),
@@ -96,7 +136,10 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
   // Balik dari Polar pakai tombol Back (halaman dari bfcache): tombol Beli jangan nyangkut di "Membeli…".
   useEffect(() => {
     const onShow = (e: PageTransitionEvent) => {
-      if (e.persisted) setBuying(false);
+      if (e.persisted) {
+        setBuying(false);
+        setPackBusy(null);
+      }
     };
     window.addEventListener('pageshow', onShow);
     return () => window.removeEventListener('pageshow', onShow);
@@ -109,10 +152,11 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
   }, [draftUrl]);
 
   const tabItems = itemsInTab(items, tab);
-  const selected = items.find((i) => i.id === selectedId && i.kind === tab) ?? null;
+  const selected = items.find((i) => i.id === selectedId && tabOf(i) === tab) ?? null;
   // Default kartu detail = item yang lagi dipakai di tab ini.
   const shown = selected ?? tabItems.find((i) => isWorn(i, loadout)) ?? null;
-  const trying = selected && !selected.owned ? selected : null;
+  // Dicoba di panggung = item yang belum boleh dipakai (kekunci). Kostum film selama trial langsung dipasang.
+  const trying = selected && !selected.wearable ? selected : null;
   const preview = trying ? wear(loadout, trying) : loadout;
   const pfpTab = tab === 'pfp' || tab === 'decoration';
   const decorationItem = items.find((i) => i.kind === 'decoration' && i.slug === preview.decoration) ?? null;
@@ -145,7 +189,7 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
   };
 
   const onWear = (item: WardrobeItem) => {
-    if (!item.owned || busySlot) return;
+    if (!item.wearable || busySlot) return;
     const slot = slotFor(item);
     if (wornSlug(loadout, slot) === item.slug) return;
     void commit(slot, wear(loadout, item), item.id, t('wardrobe.nowWearing', { name: t(itemKey(item.slug)) }));
@@ -158,7 +202,7 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
 
   const onPick = (item: WardrobeItem) => {
     setSelectedId(item.id);
-    if (!item.owned) {
+    if (!item.wearable) {
       announce(t('wardrobe.tryingOn', { name: t(itemKey(item.slug)) }));
       return;
     }
@@ -212,6 +256,56 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
     window.location.assign(res.data.url);
   };
 
+  /** Buka kostum film pakai koin (server motong saldo). Berhasil = langsung dipakai kalau belum. */
+  const onUnlock = async (item: WardrobeItem) => {
+    if (unlocking || item.owned || item.priceCoins === null) return;
+    const name = t(itemKey(item.slug));
+    setUnlocking(true);
+    let balance: number;
+    if (fixture) {
+      balance = coins - item.priceCoins;
+    } else {
+      const res = await api<{ balance: number }>('/api/me/items/buy', { body: { itemId: item.id } });
+      if (!res.ok) {
+        setUnlocking(false);
+        if (res.code === 'insufficient_coins') setTopUp({ open: true, missing: Math.max(0, item.priceCoins - coins) });
+        announce(t(errorKey(res.code)), 'error');
+        return;
+      }
+      balance = res.data.balance;
+    }
+    setUnlocking(false);
+    setCoins(balance);
+    setBought((m) => new Map(m).set(item.id, new Date().toISOString()));
+    announce(t('wardrobe.film.unlocked', { name, balance }));
+    const unlocked = { ...item, owned: true, wearable: true };
+    if (!isWorn(unlocked, loadout)) {
+      const slot = slotFor(unlocked);
+      void commit(slot, wear(loadout, unlocked), unlocked.id, t('wardrobe.film.unlocked', { name, balance }));
+    }
+  };
+
+  /** Beli paket koin: checkout Polar (sama dengan item premium), saldo awal dicatat buat dicek pas balik. */
+  const onPack = async (pack: CoinPack) => {
+    if (packBusy) return;
+    if (fixture) {
+      announce(t('wardrobe.checkout.preview'));
+      return;
+    }
+    setPackBusy(pack.sku);
+    const res = await api<{ url: string }>('/api/billing/checkout', { body: { productId: pack.sku, locale } });
+    if (!res.ok) {
+      setPackBusy(null);
+      announce(t(errorKey(res.code)), 'error');
+      return;
+    }
+    rememberCheckoutSku(pack.sku);
+    rememberCheckoutCoins(coins);
+    window.location.assign(res.data.url);
+  };
+
+  const openTopUp = (missing = 0) => setTopUp({ open: true, missing });
+
   const selectTab = (next: WardrobeTab, focus = false) => {
     setTab(next);
     setSelectedId(null);
@@ -229,11 +323,44 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
   };
 
   const counts = (k: WardrobeTab) => {
-    const list = items.filter((i) => i.kind === k);
+    const list = k === 'pfp' ? [] : items.filter((i) => tabOf(i) === k);
     return { owned: list.filter((i) => i.owned).length, total: list.length };
   };
 
   const stageLabel = trying ? t('wardrobe.stagePreviewAlt', { name: t(itemKey(trying.slug)) }) : t('wardrobe.stageAlt');
+
+  const info = (item: WardrobeItem) => (
+    <ItemInfo
+      key={item.id}
+      item={item}
+      worn={isWorn(item, loadout)}
+      busy={busySlot !== null}
+      billingEnabled={billingEnabled}
+      buying={buying}
+      coins={coins}
+      trial={trial}
+      unlocking={unlocking}
+      onWear={onWear}
+      onTakeOff={(i) => onTakeOff(slotFor(i))}
+      onBuy={onBuy}
+      onUnlock={onUnlock}
+      onTopUp={openTopUp}
+    />
+  );
+
+  const tile = (item: WardrobeItem, shortName?: string) => (
+    <ItemTile
+      key={item.id}
+      item={item}
+      loadout={loadout}
+      signatureColor={signatureColor}
+      worn={isWorn(item, loadout)}
+      selected={shown?.id === item.id}
+      busy={busySlot === slotFor(item)}
+      onPick={onPick}
+      shortName={shortName}
+    />
+  );
 
   return (
     <div className="flex flex-col gap-6" style={accentStyle(signatureColor)}>
@@ -357,7 +484,37 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
           </div>
 
           <div id={`${baseId}-panel`} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab}`} className="flex flex-col gap-5">
-            {tab === 'pfp' ? (
+            {tab === 'film' ? (
+              <>
+                <TabIntro tab="film" />
+                <FilmPass trial={trial} coins={coins} onTopUp={() => openTopUp(0)} />
+                {filmGroups(items).map((g) => {
+                  const film = filmInfo(g.film);
+                  if (!film) return null;
+                  const headingId = `${baseId}-film-${g.film}`;
+                  const title = t(`wardrobe.film.titles.${film.key}`);
+                  // Judul film udah jadi heading grup: di kotak cukup "Tyler Durden", bukan "Tyler Durden – Fight Club".
+                  const short = (item: WardrobeItem) => {
+                    const full = t(itemKey(item.slug));
+                    const suffix = ` – ${title}`;
+                    return full.endsWith(suffix) ? full.slice(0, -suffix.length) : undefined;
+                  };
+                  return (
+                    <section key={g.film} aria-labelledby={headingId} className="flex flex-col gap-2">
+                      <h3 id={headingId} className="flex items-baseline gap-2 text-lg font-semibold text-ivory">
+                        {title}
+                        <span className="font-mono text-xs font-normal tabular-nums text-muted">{film.year}</span>
+                      </h3>
+                      <ul className="grid grid-cols-3 gap-1 sm:grid-cols-4" aria-labelledby={headingId}>
+                        {g.items.map((item) => tile(item, short(item)))}
+                      </ul>
+                      {shown && shown.film === g.film && info(shown)}
+                    </section>
+                  );
+                })}
+                {tabItems.length === 0 && <p className="rounded-card border border-dashed border-line p-5 text-sm text-muted">{t('wardrobe.emptyTab')}</p>}
+              </>
+            ) : tab === 'pfp' ? (
               <PfpPanel
                 loadout={loadout}
                 signatureColor={signatureColor}
@@ -399,32 +556,10 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
                       )}
                     </NoneTile>
                   )}
-                  {tabItems.map((item) => (
-                    <ItemTile
-                      key={item.id}
-                      item={item}
-                      loadout={loadout}
-                      signatureColor={signatureColor}
-                      worn={isWorn(item, loadout)}
-                      selected={shown?.id === item.id}
-                      busy={busySlot === slotFor(item)}
-                      onPick={onPick}
-                    />
-                  ))}
+                  {tabItems.map((item) => tile(item))}
                 </ul>
                 {tabItems.length === 0 && <p className="rounded-card border border-dashed border-line p-5 text-sm text-muted">{t('wardrobe.emptyTab')}</p>}
-                {shown && (
-                  <ItemInfo
-                    item={shown}
-                    worn={isWorn(shown, loadout)}
-                    busy={busySlot !== null}
-                    billingEnabled={billingEnabled}
-                    buying={buying}
-                    onWear={onWear}
-                    onTakeOff={(i) => onTakeOff(slotFor(i))}
-                    onBuy={onBuy}
-                  />
-                )}
+                {shown && info(shown)}
               </>
             )}
             {/* Live region selalu kepasang (isinya aja yang ganti), biar pengumuman pertama juga kebaca pembaca layar. */}
@@ -446,6 +581,17 @@ export function WardrobeView({ items, loadout: initial, signatureColor, username
           </div>
         </div>
       </div>
+
+      <CoinTopUp
+        open={topUp.open}
+        onClose={() => setTopUp({ open: false, missing: 0 })}
+        packs={coinPacks}
+        billingEnabled={billingEnabled}
+        coins={coins}
+        missing={topUp.missing}
+        busySku={packBusy}
+        onBuy={onPack}
+      />
     </div>
   );
 }

@@ -1,13 +1,16 @@
 import { genreSlug } from '@/lib/tmdb/genres';
+import type { CostumeTrial } from '@/lib/items/trial';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
 import type { Socket } from '@/lib/types';
+import { FILMS } from './films';
 
 /**
  * Logika murni Ruang Ganti (B5): item → tab & slot, pasang/lepas di loadout (buat preview & optimistic update),
  * teks syarat unlock, validasi bingkai dekorasi. Yang nentuin boleh/nggak tetap server (`equip_item`).
  */
 
-export const TABS = ['hair', 'outfit', 'accessory', 'aura', 'pose', 'backdrop', 'pfp', 'decoration'] as const;
+/** `film` = koleksi kostum film (outfit, aksesori, latar dari film; docs/film-costumes.md). Tab lain nggak ikut nampilin item film. */
+export const TABS = ['film', 'hair', 'outfit', 'accessory', 'aura', 'pose', 'backdrop', 'pfp', 'decoration'] as const;
 export type WardrobeTab = (typeof TABS)[number];
 
 /** Soket aksesori (kind `accessory`). `aura` dipisah karena punya tab sendiri. */
@@ -18,8 +21,10 @@ export type Slot = 'hair' | 'outfit' | 'pose' | 'backdrop' | 'decoration' | 'aur
 const MAIN_SLOTS = ['hair', 'outfit', 'pose', 'backdrop'] as const;
 type MainSlot = (typeof MAIN_SLOTS)[number];
 
-export type Rarity = 'common' | 'rare' | 'epic';
-export type Source = 'starter' | 'taste' | 'duo' | 'premium';
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
+/** Warna permata kelangkaan: turunan terang dari warna logo (kontras ≥ 3:1 di atas arang; ikon, bukan teks). */
+export const RARITY_GEM: Record<Rarity, string> = { common: '#B7BBC2', rare: '#5FC0CF', epic: '#D98AC4', legendary: '#F2A65A' };
+export type Source = 'starter' | 'taste' | 'duo' | 'premium' | 'film';
 
 export interface DecorationFrame {
   animated: string;
@@ -30,7 +35,7 @@ export interface DecorationFrame {
 export interface WardrobeItem {
   id: string;
   slug: string;
-  kind: Exclude<WardrobeTab, 'pfp'>;
+  kind: Exclude<WardrobeTab, 'pfp' | 'film'>;
   rarity: Rarity;
   source: Source;
   premium: boolean;
@@ -39,16 +44,31 @@ export interface WardrobeItem {
   frame: DecorationFrame | null;
   unlock: { rule: string; target: number } | null;
   owned: boolean;
+  /** Boleh dipasang sekarang (dimiliki, atau kostum film selama trial). Server tetap yang mutusin. */
+  wearable: boolean;
   acquiredAt: string | null;
   progress: { current: number; target: number; remaining: number } | null;
   /** Produk toko (cuma item premium yang dijual). Harga buat tampilan; yang ditagih tetap dari Polar. */
   product: { sku: string; priceCents: number | null; currency: string | null } | null;
+  /** Harga koin (kostum film). Yang motong saldo tetap database (`buy_item_with_coins`). */
+  priceCoins: number | null;
+  /** slug film (cuma koleksi film yang dikenal di `FILMS`), mis. `fight-club`. */
+  film: string | null;
+  tmdbId: number | null;
+}
+
+/** Paket koin (produk Polar tanpa item). Harga cuma tampilan. */
+export interface CoinPack {
+  sku: string;
+  coins: number;
+  priceCents: number | null;
+  currency: string | null;
 }
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const FRAME_PATH = /^\/items\/frames\/[a-z0-9]+(-[a-z0-9]+)*\.webp$/;
-const KINDS = new Set<string>(TABS.filter((t) => t !== 'pfp'));
-const RARITIES = new Set<string>(['common', 'rare', 'epic']);
+const KINDS = new Set<string>(TABS.filter((t) => t !== 'pfp' && t !== 'film'));
+const RARITIES = new Set<string>(['common', 'rare', 'epic', 'legendary']);
 
 /** Bingkai dekorasi cuma dari folder publik kita (frame2d di katalog). Selain itu null. */
 export function decorationFrame(raw: unknown): DecorationFrame | null {
@@ -69,8 +89,14 @@ export interface RawWardrobeItem {
   rig2d: unknown;
   unlock: { rule: string; target: number } | null;
   owned: boolean;
+  /** Dari `wardrobeFor`; nggak ada = sama dengan owned. */
+  wearable?: boolean;
   acquiredAt: string | null;
   progress: { current: number; target: number; remaining: number } | null;
+  priceCoins?: number | null;
+  collection?: string | null;
+  film?: string | null;
+  tmdbId?: number | null;
 }
 
 /** Katalog server → item client. Item dengan kind/slug aneh dibuang (nggak bisa dipasang juga). */
@@ -87,7 +113,11 @@ export function toWardrobeItems(
     const socket = kind === 'accessory' && (ACCESSORY_SOCKETS as readonly unknown[]).includes(socketRaw) ? (socketRaw as AccessorySocket) : null;
     if (kind === 'accessory' && !socket) continue;
     const p = productOf.get(i.id);
-    const source: Source = i.premium ? 'premium' : i.source === 'taste' || i.source === 'duo' ? i.source : 'starter';
+    // Koleksi film cuma kalau filmnya dikenal (judul + tahun ada di FILMS); selain itu dibuang, biar nggak nyasar ke tab lain.
+    const film = i.collection === 'film' ? (i.film && Object.hasOwn(FILMS, i.film) ? i.film : null) : null;
+    if (i.collection === 'film' && !film) continue;
+    const source: Source = film ? 'film' : i.premium ? 'premium' : i.source === 'taste' || i.source === 'duo' ? i.source : 'starter';
+    const priceCoins = typeof i.priceCoins === 'number' && Number.isInteger(i.priceCoins) && i.priceCoins > 0 ? i.priceCoins : null;
     out.push({
       id: i.id,
       slug: i.slug,
@@ -99,9 +129,13 @@ export function toWardrobeItems(
       frame: kind === 'decoration' ? decorationFrame(i.frame2d) : null,
       unlock: i.unlock,
       owned: i.owned,
+      wearable: i.owned || (film !== null && i.wearable === true),
       acquiredAt: i.acquiredAt,
       progress: i.progress,
       product: p ? { sku: p.sku, priceCents: p.priceCents, currency: p.currency } : null,
+      priceCoins,
+      film,
+      tmdbId: film && typeof i.tmdbId === 'number' && i.tmdbId > 0 ? i.tmdbId : null,
     });
   }
   return out;
@@ -173,7 +207,7 @@ export function progressPercent(p: WardrobeItem['progress']): number {
 }
 
 /** Urutan di grid: yang dimiliki dulu, lalu yang paling dekat kebuka, lalu kelangkaan. */
-const RARITY_ORDER: Record<Rarity, number> = { common: 0, rare: 1, epic: 2 };
+const RARITY_ORDER: Record<Rarity, number> = { common: 0, rare: 1, epic: 2, legendary: 3 };
 const DEFAULT_SLUGS = new Set<string>([DEFAULT_LOADOUT.hair, DEFAULT_LOADOUT.outfit, DEFAULT_LOADOUT.pose, DEFAULT_LOADOUT.backdrop]);
 export function sortForTab(items: readonly WardrobeItem[]): WardrobeItem[] {
   return [...items].sort(
@@ -185,8 +219,46 @@ export function sortForTab(items: readonly WardrobeItem[]): WardrobeItem[] {
   );
 }
 
+/** Tab tempat item tampil: koleksi film ngumpul di tab Film, sisanya per jenis. */
+export const tabOf = (item: Pick<WardrobeItem, 'kind' | 'film'>): Exclude<WardrobeTab, 'pfp'> => (item.film ? 'film' : item.kind);
+
 export function itemsInTab(items: readonly WardrobeItem[], tab: WardrobeTab): WardrobeItem[] {
-  return tab === 'pfp' ? [] : sortForTab(items.filter((i) => i.kind === tab));
+  if (tab === 'pfp') return [];
+  if (tab === 'film') return filmGroups(items).flatMap((g) => g.items);
+  return sortForTab(items.filter((i) => tabOf(i) === tab));
+}
+
+const FILM_KIND_ORDER: Record<string, number> = { outfit: 0, hair: 1, accessory: 2, aura: 3, pose: 4, backdrop: 5, decoration: 6 };
+
+/** Tab Film: dikelompokin per film (urutan `FILMS`), di dalamnya kostum dulu, lalu aksesori, lalu latar. */
+export function filmGroups(items: readonly WardrobeItem[]): { film: string; tmdbId: number | null; items: WardrobeItem[] }[] {
+  return Object.keys(FILMS)
+    .map((film) => {
+      const list = items
+        .filter((i) => i.film === film)
+        .sort((x, y) => (FILM_KIND_ORDER[x.kind] ?? 9) - (FILM_KIND_ORDER[y.kind] ?? 9) || RARITY_ORDER[y.rarity] - RARITY_ORDER[x.rarity] || x.slug.localeCompare(y.slug));
+      return { film, tmdbId: list.find((i) => i.tmdbId)?.tmdbId ?? null, items: list };
+    })
+    .filter((g) => g.items.length > 0);
+}
+
+/**
+ * Keadaan kostum film buat tombol & teks (tampilan aja; yang mutusin tetap database):
+ * `owned` udah dibeli · `trial` gratis dipakai selama trial · `buy` saldo cukup · `short` saldo kurang · `unpriced` nggak dijual.
+ */
+export type CoinState = 'owned' | 'trial' | 'buy' | 'short' | 'unpriced';
+export function coinState(item: Pick<WardrobeItem, 'owned' | 'wearable' | 'priceCoins'>, coins: number): CoinState {
+  if (item.owned) return 'owned';
+  if (item.wearable) return 'trial';
+  if (item.priceCoins === null) return 'unpriced';
+  return coins >= item.priceCoins ? 'buy' : 'short';
+}
+
+/** Paket koin terkecil yang nutup kekurangan (buat disorot di sheet top-up), atau paket terbesar kalau nggak ada yang cukup. */
+export function suggestedPack(packs: readonly CoinPack[], missing: number): CoinPack | null {
+  if (!packs.length) return null;
+  const sorted = [...packs].sort((a, b) => a.coins - b.coins);
+  return sorted.find((p) => p.coins >= missing) ?? sorted[sorted.length - 1]!;
 }
 
 /** Warna kulit preset (original, rentang terang → gelap). Default sama dengan DEFAULT_LOADOUT.skinTone. */
@@ -247,6 +319,8 @@ export function hasFreshEntitlement(list: readonly Entitlement[], now = Date.now
 
 /** Kunci sessionStorage buat SKU yang lagi dibeli (per tab, hilang pas tab ditutup). */
 export const CHECKOUT_SKU_KEY = 'mb:checkout-sku';
+/** Saldo koin sebelum beli paket koin (paket bisa dibeli berkali-kali, jadi "ada entitlement aktif" bukan tanda selesai). */
+export const CHECKOUT_COINS_KEY = 'mb:checkout-coins';
 /** Sama dengan constraint `products.sku` + zod checkout. */
 const SKU_SHAPE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -269,14 +343,49 @@ export function pendingCheckoutSku(storage: Pick<Storage, 'getItem'> | null = sa
   }
 }
 
-/** Hapus SKU yang ditunggu (pembelian udah masuk). */
+/** Hapus SKU (dan saldo awal paket koin) yang ditunggu (pembelian udah masuk). */
 export function clearCheckoutSku(storage: Pick<Storage, 'removeItem'> | null = safeSession()): void {
   try {
     storage?.removeItem(CHECKOUT_SKU_KEY);
+    storage?.removeItem(CHECKOUT_COINS_KEY);
   } catch {
     /* abaikan */
   }
 }
+
+/** Beli paket koin: simpan saldo sebelum pindah ke checkout. */
+export function rememberCheckoutCoins(balance: number, storage: Pick<Storage, 'setItem'> | null = safeSession()): void {
+  try {
+    storage?.setItem(CHECKOUT_COINS_KEY, String(Math.trunc(balance)));
+  } catch {
+    /* storage nggak bisa ditulis */
+  }
+}
+
+export function pendingCheckoutCoins(storage: Pick<Storage, 'getItem'> | null = safeSession()): number | null {
+  try {
+    const v = storage?.getItem(CHECKOUT_COINS_KEY) ?? null;
+    return v !== null && /^-?\d{1,9}$/.test(v) ? Number(v) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Pembelian udah masuk? Paket koin (`coinsBefore` diketahui): saldo dari server naik dari saldo sebelum checkout.
+ * Item: entitlement aktif buat SKU itu (`hasFreshEntitlement`).
+ */
+export function checkoutLanded(
+  status: { entitlements: readonly Entitlement[]; coins?: number },
+  sku: string | null,
+  coinsBefore: number | null,
+  now = Date.now(),
+): boolean {
+  if (coinsBefore !== null) return typeof status.coins === 'number' && status.coins > coinsBefore;
+  return hasFreshEntitlement(status.entitlements, now, sku);
+}
+
+export type { CostumeTrial };
 
 function safeSession(): Storage | null {
   try {

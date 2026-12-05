@@ -18,7 +18,7 @@ export interface ProfilePageData extends PublicProfile {
   badgeItems: ProfileBadgeItem[];
 }
 
-const RARITY_ORDER: Record<Rarity, number> = { epic: 0, rare: 1, common: 2 };
+const RARITY_ORDER: Record<Rarity, number> = { legendary: 0, epic: 1, rare: 2, common: 3 };
 
 /**
  * Profil publik buat halaman /u/[username] (Orang B tiruan/haigie). Isi dari `publicProfile` (A5: cuma data publik,

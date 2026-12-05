@@ -18,14 +18,17 @@ export const POST = route({ name: 'billing.checkout', auth: 'user', limit: 'chec
   const db = createAdminClient();
   const { data: product, error } = await db
     .from('products')
-    .select('sku, polar_product_id, item_id')
+    .select('sku, polar_product_id, item_id, coins')
     .eq('sku', input.productId)
     .eq('active', true)
     .maybeSingle();
   if (error) throw error;
   if (!product?.polar_product_id) throw new HttpError('not_found', 404);
-  const { data: owned } = await db.from('entitlements').select('id').eq('user_id', user.id).eq('sku', product.sku).eq('status', 'active').limit(1);
-  if (owned?.length) throw new HttpError('already_owned', 409);
+  // Item cuma bisa dibeli sekali; paket koin boleh dibeli berkali-kali.
+  if (product.coins === null) {
+    const { data: owned } = await db.from('entitlements').select('id').eq('user_id', user.id).eq('sku', product.sku).eq('status', 'active').limit(1);
+    if (owned?.length) throw new HttpError('already_owned', 409);
+  }
 
   const successUrl = new URL(`/${input.locale}/wardrobe?checkout_id={CHECKOUT_ID}`, publicEnv().NEXT_PUBLIC_SITE_URL).toString();
   const checkout = await createCheckout(config, {

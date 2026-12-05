@@ -2,7 +2,8 @@ import type { BlendPageData } from '@/app/[locale]/_lib/blend.server';
 import type { BlendListItem } from '@/lib/blend/list.server';
 import type { Rec, SharedWatch, Shelves } from '@/lib/types';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
-import { toWardrobeItems, type RawWardrobeItem } from '@/components/identity/wardrobe';
+import { toWardrobeItems, type CoinPack, type RawWardrobeItem } from '@/components/identity/wardrobe';
+import { costumeTrial } from '@/lib/items/trial';
 
 /**
  * Data contoh buat /styleguide/views (QA visual tanpa Supabase). Semua nama & angka karangan; nggak ada data orang asli.
@@ -213,6 +214,53 @@ const SEED: SeedRow[] = [
 
 const itemId = (i: number) => `00000000-0000-4000-9000-${String(i + 1).padStart(12, '0')}`;
 
+type FilmRow = [slug: string, kind: string, rarity: string, socket: string, priceCoins: number, film: string, tmdbId: number];
+/** Sama dengan supabase/migrations/20261216000001_film_costumes.sql (tes ngecek). */
+export const FILM_SEED: FilmRow[] = [
+  ['tyler-durden-fight-club', 'outfit', 'epic', 'outfit', 200, 'fight-club', 550],
+  ['the-narrator-fight-club', 'outfit', 'rare', 'outfit', 120, 'fight-club', 550],
+  ['marla-singer-fight-club', 'outfit', 'rare', 'outfit', 120, 'fight-club', 550],
+  ['soap-bar-fight-club', 'accessory', 'common', 'handR', 80, 'fight-club', 550],
+  ['olive-hoover-little-miss-sunshine', 'outfit', 'epic', 'outfit', 200, 'little-miss-sunshine', 773],
+  ['olive-glasses-little-miss-sunshine', 'accessory', 'common', 'face', 80, 'little-miss-sunshine', 773],
+  ['dwayne-hoover-little-miss-sunshine', 'outfit', 'rare', 'outfit', 120, 'little-miss-sunshine', 773],
+  ['hoover-bus-little-miss-sunshine', 'backdrop', 'epic', 'backdrop', 200, 'little-miss-sunshine', 773],
+  ['superman-justice-league', 'outfit', 'epic', 'outfit', 200, 'justice-league', 141052],
+  ['batman-justice-league', 'outfit', 'legendary', 'outfit', 300, 'justice-league', 141052],
+  ['wonder-woman-justice-league', 'outfit', 'epic', 'outfit', 200, 'justice-league', 141052],
+  ['wonder-tiara-justice-league', 'accessory', 'rare', 'head', 120, 'justice-league', 141052],
+  ['the-flash-justice-league', 'outfit', 'epic', 'outfit', 200, 'justice-league', 141052],
+  ['aquaman-justice-league', 'outfit', 'rare', 'outfit', 120, 'justice-league', 141052],
+  ['cyborg-justice-league', 'outfit', 'epic', 'outfit', 200, 'justice-league', 141052],
+];
+const filmItemId = (i: number) => `00000000-0000-4000-9100-${String(i + 1).padStart(12, '0')}`;
+
+/** Kostum film contoh: `owned` = slug yang udah dibeli; `trialActive` = masih trial (semua bisa dipakai). */
+export function filmRaw(owned: readonly string[], trialActive: boolean): RawWardrobeItem[] {
+  return FILM_SEED.map(([slug, kind, rarity, socket, priceCoins, film, tmdbId], i) => {
+    const has = owned.includes(slug);
+    return {
+      id: filmItemId(i),
+      slug,
+      kind,
+      rarity,
+      source: 'shop',
+      premium: false,
+      frame2d: null,
+      rig2d: { socket, value: slug },
+      unlock: null,
+      owned: has,
+      wearable: has || trialActive,
+      acquiredAt: has ? iso(-3) : null,
+      progress: null,
+      priceCoins,
+      collection: 'film',
+      film,
+      tmdbId,
+    };
+  });
+}
+
 /** Katalog contoh: `owned` = slug item selera/duo/premium yang udah dimiliki, `progress` = [sekarang] per slug. */
 export function wardrobeRaw(owned: readonly string[], progress: Record<string, number>): RawWardrobeItem[] {
   return SEED.map(([slug, kind, rarity, source, extra = {}], i) => {
@@ -247,7 +295,33 @@ export const wardrobeItems = toWardrobeItems(
   [{ sku: 'velvet-curtain', itemId: itemId(SEED.findIndex((s) => s[0] === 'velvet-curtain')), priceCents: 299, currency: 'USD' }],
 );
 
-export const wardrobeItemsNew = toWardrobeItems(wardrobeRaw([], {}));
+export const wardrobeItemsNew = toWardrobeItems([...wardrobeRaw([], {}), ...filmRaw([], true)]);
+
+// ---------- Kostum film: trial + koin ----------
+
+export const coinPacksFixture: CoinPack[] = [
+  { sku: 'coins-120', coins: 120, priceCents: 199, currency: 'USD' },
+  { sku: 'coins-650', coins: 650, priceCents: 999, currency: 'USD' },
+  { sku: 'coins-1400', coins: 1400, priceCents: 1999, currency: 'USD' },
+];
+
+const wardrobeBase = wardrobeRaw(['critic-eye-glasses', 'rose-petals'], { 'horror-gremlin-hoodie': 38, 'marathoner-eyes': 6 });
+
+/** Trial jalan (hari ke-5 dari 14), belum beli apa-apa, lagi make Superman. */
+export const filmTrial = {
+  items: toWardrobeItems([...wardrobeBase, ...filmRaw([], true)]),
+  loadout: { ...wardrobeLoadout, outfit: 'superman-justice-league', equipped: {} } satisfies PublicLoadout,
+  coins: 350,
+  trial: costumeTrial(iso(9.5)),
+};
+
+/** Trial habis: Tyler + sabun udah dibeli, saldo tinggal 80. */
+export const filmEnded = {
+  items: toWardrobeItems([...wardrobeBase, ...filmRaw(['tyler-durden-fight-club', 'soap-bar-fight-club'], false)]),
+  loadout: { ...wardrobeLoadout, outfit: 'tyler-durden-fight-club', equipped: { handR: 'soap-bar-fight-club' } } satisfies PublicLoadout,
+  coins: 80,
+  trial: costumeTrial(iso(-6)),
+};
 
 export const profileFixture = {
   username: 'popcornpilot',

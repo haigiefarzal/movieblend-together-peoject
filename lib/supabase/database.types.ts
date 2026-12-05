@@ -124,6 +124,12 @@ export type ItemRow = {
   rig2d: Json | null;
   unlock_rule: string | null;
   unlock_target: number | null;
+  /** Harga koin (item yang bisa dibeli pakai koin, mis. koleksi film). null = nggak dijual pakai koin. */
+  price_coins: number | null;
+  collection: 'film' | null;
+  /** slug film (koleksi film), mis. `fight-club`. */
+  film: string | null;
+  tmdb_id: number | null;
   active: boolean;
   created_at: string;
 };
@@ -135,10 +141,12 @@ export type InventoryRow = {
   duo_partner_id: string | null;
 };
 
+/** Produk Polar: item (item_id) ATAU paket koin (coins), nggak dua-duanya. */
 export type ProductRow = {
   sku: string;
   polar_product_id: string | null;
-  item_id: string;
+  item_id: string | null;
+  coins: number | null;
   price_cents: number | null;
   currency: string | null;
   active: boolean;
@@ -155,6 +163,20 @@ export type EntitlementRow = {
   status: 'active' | 'refunded' | 'revoked';
   granted_at: string;
   updated_at: string;
+};
+
+/** Saldo koin (boleh minus setelah refund paket). Client cuma baca punya sendiri; tulis lewat fungsi server. */
+export type CoinWalletRow = { user_id: string; balance: number; updated_at: string };
+
+export type CoinLedgerRow = {
+  id: number;
+  user_id: string;
+  delta: number;
+  reason: 'topup' | 'purchase' | 'refund' | 'adjust';
+  ref: string;
+  item_id: string | null;
+  balance_after: number;
+  created_at: string;
 };
 
 export type LetterboxdClaimRow = {
@@ -269,7 +291,9 @@ export type Database = {
       blend_shelves: Table<BlendShelvesRow, Pick<BlendShelvesRow, 'blend_id' | 'shelves'> & Partial<BlendShelvesRow>>;
       items: Table<ItemRow, Pick<ItemRow, 'slug' | 'name_key' | 'kind' | 'rarity' | 'source'> & Partial<ItemRow>>;
       inventory: Table<InventoryRow, Pick<InventoryRow, 'user_id' | 'item_id'> & Partial<InventoryRow>>;
-      products: Table<ProductRow, Pick<ProductRow, 'sku' | 'item_id'> & Partial<ProductRow>>;
+      products: Table<ProductRow, Pick<ProductRow, 'sku'> & Partial<ProductRow>>;
+      coin_wallets: Table<CoinWalletRow, never>;
+      coin_ledger: Table<CoinLedgerRow, never>;
       entitlements: Table<EntitlementRow, never>;
       letterboxd_claims: Table<LetterboxdClaimRow, Pick<LetterboxdClaimRow, 'user_id' | 'username' | 'code' | 'expires_at'> & Partial<LetterboxdClaimRow>>;
       billing_refunded_orders: Table<BillingRefundedOrderRow, never>;
@@ -291,6 +315,12 @@ export type Database = {
       set_skin_tone: { Args: { p_tone: string }; Returns: Json };
       billing_grant: { Args: { p_event_id: string; p_type: string; p_user: string; p_polar_product: string; p_order: string }; Returns: string };
       billing_revoke: { Args: { p_event_id: string; p_type: string; p_order: string; p_status?: string }; Returns: string };
+      /** Service role. Error di pesan: not_for_sale, already_owned, insufficient_coins, no_profile. */
+      buy_item_with_coins: { Args: { p_user: string; p_item_id: string }; Returns: { balance: number; itemId: string; slug: string } };
+      /** Service role. Lepas kostum film yang belum dibeli kalau trial udah habis; balikin jumlah yang dilepas. */
+      release_trial_items: { Args: { p_user: string }; Returns: number };
+      /** Service role. Akhir trial kostum film (daftar + 14 hari), null kalau profil nggak ada. */
+      costume_trial_ends: { Args: { p_user: string }; Returns: string | null };
       rate_limit_hit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };
       /** Cuma baca: allowed = hit berikutnya bakal lolos; remaining = sisa hit sebelum hit berikutnya. */
       rate_limit_peek: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };

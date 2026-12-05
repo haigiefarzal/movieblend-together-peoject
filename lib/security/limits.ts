@@ -22,6 +22,8 @@ export const LIMITS = {
   publicProfile: { by: 'ip', max: 120, windowSec: 10 * 60 },
   shareImage: { by: 'ip', max: 120, windowSec: 10 * 60 },
   checkout: { by: 'user', max: 10, windowSec: 60 * 60 },
+  /** Beli item pakai koin (kostum film). Saldo & harga dicek di database; ini rem klik beruntun. */
+  coinBuy: { by: 'user', max: 30, windowSec: 60 * 60 },
   // Dipisah: ekspor berkali-kali nggak boleh ngeblok hak hapus akun.
   accountExport: { by: 'user', max: 3, windowSec: 24 * 60 * 60 },
   accountDelete: { by: 'user', max: 3, windowSec: 24 * 60 * 60 },

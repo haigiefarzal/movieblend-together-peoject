@@ -13,11 +13,10 @@ import { AvatarStage } from './AvatarStage';
 import { AvatarWithDecoration } from './AvatarWithDecoration';
 import { itemKey } from './item-key';
 import { ProfileShare } from './ProfileShare';
-import type { DecorationFrame, Rarity } from './wardrobe';
+import { RARITY_GEM, type DecorationFrame, type Rarity } from './wardrobe';
 
 export type ProfileViewer = 'owner' | 'member' | 'anon';
 
-const GEM: Record<Rarity, string> = { common: '#B7BBC2', rare: '#5FC0CF', epic: '#D98AC4' };
 
 /**
  * Profil publik (/u/[username], B5): latar + karakter berpose + PFP berdekorasi + Rak Film (top 4, kalau pemiliknya
@@ -171,7 +170,7 @@ export async function ProfileView({
           <ul className="flex flex-wrap gap-2">
             {badgeItems.map((b) => (
               <li key={b.slug}>
-                <Chip className="h-9 px-3.5 text-sm text-text" icon={<Gem color={GEM[b.rarity]} />}>
+                <Chip className="h-9 px-3.5 text-sm text-text" icon={<Gem color={RARITY_GEM[b.rarity]} />}>
                   {t(itemKey(b.slug))}
                   <span className="sr-only">
                     {' '}
