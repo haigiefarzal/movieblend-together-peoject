@@ -20,8 +20,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `BILLING_ENABLED`). **QA + review hari 12–13 ✅** (reviewer + audit security per PR, semua temuan dibenerin; axe 0, target ≥ 44 px),
   PR B-1 + B-2 dibuka. **B7 Lobi tampilan: kode selesai** di `b/hari-15-21` (dari `b/hari-8-13` + merge `a/hari-15-21`) + perbaikan
   review bagian 1 (loop panggung, roster, ruang). Sisa: perbaikan review bagian 2 (daftar di TODO), lalu PR B-3.
-  **Baru (owner 4 Des): kostum film + trial 14 hari + koin** di `b/kostum-film` (dari `b/hari-15-21`), baru mulai (mesin avatar).
-  Rencana lengkap: `docs/film-costumes.md` di branch itu. **Dipause owner 4 Des malam**: lanjut pas owner bilang "lanjut".
+  **Kostum film + trial 14 hari + koin ✅ (5 Des)** di `b/kostum-film` (dari `b/hari-15-21`): 41 item dari 21 film, tab Film di
+  Ruang Ganti, koin + paket koin (nonaktif sampai billing nyala). Plus **kontak developer** di kepala halaman publik (permintaan owner).
+  Spesifikasi: `docs/film-costumes.md`. PR kostum film dibuka (base `b/hari-15-21`). Sisa B: perbaikan review B7 bagian 2 → PR B-3.
   **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
 - Orang B (fadli): **B1 + B2 selesai** di branch `b/b1-b2` (ditumpuk di atas `a/hari-1-3`). Karakter **pindah ke 2D Rive** (2 Des), nunggu Orang A setuju karena CLAUDE.md/docs ikut berubah. Arah visual: **A Premiere** (Box Office disimpan). Masih nunggu **file `public/rive/character.riv`** (dibikin di editor Rive). Berikutnya: B3 Reveal.
 
@@ -55,7 +56,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B6 — Item premium & halaman beli | hari 10–11 | ✅ Selesai (B tiruan; di belakang `BILLING_ENABLED`, katalog v1 belum punya item premium) |
 | QA + review B-1/B-2 (B tiruan) | hari 12–13 | ✅ Selesai (temuan reviewer + security dibenerin; tes HP beneran nunggu owner/Fadli) |
 | B7 — Lobi tampilan (B tiruan) | hari 15–21 | 🟡 Kode selesai + review bagian 1 (`b/hari-15-21`); sisa review bagian 2, lalu PR B-3 |
-| Kostum film + trial 14 hari + koin (B tiruan, permintaan owner 4 Des) | sebelum launch | 🟡 Baru mulai (`b/kostum-film`, mesin avatar WIP) |
+| Kostum film + trial 14 hari + koin (B tiruan, permintaan owner 4 Des) | sebelum launch | ✅ Kode selesai 5 Des (`b/kostum-film`); paket koin nyala setelah `BILLING_ENABLED` |
+| Kontak developer (B tiruan, permintaan owner 5 Des) | sebelum launch | ✅ Selesai (`b/kostum-film`) |
 - Gerbang "Fondasi jalan": **LOLOS**. Live di https://movieblend.vercel.app (Vercel, fungsi di `sin1` Singapore) + Supabase project `movieblend` (ref `kcxkdueulaoiydpcchny`, `ap-southeast-1`). Dideploy dari branch `a/hari-1-3` lewat Vercel CLI.
 - Gerbang "Data masuk (≥ 95% film ketemu)": **LOLOS**. Export asli haigie: 102/102 film = 100% (+ 8 serial TV dipisah). Dites juga end-to-end di produksi.
 
@@ -334,6 +336,29 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     backoff 2 → 60 detik biar roster nggak di-fetch terus, tombol Masuk selalu ada (server yang bilang `room_full`), kapasitas dari data
     (bukan angka 30), cincin pilihan tetap digambar pas reduced motion, `touch-pinch-zoom`
   - Fixture pakai transport tiruan (bot ber-seed). 29 tes baru (`lobby-ui`, `lobby-loop`)
+- [x] **B tiruan (haigie) · Kostum film + trial 14 hari + koin** (`b/kostum-film`, 4–5 Des; spesifikasi `docs/film-costumes.md`;
+  lab `/[locale]/styleguide/views/wardrobe-film`, `-film-ended`, `-film-topup`)
+  - **41 item dari 21 film**, nama `Karakter – Film`: Fight Club, Little Miss Sunshine, Justice League (gelombang 1); Spider-Verse,
+    Joker, The Avengers, Black Panther (gelombang 2); The Big Lebowski, Pulp Fiction, Taxi Driver, A Clockwork Orange, The Royal
+    Tenenbaums, The Life Aquatic, Breakfast at Tiffany's, Drive, The Matrix, Kill Bill, Alien, La La Land, Spirited Away, The Shining
+    (gelombang 3). Outfit + tudung/topeng (`hood`) + jubah (`back`) + aksesori kepala/wajah/tangan/punggung + 1 latar (Bus Hoover)
+  - Avatar pixel: warna per kostum (`<slug>:<angka>` → `ITEM_COLORS`), jubah di belakang badan, lengan pose ikut warna kostum.
+    Tes `pixel-avatar` ngecek tiap slug kostum di migration punya wujud. `pnpm avatar:preview` → `film.png`
+  - **DB (wilayah A, migration `20261216000001_film_costumes`)**: kolom item `price_coins`/`collection`/`film`/`tmdb_id`,
+    `coin_wallets` + `coin_ledger` (RLS baca punya sendiri, client nggak bisa nulis), `buy_item_with_coins` (service role, satu
+    transaksi, kunci wallet), `equip_item` + trial, `release_trial_items` / `release_expired_trials` (di `cleanup_expired`), paket
+    koin di `products` (item XOR coins, seed nonaktif), `billing_grant`/`billing_revoke` ngerti paket koin (sekali per order, refund =
+    saldo minus, item tetap). 14 tes DB (`coins.test.ts`)
+  - **API (wilayah A)**: `POST /api/me/items/buy` (rate limit `coinBuy`), `wardrobeFor` + koin + trial + `wearable`, status billing
+    + saldo, checkout paket koin
+  - **UI**: tab Film paling depan, "tiket" trial 14 sel + saldo + Top up, grup per film (judul + tahun), nama pendek di tile + harga
+    koin di bawah nama, kartu item "Dari {film}" + Letterboxd, buka pakai koin (konfirmasi) → langsung dipakai, kurang koin → sheet
+    Top up (paket yang cukup disorot), balik dari checkout paket = saldo server naik. Axe 0, tanpa overflow 390 / 1440, en / id
+  - 21 tes unit (`film-costumes`) + update `wardrobe`, `pixel-avatar`, `items` (DB)
+- [x] **B tiruan (haigie) · Kontak developer** (`b/kostum-film`, 5 Des, permintaan owner): tombol logo GitHub + TikTok satu warna di kiri
+  Sign in (landing + `PublicHeader`: undangan, About, Privasi, profil publik) → panel Developer 1 / Developer 2, tiap orang GitHub + TikTok
+  (`components/nav/developers.ts`). TikTok = link https ke profil (universal link / app link → langsung buka aplikasi TikTok kalau ada).
+  Font UI biasa (Geist), pola disclosure, axe 0. 4 tes (`contact-developers`)
 
 ## Keputusan
 
@@ -469,6 +494,13 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   koleksi film. **Risiko merek/hak cipta (DC, Marvel, studio) dicatat**: cek hukum + izin Merchant of Record sebelum `BILLING_ENABLED=true`.
 - (Kostum film, owner 4 Des) **Trial 14 hari per akun sejak daftar** (`profiles.created_at`): semua kostum film bisa dipakai gratis.
   Setelah itu kostum yang belum dibeli dilepas otomatis; beli satu per satu pakai **koin** yang di-top-up (paket koin lewat Polar).
+- (Kostum film, B tiruan 5 Des) Kostum film **`premium = false`**, kepemilikan = `inventory` dari `buy_item_with_coins`, bukan entitlement
+  Polar per item. Uang cuma masuk lewat webhook (paket koin); belanja koin cuma lewat RPC server. Refund paket koin = saldo dikurangi
+  (boleh minus), kostum yang udah dibeli nggak dicabut.
+- (Kostum film, B tiruan 5 Des) Aksesori tangan cuma digambar di tangan kulit, jadi kostum bersarung tangan nyembunyiin palu/kapak/sabun.
+  Dibiarin (konsisten dengan item lama), dicatat di docs/characters.md.
+- (Kontak developer, owner 5 Des) Link TikTok pakai `https://www.tiktok.com/@…`, bukan `tiktok://` / `intent://`: nama paket TikTok beda
+  per region (Indonesia sering `trill`), universal link / app link yang paling aman. Font panel = font UI biasa (owner nolak serif).
 
 ## Open items
 
@@ -632,9 +664,12 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 - **B7 (PR B-3), file wilayah A yang disentuh, tolong cek:** `lib/lobby/server/lobby.server.ts` → `RosterEntry.avatar` (tipe
   `RosterAvatar`, cuma hair/outfit/pose/skinTone/equipped lewat `rosterAvatar()`), biar roster nggak bawa PFP / data profil lain.
-- **Kostum film (PR berikutnya), bakal nyentuh wilayah A:** migration baru (kolom item `price_coins`/`collection`/`tmdb_id`, `coin_wallets`,
-  `coin_ledger`, RPC `buy_item_with_coins`, `equip_item` + trial 14 hari, paket koin di `products` + `billing_grant`/`billing_revoke`),
-  `lib/items/wardrobe.server.ts`, route baru `POST /api/me/items/buy`, `app/api/billing/*`. Detail di `docs/film-costumes.md`.
+- **Kostum film (PR `b/kostum-film`), file wilayah A yang disentuh, tolong cek:** migration `20261216000001_film_costumes.sql` (kolom
+  item, `coin_wallets`, `coin_ledger`, `buy_item_with_coins`, `equip_item` + trial, `release_trial_items`, paket koin di `products`,
+  `billing_grant`/`billing_revoke`/`cleanup_expired` didefinisi ulang), `lib/items/{wardrobe.server,catalog.server,trial}.ts`, route baru
+  `POST /api/me/items/buy`, `app/api/billing/{checkout,status}`, `lib/supabase/database.types.ts`, `lib/security/limits.ts` (`coinBuy`),
+  `lib/ops/track.server.ts` (`item_bought_coins`). File bareng: CLAUDE.md (pengecualian Koleksi Film), `docs/naming.md`,
+  `docs/characters.md`, `docs/launch.md` (runbook paket koin), `docs/film-costumes.md`.
 
 - ✅ **Disetujui Orang A (3 Des)**: karakter 3D → **2D Rive** + `rig2d` (dikerjain A di A5). Catatan asli B:
 - **Perlu persetujuan lu** (file bareng): karakter 3D → **2D Rive**. Yang berubah: `CLAUDE.md` (stack, kepemilikan `public/rive/`, aturan skill, `@docs/characters.md`), `docs/moments.md` (momen di artboard `Duo`), catatan di atas `docs/PLAN.md`. Ada di commit `Docs (B)` di branch `b/b1-b2`.
@@ -644,8 +679,6 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - Branch `b/b1-b2` ditumpuk di atas `a/hari-1-3`. Urutan merge: PR #1 dulu, baru PR `b/b1-b2`.
 
 ## TODO berikutnya
-
-> **Dipause owner 4 Des malam.** Pas owner bilang "lanjut", langsung eksekusi urutan di bawah (Orang B tiruan).
 
 - Owner: ganti App Password Gmail ±11 Des (lihat Open items).
 - Orang A: H-3 beres (4 Des), **A7 kode selesai** (PR #5 nunggu review B). Lanjut staging Supabase asli (`movieblend-staging`, owner bikin
@@ -668,11 +701,10 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   - [x] Hari 12–13 (B tiruan): QA semua view + audit a11y + reviewer + security, temuan dibenerin, PR B-1 / B-2 dibuka.
   - [ ] Tes di HP beneran (owner/Fadli) + alur dua akun di Supabase asli (setelah migration H-2).
   - [x] Hari 15–21: **B7** Lobi (isometrik 2D): kode + perbaikan review bagian 1 (`b/hari-15-21`).
-  - [ ] **Kostum film + trial + koin** (B tiruan, `b/kostum-film`, prioritas 1). Rencana + daftar kostum: `docs/film-costumes.md`.
-    Urutan: (1) mesin avatar: warna per item `<slug>:<angka>` + lapisan jubah `back` (WIP, udah di-commit) → (2) gambar pixel
-    ±35 kostum, mulai Fight Club, Little Miss Sunshine, Justice League → (3) migration koin/trial + tes DB → (4) API → (5) UI Ruang Ganti
-    (tab Film, banner trial, saldo koin, top-up) + i18n → (6) fixture + QA screenshot → (7) docs (CLAUDE.md, naming, characters, launch)
-    → (8) PR (base `b/hari-15-21`). Bagian A (migration, `lib/billing`, `app/api`, `lib/items`) ditandain di PR biar A cek.
+  - [x] **Kostum film + trial + koin** (B tiruan, `b/kostum-film`, 5 Des): 41 item / 21 film, PR dibuka (base `b/hari-15-21`).
+    Nunggu: review A (migration + API) + Fadli (enum `character.riv` = slug di docs/characters.md › Koleksi Film), cek hukum merek
+    sebelum `BILLING_ENABLED`.
+  - [x] **Kontak developer** di kepala halaman publik (B tiruan, 5 Des).
   - [ ] **B7 perbaikan review bagian 2** (B tiruan, `b/hari-15-21`): chat sheet ketutup tapi thread masih dianggap kebuka; pesan yang
     nyampe sebelum fetch pertama ChatThread hilang; respons basi CardSheet (`key={userId}`); `not_in_lobby` + retry roster pertama di
     `useLobbyRoom`; channel dobel di `http.ts`; `useMediaQuery` pakai `64rem`; timer buka mute pas `mutedUntil`; toast: timer ulang pas

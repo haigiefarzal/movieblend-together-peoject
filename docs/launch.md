@@ -231,6 +231,23 @@ insert into public.lobby_mutes (user_id, muted_until) values ('<uid>', now() + i
 
 Laporan `minor_safety` dibaca hari itu juga. Akun yang jelas jahat: hapus lewat Supabase → Authentication → Users (cascade).
 
+## Koin & paket koin (kostum film), setelah `BILLING_ENABLED=true`
+
+Kostum film gratis 14 hari sejak daftar, sesudahnya dibeli pakai koin (docs/film-costumes.md). Tanpa paket koin aktif,
+sheet Top up nampilin "segera hadir" dan trial tetap jalan. Nyalain cuma setelah izin komersial TMDB + cek hukum merek
+(risiko di docs/film-costumes.md) + Polar setuju produknya.
+
+1. Polar → Products: bikin 3 produk sekali bayar (bukan langganan), mis. 120 / 650 / 1.400 koin. Harga di Polar yang ditagih.
+2. SQL Editor (produksi), per paket:
+   ```sql
+   update public.products set polar_product_id = '<id produk Polar>', price_cents = <harga satuan terkecil>, currency = '<ISO>', active = true
+   where sku = 'coins-120';
+   ```
+   `price_cents` cuma tampilan di sheet Top up; yang nentuin tagihan tetap Polar.
+3. Tes di sandbox Polar: beli paket → webhook `order.paid` → saldo naik sekali (`coin_ledger` reason `topup`, ref `polar:<order>`),
+   kirim ulang event yang sama = saldo nggak dobel. Refund penuh → saldo dikurangi (boleh minus), kostum yang udah dibeli tetap.
+4. Pantau: `select reason, count(*), sum(delta) from coin_ledger group by 1;` dan `ops_events` route `me.items.buy`.
+
 ## Setelah launch (minggu itu)
 
 - Cabut token Supabase/Vercel yang dipakai setup (Account → Access Tokens), termasuk PAT buat migration.

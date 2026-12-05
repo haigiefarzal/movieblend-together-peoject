@@ -68,6 +68,27 @@ Kalau A dan B milih mode berbeda, pakai `bestie`.
 | `identity.duoSet` | Duo Set | Set Duo |
 | `identity.tasteUnlocks` | Taste Unlocks | Item Selera |
 
+## Kostum film (Ruang Ganti)
+
+Spesifikasi: [film-costumes.md](film-costumes.md). Nama item = `Karakter – Film` (nama diri, en & id sama; aksesori boleh
+diterjemahin: "Soap Bar – Fight Club" / "Sabun – Fight Club"). Judul film = `wardrobe.film.titles.<key>`.
+
+| Key | EN | ID |
+| --- | --- | --- |
+| `wardrobe.tabs.film` | Film | Film |
+| `wardrobe.source.film` | Film Collection | Koleksi Film |
+| `wardrobe.film.trialTitle` | Free costume trial | Trial kostum gratis |
+| `wardrobe.film.coinsUnit` | coins | koin |
+| `wardrobe.coins.title` | Top up coins | Top up koin |
+| `wardrobe.rarity.legendary` | Legendary | Legendaris |
+
+## Kontak developer
+
+| Key | EN | ID |
+| --- | --- | --- |
+| `contact.open` | Contact the developers | Hubungi developer |
+| `contact.developer` | Developer {n} | Developer {n} |
+
 ## Lobi (fitur sampingan)
 
 | Key | EN | ID |

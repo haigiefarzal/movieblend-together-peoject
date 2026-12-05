@@ -45,7 +45,7 @@ export function ItemTile({
   const locked = !item.wearable;
   const pct = progressPercent(item.progress);
   const toggle = item.wearable && !isMainSlot(slotFor(item));
-  // Kostum film yang belum dibeli: harga koin di pojok (gratis selama trial, tetap ditandai biar jelas nanti bayar).
+  // Kostum film yang belum dibeli: harga koin di bawah nama (gratis selama trial, tetap ditandai biar jelas nanti bayar).
   const price = item.film && !item.owned && item.priceCoins !== null ? item.priceCoins : null;
   // Toggle: status dipakai dibacain lewat `aria-pressed`, nggak perlu diulang di nama.
   const state = worn && !toggle ? t('wardrobe.wearing') : locked ? t('wardrobe.locked') : null;
@@ -89,12 +89,6 @@ export function ItemTile({
               <PixelStar />
             </span>
           )}
-          {price !== null && (
-            <span aria-hidden className="absolute bottom-1.5 left-1.5 flex h-6 items-center gap-1 rounded-full border border-line-strong bg-bg/85 pl-1 pr-2 font-mono text-[11px] tabular-nums text-ivory">
-              <PixelCoin className="size-3.5" />
-              {format.number(price)}
-            </span>
-          )}
           {busy && <span aria-hidden className="mb-rv-spin mb-rv-anim absolute bottom-1.5 right-1.5 size-3 rounded-full border-2 border-text border-r-transparent" />}
           {locked && item.progress && (
             <span aria-hidden className="absolute inset-x-1.5 bottom-1.5 h-1.5 overflow-hidden rounded-full bg-bg/80">
@@ -102,10 +96,17 @@ export function ItemTile({
             </span>
           )}
         </span>
-        {/* Nama tombol dari isi (bukan aria-label): angka harga di pojok itu teks kelihatan, jadi aria-label yang beda urutan
-            bikin nama yang dibacain nggak cocok sama yang dilihat (WCAG 2.5.3). Versi kelihatan disembunyiin dari pembaca layar. */}
+        {/* Nama tombol dari isi (bukan aria-label): harga koin itu teks kelihatan, jadi aria-label yang beda urutan bikin nama
+            yang dibacain nggak cocok sama yang dilihat (WCAG 2.5.3). Versi kelihatan disembunyiin dari pembaca layar. */}
         <span className="sr-only">{[name, state, item.premium ? t('wardrobe.source.premium') : null, priceLabel].filter(Boolean).join(', ')}</span>
         <span aria-hidden className={cx('truncate px-0.5 text-xs leading-tight', locked ? 'text-subtle' : 'text-muted group-data-[selected]:text-text')}>{shortName ?? name}</span>
+        {/* Harga di bawah nama, bukan di atas gambar: chip di pojok dulu nutupin aksesori tangan (palu, sabun, kapak). */}
+        {price !== null && (
+          <span aria-hidden className="-mt-1 flex items-center gap-1 px-0.5 font-mono text-[11px] tabular-nums text-muted">
+            <PixelCoin className="size-3" />
+            {format.number(price)}
+          </span>
+        )}
       </button>
     </li>
   );

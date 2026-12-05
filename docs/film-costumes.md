@@ -1,7 +1,8 @@
 # Kostum film — koleksi Ruang Ganti + trial 14 hari + koin
 
 Permintaan owner (haigie), 4 Des 2026. Dikerjain **Orang B tiruan (haigie)** di branch `b/kostum-film` (dari `b/hari-15-21`).
-Status: **dipause 4 Des malam**, lanjut pas owner bilang "lanjut". File bareng (butuh approve A + B lewat PR).
+Status: **selesai 5 Des** (41 item, 21 film; gelombang 1–3). File bareng (butuh approve A + B lewat PR). Belum jalan di produksi:
+migration nunggu H-2, paket koin nunggu `BILLING_ENABLED` + runbook docs/launch.md › Koin & paket koin.
 
 ## Keputusan owner
 
@@ -27,12 +28,12 @@ Perubahan CLAUDE.md masuk PR yang sama, butuh approve A.
   (warna & siluet sama, tanpa logo), cukup ubah gambar pixel di `components/character/pixel/film.ts`, slug & DB tetap.
 - Izin komersial TMDB juga masih nunggu (lihat PROGRESS › Open items › Polar).
 
-## Daftar kostum (±35)
+## Daftar kostum (41 item, 21 film)
 
 Slug = `<karakter>-<film>` (huruf kecil, tanda hubung). `kind` / soket ikut kontrak `rig2d` (docs/characters.md). Harga koin sementara:
-umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
+umum 80, langka 120, epik 200, legendaris 300 (diatur di migration, bisa diubah lewat SQL tanpa deploy).
 
-### Gelombang 1 (wajib, dikerjain dulu)
+### Gelombang 1 (wajib) ✅
 
 | Slug | Nama | Jenis / soket | Isi pixel |
 | --- | --- | --- | --- |
@@ -52,7 +53,7 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 | `aquaman-justice-league` | Aquaman – Justice League | outfit | Sisik oranye, celana hijau |
 | `cyborg-justice-league` | Cyborg – Justice League | outfit | Pelat logam perak, lampu merah |
 
-### Gelombang 2 (superhero lain)
+### Gelombang 2 (superhero lain) ✅
 
 | Slug | Nama | Jenis / soket |
 | --- | --- | --- |
@@ -62,7 +63,11 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 | `thor-hammer-avengers` | Mjölnir – The Avengers | accessory · handR |
 | `black-panther-black-panther` | Black Panther – Black Panther | outfit + `hood` |
 
-### Gelombang 3 (cinephile)
+### Gelombang 3 (cinephile) ✅
+
+Aksesori tambahan (item sendiri): `alex-bowler-a-clockwork-orange` (head), `zissou-beanie-the-life-aquatic` (head),
+`holly-sunglasses-breakfast-at-tiffanys` (face), `neo-sunglasses-the-matrix` (face), `beatrix-katana-kill-bill` (back),
+`jack-axe-the-shining` (handR). Rambut bob Mia Wallace = tudung kostumnya (`hood`), bukan item rambut terpisah.
 
 | Slug | Nama | Jenis / soket |
 | --- | --- | --- |
@@ -84,7 +89,7 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 
 ## Desain teknis
 
-### Mesin avatar pixel (✅ di-commit WIP, `b/kostum-film`)
+### Mesin avatar pixel ✅
 
 - `Outfit.colors` / `Accessory.colors`: angka `0`–`9` di gambar → hex. `compose.ts` ngubah angka jadi kunci `<slug>:<angka>`
   (`colorKey`), `palette.ts` nyatuin `ITEM_COLORS`. Jadi dua kostum nggak rebutan warna, dan semua pemakai palet (SVG, canvas,
@@ -97,15 +102,19 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 
 ### Database (migration `20261216000001_film_costumes.sql`, wilayah A)
 
-- `items` + `price_coins int`, `collection text` (`'film'`), `tmdb_id int`. Kostum film: `source = 'shop'`, `premium = true`.
+- `items` + `price_coins int`, `collection text` (`'film'`), `film text` (slug film), `tmdb_id int`. Kostum film: `source = 'shop'`,
+  **`premium = false`** (diputusin pas ngerjain: kepemilikan kostum film = baris `inventory` yang ditulis `buy_item_with_coins`, bukan
+  entitlement Polar per item; check constraint `items_coins_shop` + `items_film_collection` jaga aturannya).
 - `products`: `item_id` boleh null + kolom `coins int`; check: tepat satu dari `item_id` / `coins`. Paket koin seed **nonaktif**
   (mis. `coins-120`, `coins-650`, `coins-1400`, harga placeholder); owner isi `polar_product_id` + aktifin (runbook).
 - `coin_wallets (user_id pk, balance int)` + `coin_ledger (id, user_id, delta, reason, ref unique, created_at)`. RLS: baca punya
   sendiri, client nggak bisa nulis.
-- RPC `buy_item_with_coins(p_item_id)` (security definer): kunci baris wallet, cek item aktif + `price_coins` + belum punya + saldo
-  cukup → potong saldo, tulis ledger, masukin inventory. Satu transaksi.
-- `equip_item`: item premium boleh kalau ada di inventory **atau** masih trial (`created_at + 14 hari > now()`).
-- Trial habis: kostum premium yang nggak dimiliki dilepas di `cleanup_expired()` (cron harian) + dicek malas tiap baca loadout.
+- RPC `buy_item_with_coins(p_user, p_item_id)` (security definer, **cuma service role**: dipanggil `POST /api/me/items/buy`): kunci
+  baris wallet, cek item `price_coins` + belum punya + saldo cukup → potong saldo, tulis ledger, masukin inventory. Satu transaksi.
+- `equip_item`: kostum film boleh kalau ada di inventory **atau** masih trial (`costume_trial_ends(user) > now()`, = `created_at + 14 hari`).
+  Item premium lama tetap butuh entitlement.
+- Trial habis: kostum film yang nggak dimiliki dilepas `release_expired_trials()` di `cleanup_expired()` (cron harian) +
+  `release_trial_items(user)` tiap Ruang Ganti dibuka (sebelum loadout dibaca).
 - `billing_grant`: paket koin nambah saldo sekali per order (idempotent per event). `billing_revoke`: refund paket koin = saldo
   dikurangi (boleh minus, item yang udah dibeli nggak dicabut).
 - Tes DB: orang lain nggak bisa baca wallet/ledger, client nggak bisa update saldo, beli dobel / saldo kurang ditolak, trial habis
@@ -113,17 +122,19 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 
 ### API (wilayah A)
 
-- `wardrobeFor` balikin `coins`, `trial { endsAt, active }`, dan per item `priceCoins`, `collection`, `tmdbId`.
-- `POST /api/me/items/buy` `{ itemId }` lewat `route()` (auth, Origin, rate limit, zod). Error: `insufficient_coins`,
-  `already_owned`, `not_for_sale`.
+- `wardrobeFor` balikin `coins`, `trial { endsAt, active, daysLeft }`, dan per item `priceCoins`, `collection`, `film`, `tmdbId`, `wearable`.
+- `POST /api/me/items/buy` `{ itemId }` lewat `route()` (auth, Origin, rate limit `coinBuy` 30/jam, zod). Error: `insufficient_coins` 402,
+  `already_owned` 409, `not_for_sale` 404. Balikin `{ balance, itemId, slug }`.
 - `GET /api/billing/status` + saldo koin. Checkout: paket koin dilewatin dari cek `already_owned`.
 
 ### UI (wilayah B)
 
 - Ruang Ganti: tab **Film** (dikelompokin per film, judul + tahun), nama item `Karakter – Film`.
 - Banner trial: "Trial kostum film: N hari lagi" / "Trial selesai". Badge trial di kartu item.
-- Chip saldo koin + Sheet top-up (daftar paket; kalau billing mati = "segera hadir").
-- Tombol: Pakai (trial / punya) · Buka pakai N koin · Top-up (saldo kurang). `CheckoutReturn` ngerti paket koin.
+- "Tiket" trial (14 sel = 14 hari) + saldo koin + Sheet top-up (daftar paket, paket yang cukup disorot; billing mati = "segera hadir").
+- Tombol: Pakai (trial / punya) · Buka pakai N koin (konfirmasi dulu, habis beli langsung dipakai) · Top-up (saldo kurang).
+  Harga koin di bawah nama tile (bukan di atas gambar, biar aksesori tangan nggak ketutup). `CheckoutReturn` ngerti paket koin
+  (saldo server naik dibanding sebelum checkout, bukan dari URL).
 - Tetap ada jalan ke Ajak Blend. i18n en + id (`wardrobe.film.*`, `coins.*`, `trial.*`, `item.<slug>`).
 - Fixture `/styleguide/views/wardrobe-film*` (trial aktif, trial habis + saldo, saldo kurang) + screenshot 390 / 1440, en / id.
 
@@ -132,7 +143,7 @@ umum 80, langka 120, epik 200 (diatur di migration, bisa diubah tanpa deploy).
 CLAUDE.md (pengecualian koleksi film), `docs/naming.md` (Koin / Trial / Koleksi Film), `docs/characters.md` (slug baru buat
 enum `character.riv` Fadli), `docs/launch.md` (bikin produk paket koin di Polar), `docs/PROGRESS.md`.
 
-## Urutan kerja pas "lanjut"
+## Urutan kerja (semua ✅ 5 Des)
 
 1. Mesin avatar ✅ (WIP) → update tes pixel-avatar.
 2. Gambar gelombang 1 (15 item), cek pakai `pnpm avatar:preview <folder>`.
