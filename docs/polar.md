@@ -37,8 +37,9 @@ kostum yang udah dibeli nggak dicabut).
 Paket berbayar Polar (Pro $20/bulan 3,8% + $0,40, dst.) baru masuk akal kalau omzet udah gede.
 
 **Contoh** paket `coins-650` $9,99, pembeli kartu Indonesia: fee ±$0,65 (5% + 1,5%) + $0,50 = ±$1,15 → masuk saldo ±$8,84.
-Paket `coins-120` $1,99: fee ±$0,63 = **±32% hilang**. Saran: paket termurah minimal $4,99 (keputusan owner, harga di Polar
-bisa diubah kapan aja; `products.price_cents` cuma tampilan).
+Paket `coins-120` di $1,99 kena fee ±$0,63 = **±32% hilang**. **Keputusan owner 5 Des: paket termurah naik ke $4,99** (fee ±$0,82
+= ±16%). Seed `products.price_cents` buat `coins-120` di migration kostum film (`b/kostum-film`) ikut jadi `499`. Harga di Polar
+bisa diubah kapan aja tanpa deploy; `price_cents` cuma tampilan, samain kalau harga Polar berubah.
 
 ## Sebelum nyala di produksi
 
@@ -57,14 +58,14 @@ one-time udah dibikin (langkah 1–2 di bawah beres). Token + webhook **belum**:
 
 | SKU | Produk sandbox | Harga | ID produk sandbox |
 | --- | --- | --- | --- |
-| `coins-120` | MovieBlend Coins — 120 | $1,99 | `3519c8d9-bdc6-42bd-89a0-cf06e030221c` |
+| `coins-120` | MovieBlend Coins — 120 | $4,99 | `3519c8d9-bdc6-42bd-89a0-cf06e030221c` |
 | `coins-650` | MovieBlend Coins — 650 | $9,99 | `d012b3df-a597-40d8-a8a1-e2f2ed38f812` |
 | `coins-1400` | MovieBlend Coins — 1400 | $19,99 | `f975a56f-01d4-4878-b4e3-01894cc257a6` |
 
 SQL buat database **staging** (setelah migration kostum film jalan di sana). Jangan dijalanin di produksi:
 
 ```sql
-update public.products set polar_product_id = '3519c8d9-bdc6-42bd-89a0-cf06e030221c', active = true where sku = 'coins-120';
+update public.products set polar_product_id = '3519c8d9-bdc6-42bd-89a0-cf06e030221c', price_cents = 499, active = true where sku = 'coins-120';
 update public.products set polar_product_id = 'd012b3df-a597-40d8-a8a1-e2f2ed38f812', active = true where sku = 'coins-650';
 update public.products set polar_product_id = 'f975a56f-01d4-4878-b4e3-01894cc257a6', active = true where sku = 'coins-1400';
 ```
@@ -80,7 +81,7 @@ kapan aja di masa depan, CVC bebas. Email ke pembeli cuma dikirim ke anggota org
 
    | SKU di `products` | Nama di Polar | Harga sandbox |
    | --- | --- | --- |
-   | `coins-120` | MovieBlend Coins — 120 | $1,99 (atau $4,99, ikut keputusan harga) |
+   | `coins-120` | MovieBlend Coins — 120 | $4,99 |
    | `coins-650` | MovieBlend Coins — 650 | $9,99 |
    | `coins-1400` | MovieBlend Coins — 1400 | $19,99 |
 
@@ -104,7 +105,7 @@ kapan aja di masa depan, CVC bebas. Email ke pembeli cuma dikirim ke anggota org
 6. **Sambungin produk ke database** staging (SQL Editor). ID produk ada di URL halaman produk Polar / tombol copy ID:
 
    ```sql
-   update public.products set polar_product_id = '<id produk Polar 120>',  price_cents = 199,  active = true where sku = 'coins-120';
+   update public.products set polar_product_id = '<id produk Polar 120>',  price_cents = 499,  active = true where sku = 'coins-120';
    update public.products set polar_product_id = '<id produk Polar 650>',  price_cents = 999,  active = true where sku = 'coins-650';
    update public.products set polar_product_id = '<id produk Polar 1400>', price_cents = 1999, active = true where sku = 'coins-1400';
    ```

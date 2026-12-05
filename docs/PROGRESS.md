@@ -305,7 +305,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
   konsep koin di `b/kostum-film`). Sandbox: akun + org + 3 produk one-time → token `checkouts:write` → webhook (Raw, `order.paid` +
   `order.refunded`) ke staging → SQL `polar_product_id`. Produksi: akun payout Stripe Connect Express (rekening bank Indonesia, IDR) +
   review akun Polar. Nyala setelah: izin komersial TMDB, kostum film versi tanpa logo studio (kebijakan HAKI Polar), top-up cuma 18+.
-  Fee Starter 5% + $0,50 (+1,5% kartu non-AS): paket $1,99 kepotong ±32%, saran paket termurah ≥ $4,99 (keputusan owner).
+  Fee Starter 5% + $0,50 (+1,5% kartu non-AS): paket $1,99 kepotong ±32% → **owner 5 Des: naik ke $4,99** (seed `coins-120` `price_cents` 499 di `b/kostum-film`).
+  Sandbox 5 Des: org `movieblend-project` + 3 produk (ID di `docs/polar.md`); token + webhook nunggu staging.
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
 - [x] Rate limit di semua route + Turnstile di bikin undangan (hari 12–13).
 - [x] Konfirmasi umur (`is_adult`) dari server: `POST /api/me/age` (A7, PR #5). Halaman yang nanya tahun lahir = B (onboarding/pengaturan).
