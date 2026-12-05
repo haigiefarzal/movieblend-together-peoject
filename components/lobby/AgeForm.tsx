@@ -88,7 +88,7 @@ export function AgeForm({
         setConfirming(year);
       }}
     >
-      <Field id={id} label={t('lobby.age.label')} help={t('lobby.age.minorNote')}>
+      <Field id={id} label={t('lobby.age.label')} help={t('lobby.age.help')}>
         <input
           ref={inputRef}
           id={id}

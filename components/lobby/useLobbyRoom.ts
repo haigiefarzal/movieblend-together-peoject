@@ -15,6 +15,19 @@ export type RoomStatus = 'joining' | 'connecting' | 'connected' | 'reconnecting'
  */
 const ROSTER_MIN_MS = 2000;
 const ROSTER_MAX_MS = 60_000;
+/**
+ * Kode server yang artinya "kamu udah nggak kecatat di ruang ini" (sesi kedaluwarsa, atau dikeluarin/dipindah instance):
+ * masuk lagi otomatis. Dibatasi `MAX_REJOINS` kali berturut-turut tanpa roster sukses, biar nggak muter terus kalau
+ * server nolak terus (habis itu error dikembaliin ke pemanggil).
+ */
+const REJOIN_CODES: ReadonlySet<string> = new Set(['session_expired', 'not_in_lobby']);
+const MAX_REJOINS = 3;
+
+/** Fungsi murni biar bisa dites: kode error roster/heartbeat → masuk lagi, nyerah, atau coba lagi nanti. */
+export function rosterFailure(code: string, rejoins: number): 'rejoin' | 'fail' | 'retry' {
+  if (!REJOIN_CODES.has(code)) return 'retry';
+  return rejoins >= MAX_REJOINS ? 'fail' : 'rejoin';
+}
 
 /**
  * Satu ruang Lobi (B7, Orang B tiruan/haigie): masuk → roster → Realtime → heartbeat. `session_expired` = masuk lagi
@@ -37,6 +50,8 @@ export function useLobbyRoom({
   const [status, setStatus] = useState<RoomStatus>('joining');
   const [attempt, setAttempt] = useState(0);
   const link = useRef<RoomLink | null>(null);
+  /** Masuk-lagi otomatis berturut-turut sejak roster terakhir sukses. */
+  const rejoins = useRef(0);
   const fail = useEffectEvent(onFail);
   /** Masuk lagi (sesi kedaluwarsa / dipindah instance): status balik ke "nyari tempat". */
   const again = useCallback(() => {
@@ -65,11 +80,24 @@ export function useLobbyRoom({
         const r = await transport.roster();
         if (!alive) return;
         if (r.ok) {
+          rejoins.current = 0;
           const before = w.membersVersion;
           w.setRoster(r.data.members);
           rosterGap = w.membersVersion !== before ? ROSTER_MIN_MS : Math.min(rosterGap * 2, ROSTER_MAX_MS);
-        } else if (r.code === 'session_expired') again();
-        else rosterGap = Math.min(rosterGap * 2, ROSTER_MAX_MS);
+          return;
+        }
+        onServerError(r.code);
+      };
+      /** Gagal (termasuk roster pertama): jaringan/429 → coba lagi dengan jeda dobel; keluar ruang → masuk lagi. */
+      const onServerError = (code: string) => {
+        const next = rosterFailure(code, rejoins.current);
+        if (next === 'rejoin') {
+          rejoins.current += 1;
+          return again();
+        }
+        if (next === 'fail') return fail(code);
+        rosterGap = Math.min(rosterGap * 2, ROSTER_MAX_MS);
+        refreshRoster();
       };
       const refreshRoster = () => {
         if (rosterTimer) return;
@@ -107,7 +135,13 @@ export function useLobbyRoom({
       setWorld(w);
       heartbeat = setInterval(async () => {
         const r = await transport.heartbeat();
-        if (alive && !r.ok && r.code === 'session_expired') again();
+        if (!alive || r.ok) return;
+        // Heartbeat yang gagal karena jaringan dibiarin (detak berikutnya nyoba lagi); keluar ruang = masuk lagi.
+        const next = rosterFailure(r.code, rejoins.current);
+        if (next === 'rejoin') {
+          rejoins.current += 1;
+          again();
+        } else if (next === 'fail') fail(r.code);
       }, s.heartbeatSeconds * 1000);
     })();
 

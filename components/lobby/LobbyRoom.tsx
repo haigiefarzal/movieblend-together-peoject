@@ -18,6 +18,7 @@ import { EmoteBar, emoteLabelKey } from './EmoteBar';
 import { LobbyStage } from './LobbyStage';
 import { PeopleList } from './PeopleList';
 import { themeOf } from './RoomPicker';
+import { useActiveUntil } from './useActiveUntil';
 import { useLobbyRoom, type RoomStatus } from './useLobbyRoom';
 import type { LobbyInbox } from './useLobbyInbox';
 import { useMediaQuery } from './useMediaQuery';
@@ -90,15 +91,16 @@ export function LobbyRoom({
   const t = useTranslations();
   const format = useFormatter();
   const reduced = useReducedMotion() === true;
-  const desktop = useMediaQuery('(min-width: 1024px)');
+  const desktop = useMediaQuery('(min-width: 64rem)');
   const { world, status, sendMove, track, emote, rejoin } = useLobbyRoom({ transport, self, roomId: room.id, onFail });
   const { members } = useMembers(world);
   const [selected, setSelected] = useState<string | null>(initialSelected);
   const [announce, setAnnounce] = useState('');
   const theme = themeOf(room.id);
   const roomName = t(`lobby.rooms.${theme}`);
-  // Server cuma ngirim `mutedUntil` selama mute masih jalan (dan tetap nolak di server kalau udah lewat tapi belum reload).
-  const muted = mutedUntil !== null;
+  // Server cuma ngirim `mutedUntil` selama mute masih jalan. Pas waktunya lewat, banner hilang + emote nyala lagi tanpa
+  // reload (server tetap ngecek sendiri tiap request).
+  const muted = useActiveUntil(mutedUntil);
   const me = members.find((m) => m.userId === self);
   const accent = safeHex6(me?.signatureColor, DEFAULT_SIGNATURE);
   const others = Math.max(0, members.length - 1);
@@ -147,6 +149,7 @@ export function LobbyRoom({
       adult={adult}
       turnstileSiteKey={turnstileSiteKey}
       thread={panel.thread}
+      visible={desktop || panel.sheet}
       onThread={(thread) => onPanel({ thread })}
       onBlocked={onBlocked}
     />

@@ -1,13 +1,14 @@
 'use client';
 
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { errorKey } from '@/app/[locale]/_lib/api';
 import { Button, buttonClass } from '@/components/ui/Button';
 import { FormStatus, inputClass } from '@/components/ui/Field';
 import { cx } from '@/components/ui/cx';
 import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { Link } from '@/i18n/navigation';
+import { mergeMessages } from '@/lib/lobby/client/inbox';
 import type { ChatListItem, ChatMessage, LobbyTransport } from '@/lib/lobby/client/types';
 import { BlockConfirm, ReportForm } from './CardSheet';
 import type { LobbyInbox } from './useLobbyInbox';
@@ -25,6 +26,7 @@ export function ChatPanel({
   adult,
   turnstileSiteKey,
   thread,
+  visible = true,
   onThread,
   onBlocked,
 }: {
@@ -33,6 +35,8 @@ export function ChatPanel({
   adult: boolean;
   turnstileSiteKey: string | undefined;
   thread: string | null;
+  /** Panel lagi kelihatan (sheet HP ketutup = false). Obrolan yang nggak kelihatan nggak dianggap "lagi dibaca". */
+  visible?: boolean;
   onThread: (chatId: string | null) => void;
   onBlocked: (rejoin: boolean) => void;
 }) {
@@ -57,12 +61,22 @@ export function ChatPanel({
         inbox={inbox}
         transport={transport}
         turnstileSiteKey={turnstileSiteKey}
+        visible={visible}
         onBack={() => onThread(null)}
         onBlocked={onBlocked}
       />
     );
   }
   return <ChatList inbox={inbox} transport={transport} onThread={onThread} />;
+}
+
+const onVisibility = (fn: () => void) => {
+  document.addEventListener('visibilitychange', fn);
+  return () => document.removeEventListener('visibilitychange', fn);
+};
+/** Tab browser lagi kelihatan. Server = true (nggak ada efek di server). */
+function usePageVisible(): boolean {
+  return useSyncExternalStore(onVisibility, () => document.visibilityState !== 'hidden', () => true);
 }
 
 function findChat(inbox: LobbyInbox, id: string): ChatListItem | null {
@@ -212,6 +226,7 @@ function ChatThread({
   inbox,
   transport,
   turnstileSiteKey,
+  visible,
   onBack,
   onBlocked,
 }: {
@@ -220,6 +235,7 @@ function ChatThread({
   inbox: LobbyInbox;
   transport: LobbyTransport;
   turnstileSiteKey: string | undefined;
+  visible: boolean;
   onBack: () => void;
   onBlocked: (rejoin: boolean) => void;
 }) {
@@ -240,24 +256,36 @@ function ChatThread({
   const username = item?.with.username ?? null;
   const otherId = item?.with.userId ?? null;
 
+  // "Lagi dibaca" cuma selama obrolan ini beneran kelihatan: sheet HP ditutup atau tab browser disembunyiin = pesan baru
+  // balik jadi hitungan belum dibaca + toast. Kelihatan lagi = hitungan obrolan ini dihapus.
+  const pageVisible = usePageVisible();
+  const reading = visible && pageVisible;
   useEffect(() => {
+    if (!reading) return;
     setOpen(chatId);
     return () => setOpen(null);
-  }, [chatId, setOpen]);
+  }, [chatId, reading, setOpen]);
 
   useEffect(() => {
     let alive = true;
+    // Pendengar dipasang SEBELUM riwayat diambil; pesan yang nyampe selama fetch ditahan lalu digabung (bukan dibuang).
+    let loaded = false;
+    const early: ChatMessage[] = [];
+    const off = subscribe(chatId, (m) => {
+      if (!loaded) early.push(m);
+      else setMessages((all) => mergeMessages(all ?? [], [m]));
+    });
     void transport.messages(chatId).then((r) => {
       if (!alive) return;
+      loaded = true;
       if (r.ok) {
-        setMessages(r.data.messages);
+        setMessages(mergeMessages(r.data.messages, early));
         setHasMore(r.data.hasMore);
       } else {
-        setMessages([]);
+        setMessages(mergeMessages([], early));
         setError(t(errorKey(r.code)));
       }
     });
-    const off = subscribe(chatId, (m) => setMessages((all) => (all && !all.some((x) => x.id === m.id) ? [...all, m] : all)));
     return () => {
       alive = false;
       off();
@@ -285,7 +313,7 @@ function ChatThread({
     if (!r.ok) return setError(t(errorKey(r.code)));
     const el = scroller.current;
     if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop };
-    setMessages((all) => [...r.data.messages.filter((m) => !all?.some((x) => x.id === m.id)), ...(all ?? [])]);
+    setMessages((all) => mergeMessages(all ?? [], r.data.messages));
     setHasMore(r.data.hasMore);
   };
 
@@ -302,7 +330,8 @@ function ChatThread({
     setMessages((all) => (all && !all.some((x) => x.id === r.data.message.id) ? [...all, r.data.message] : all));
   };
 
-  const lastTheirs = messages?.findLast((m) => m.from === 'them')?.id;
+  // Pilihan pesan buat dilaporin: 5 terakhir dari dia, paling baru dulu.
+  const reportable = (messages ?? []).filter((m) => m.from === 'them').slice(-5).reverse();
 
   if (view !== 'thread' && otherId) {
     const back = () => {
@@ -320,7 +349,7 @@ function ChatThread({
             userId={otherId}
             turnstileSiteKey={turnstileSiteKey}
             context="chat"
-            messageId={lastTheirs}
+            messages={reportable}
             onBack={back}
             onBlock={() => setView('block')}
           />
