@@ -95,10 +95,16 @@ Akun Gmail-nya boleh dihapus setelah itu.
 
 ### Merge
 
-Urutan (10 PR, ditumpuk): **#10 `b/review-a-fix` paling dulu, base tetap `a/hari-15-21`** (perbaikan review B atas #1–#5;
-jangan dipindah ke `main`) → #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14` → #5 `a/hari-15-21` →
-#6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`. #8 udah bawa isi #5 + #10 (di-merge B), jadi #10
-dan #5 duluan.
+Urutan (10 PR). Dicek simulasi merge 5 Des (B tiruan): nol konflik, dan `main` akhirnya sama persis dengan ujung `b/kostum-film`.
+
+1. **#10 `b/review-a-fix`**: base tetap `a/hari-15-21` (jangan dipindah ke `main`). Perbaikan review B atas #1–#5.
+2. #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14`.
+3. #6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`.
+4. **#5 `a/hari-15-21` paling akhir.** Isinya udah masuk lewat #9 + #8 (B udah nge-merge A7 + #10 dan beresin bentroknya), jadi
+   tinggal commit merge #10, tab Files kosong. Tetap di-merge biar PR-nya ketutup rapi.
+
+Kenapa #5 nggak duluan: #6 dan #7 dibikin sebelum A7. Kalau #5 masuk sebelum #6, #6 bentrok di `messages/en.json`,
+`messages/id.json`, `docs/PROGRESS.md`; kalau #5 masuk sebelum #9 (tanpa #6/#7), #9 bentrok di `docs/PROGRESS.md`.
 
 - Merge pakai **Create a merge commit**. Jangan squash/rebase: PR di atasnya ditumpuk, squash bikin commit yang sama muncul
   lagi di PR berikutnya + konflik.

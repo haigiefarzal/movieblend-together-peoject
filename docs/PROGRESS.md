@@ -5,8 +5,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 ## Status sekarang
 
 - Tanggal: Sab 5 Des 2026. Launch v1: target **Sel 8 / Rab 9 Des** (cadangan Sen 14 Des). Lobi beta: 15–21 Des 2026.
-- **Urutan merge sekarang: #10 → #1 → #2 → #3 → #4 → #5 → #6 → #7 → #9 → #8.** PR #10 (`b/review-a-fix`, base `a/hari-15-21`) =
-  perbaikan hasil review B atas PR #1–#5, jadi masuk ke #5 duluan.
+- **Urutan merge sekarang (simulasi 5 Des, nol konflik): #10 (base tetap `a/hari-15-21`) → #1 → #2 → #3 → #4 → #6 → #7 → #9 → #8 → #5
+  paling akhir.** #5 sebelum #6/#9 bikin bentrok (`messages/*.json`, `docs/PROGRESS.md`); isinya udah masuk lewat #9 + #8. Detail
+  di `docs/launch.md` › H-2 › Merge.
 - Orang A: hari 1–3 di `a/hari-1-3` (PR #1), hari 4–11 di `a/hari-4-11` (PR #3), **hari 12–14 selesai** di `a/hari-12-14`
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
   Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
