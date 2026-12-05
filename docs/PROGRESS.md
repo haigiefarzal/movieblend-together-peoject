@@ -490,7 +490,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     rate limit (dulu akun bodong 18+ bisa nyapu katalog), query Beranda dibatasi, tes limit/persiapan bermakna. Sisa buat owner:
     arti "Semua orang" ikut melebar ke Juga nonton (produksi 5 Des: 2 dari 6 profil publik, cuma 1 yang lolos syarat tampil),
     blokir belum ada UI selama Lobi mati (cara keluar: Rak Film jadi privat).
-  - **Produksi belum disentuh.** Urutan pas owner OK: backup + dry-run → migration `20261217000000` → merge → deploy.
+  - **Live Sab 5 Des** (owner OK): backup `pre-film-saya-2026-12-05.dump` (di luar repo) → dry-run (cuma `20261217000000`) →
+    migration produksi (dicek: fungsi cuma bisa dipanggil service role) → merge PR #13 (`main` = `cf09787`) → deploy Vercel prod →
+    `pnpm smoke` 23/23. "Juga nonton" + "Nonton film yang sama" masih kosong sampai ada user lain yang terverifikasi + Rak Film "Semua orang".
 
 ## Keputusan
 
