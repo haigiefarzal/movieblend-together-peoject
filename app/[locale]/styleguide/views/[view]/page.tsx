@@ -31,7 +31,14 @@ import {
   filmEnded,
   filmTrial,
   wardrobeLoadout,
+  alsoFixture,
+  diaryFixture,
+  filmDetailFixture,
+  neighborsFixture,
 } from '../fixtures';
+import { DiaryView } from '@/components/films/DiaryView';
+import { FilmDetailView } from '@/components/films/FilmDetailView';
+import { diaryStats, paginate, sortDiary, type DiarySort } from '@/lib/films/diary';
 import { ProfileView } from '@/components/identity/ProfileView';
 import { WardrobeView } from '@/components/identity/WardrobeView';
 import type { WardrobeTab } from '@/components/identity/wardrobe';
@@ -43,10 +50,30 @@ export const metadata: Metadata = { title: 'Views', robots: { index: false } };
 
 type View = (locale: string) => ReactNode | Promise<ReactNode>;
 
+function diaryData(locale: string, sort: DiarySort, pageNo: number) {
+  const p = paginate(sortDiary(diaryFixture, sort, locale), pageNo);
+  return { films: p.items, sort, page: p.page, pages: p.pages, stats: diaryStats(diaryFixture) };
+}
+
 /** Tampilan halaman pakai data contoh (QA visual & screenshot tanpa Supabase). Bukan halaman produk. */
 const VIEWS: Record<string, View> = {
-  home: () => <App scene><DashboardView me={meVerified} blends={blends} /></App>,
+  home: () => <App scene><DashboardView me={meVerified} blends={blends} diary={diaryFixture.slice(0, 8)} neighbors={neighborsFixture} /></App>,
+  'home-shelf-public': () => <App scene><DashboardView me={meVerified} blends={blends} diary={diaryFixture.slice(0, 8)} neighbors={[]} shelfPublic /></App>,
   'home-new': () => <App scene><DashboardView me={meNew} blends={[]} /></App>,
+  films: (l) => (
+    <App>
+      <DiaryView data={diaryData(l, 'recent', 1)} />
+    </App>
+  ),
+  'films-rating': (l) => (
+    <App>
+      <DiaryView data={diaryData(l, 'rating', 2)} />
+    </App>
+  ),
+  'films-empty': () => <App><DiaryView data={{ films: [], sort: 'recent', page: 1, pages: 1, stats: diaryStats([]) }} /></App>,
+  film: () => <App><FilmDetailView film={filmDetailFixture} also={alsoFixture} shelfPublic={false} /></App>,
+  'film-unwatched': () => <App><FilmDetailView film={{ ...filmDetailFixture, watch: null, overview: null, originalTitle: null }} also={{ people: [], total: 0 }} shelfPublic /></App>,
+  'film-teen': () => <App><FilmDetailView film={filmDetailFixture} also={null} shelfPublic={false} /></App>,
   'home-lobby': () => <App scene><DashboardView me={meVerified} blends={blends} lobby /></App>,
   'start-new': (l) => <App><Onboarding me={meNew} regions={regionOptions(l)} timeZones={timeZoneOptions()} next={null} email="rafi.fixture@example.com" self={`/${l}/start`} /></App>,
   'start-code': (l) => (

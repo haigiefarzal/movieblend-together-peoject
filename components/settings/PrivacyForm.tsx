@@ -69,7 +69,14 @@ export function PrivacyForm({ initial, isAdult, ageConfirmed }: { initial: Priva
             )}
           />
         </label>
-        <Radios name="shelf" legend={t('settings.shelfLabel')} options={SHELF} value={value.shelf} onChange={(shelf) => setValue({ ...value, shelf })} />
+        <Radios
+          name="shelf"
+          legend={t('settings.shelfLabel')}
+          hint={t('settings.shelfHint')}
+          options={SHELF}
+          value={value.shelf}
+          onChange={(shelf) => setValue({ ...value, shelf })}
+        />
         <Radios name="chat" legend={t('settings.chatLabel')} options={CHAT} value={value.chat} onChange={(chat) => setValue({ ...value, chat })} />
         {!locked && (
           <div className="flex flex-wrap items-center gap-4">
@@ -89,12 +96,15 @@ export function PrivacyForm({ initial, isAdult, ageConfirmed }: { initial: Priva
 function Radios<T extends string>({
   name,
   legend,
+  hint,
   options,
   value,
   onChange,
 }: {
   name: 'shelf' | 'chat';
   legend: string;
+  /** Penjelasan kecil di bawah pilihan (mis. Rak Film publik = ikut muncul di "Juga nonton"). */
+  hint?: string;
   options: readonly T[];
   value: T;
   onChange: (v: T) => void;
@@ -119,6 +129,7 @@ function Radios<T extends string>({
           </label>
         ))}
       </div>
+      {hint && <p className="mt-2 max-w-prose text-xs leading-relaxed text-subtle">{hint}</p>}
     </fieldset>
   );
 }

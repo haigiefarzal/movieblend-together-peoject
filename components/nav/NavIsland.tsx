@@ -57,6 +57,7 @@ export function NavIsland({ user, lobby = false }: { user: NavUser; lobby?: bool
 
   const links = [
     { href: '/home', label: t('nav.home') },
+    { href: '/films', label: t('nav.films') },
     { href: '/wardrobe', label: t('identity.wardrobe') },
     ...(lobby ? [{ href: '/lobby', label: t('nav.lobby') }] : []),
   ];

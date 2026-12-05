@@ -1,11 +1,14 @@
 import { RoomThumb } from '@/components/lobby/RoomPicker';
 import { getTranslations } from 'next-intl/server';
 import { BlendRow } from '@/components/blend/BlendRow';
+import { DiaryStrip, NeighborsCard } from '@/components/films/HomeCards';
 import { AvatarStage } from '@/components/identity/AvatarStage';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
 import { MotifSprite } from '@/components/ui/MotifSprite';
 import { Link } from '@/i18n/navigation';
 import type { BlendListItem } from '@/lib/blend/list.server';
+import type { DiaryFilm } from '@/lib/films/diary';
+import type { TasteNeighbor } from '@/lib/films/social.server';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
 
 export interface DashboardMe {
@@ -22,12 +25,21 @@ export async function DashboardView({
   blends,
   timeZone,
   lobby = false,
+  diary = [],
+  neighbors = null,
+  shelfPublic = false,
 }: {
   me: DashboardMe | null;
   blends: BlendListItem[];
   timeZone?: string;
   /** `LOBBY_ENABLED`: kartu ajakan ke Lobi di kolom karakter. */
   lobby?: boolean;
+  /** Film Saya: tontonan terakhir (yang ada posternya). */
+  diary?: DiaryFilm[];
+  /** Juga nonton: orang dengan Rak Film publik + film sama. null = disembunyiin (penonton di bawah 18). */
+  neighbors?: TasteNeighbor[] | null;
+  /** Rak Film sendiri publik (kalau nggak, kasih tahu dia nggak muncul buat orang lain). */
+  shelfPublic?: boolean;
 }) {
   const t = await getTranslations();
   const done = blends.filter((b) => b.status === 'accepted');
@@ -97,6 +109,9 @@ export async function DashboardView({
             </ul>
           </section>
         )}
+
+        {me && me.films > 0 && <DiaryStrip films={diary} total={me.films} />}
+        {me && me.films > 0 && neighbors && <NeighborsCard neighbors={neighbors} shelfPublic={shelfPublic} />}
       </div>
 
       <aside className="flex flex-col gap-3 md:sticky md:top-24 md:self-start">

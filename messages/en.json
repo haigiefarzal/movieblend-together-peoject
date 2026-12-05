@@ -637,7 +637,8 @@
     "skip": "Skip to content",
     "lobby": "Lobby",
     "about": "About",
-    "privacy": "Privacy"
+    "privacy": "Privacy",
+    "films": "My Films"
   },
   "notFound": {
     "title": "This reel is missing",
@@ -672,7 +673,17 @@
     "editCharacter": "Edit in Wardrobe",
     "match": "{score}% match",
     "youInvited": "You invited",
-    "invitedYou": "Invited you"
+    "invitedYou": "Invited you",
+    "diary": {
+      "title": "My Films",
+      "seeAll": "See all ({count})"
+    },
+    "neighbors": {
+      "title": "Watched the same films",
+      "body": "People with a public Film Shelf who've seen films you've seen. Blend to see your full match.",
+      "shared": "{count, plural, one {# film in common} other {# films in common}}",
+      "empty": "No matches yet. People show up here once they make their Film Shelf public."
+    }
   },
   "start": {
     "metaTitle": "Set up",
@@ -833,7 +844,8 @@
     "deleteConfirmCheck": "I understand my blends will disappear for the other person too.",
     "deleteConfirm": "Delete permanently",
     "deleting": "Deleting…",
-    "signOutBody": "Signed in as {email}"
+    "signOutBody": "Signed in as {email}",
+    "shelfHint": "“Anyone” also lists you under “Also watched” for people who've seen the same films. Your ratings are never shown there."
   },
   "about": {
     "metaTitle": "About",
@@ -1289,5 +1301,53 @@
     "shareText": "Blend your Letterboxd with me on MovieBlend",
     "characterAlt": "{name}'s character",
     "pfpAlt": "{name}'s profile picture"
+  },
+  "films": {
+    "title": "My Films",
+    "private": "Only you can see this page. Your ratings stay private.",
+    "count": "{count, plural, one {# film} other {# films}}",
+    "average": "Avg",
+    "liked": "Liked",
+    "rated": "Rated {rating} out of 5",
+    "notRated": "Not rated",
+    "rewatch": "Watched {count} times",
+    "update": "Update from Letterboxd",
+    "empty": "No films yet. Bring in your Letterboxd diary and every film you've logged shows up here.",
+    "emptyCta": "Import from Letterboxd",
+    "sortLabel": "Sort films",
+    "sort": {
+      "recent": "Recently watched",
+      "rating": "Your rating",
+      "release": "Release year",
+      "title": "Title"
+    },
+    "pages": "Pages",
+    "page": "Page {page} of {pages}",
+    "prev": "Previous",
+    "next": "Next",
+    "detail": {
+      "back": "All my films",
+      "directedBy": "Directed by {names}",
+      "genres": "Genres",
+      "facts": "Details",
+      "runtime": "{minutes} min",
+      "tmdbRating": "TMDB",
+      "votes": "{count, plural, one {# vote} other {# votes}}",
+      "noOverview": "No synopsis yet.",
+      "letterboxd": "Open on Letterboxd",
+      "tmdb": "TMDB page",
+      "yourDiary": "Your diary",
+      "watchedOn": "Watched {date}",
+      "notInDiary": "Not in your diary yet.",
+      "language": "In {name}"
+    },
+    "also": {
+      "title": "Also watched this",
+      "body": "People with a public Film Shelf. Their ratings stay hidden: Blend to see how you match.",
+      "seeProfile": "View profile",
+      "empty": "No one with a public Film Shelf has logged this yet.",
+      "more": "+{count} more",
+      "youHidden": "You don't show up here because your Film Shelf isn't public. <link>Change it in Settings</link>."
+    }
   }
 }
