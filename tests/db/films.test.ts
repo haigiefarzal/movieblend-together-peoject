@@ -31,6 +31,9 @@ describe.skipIf(!url)('film saya: juga nonton', () => {
   const sql = async (text: string, params?: unknown[]) => (await db.query(text, params)).rows;
   /** Panggil sebagai server (service role). */
   const server = async (text: string, params: unknown[] = []) => as(db, 'service_role', null, async (q) => (await q(text, params)).rows);
+  /** Langkah persiapan yang harus nempel (as() default-nya rollback). */
+  const setup = async (text: string, params: unknown[] = []) =>
+    as(db, 'service_role', null, async (q) => (await q(text, params)).rows, { commit: true });
   const also = (viewer: string, film: number) => server('select * from public.film_also_watched($1, $2)', [viewer, film]);
   const neighbors = (viewer: string) => server('select * from public.film_taste_neighbors($1)', [viewer]);
 
@@ -52,8 +55,8 @@ describe.skipIf(!url)('film saya: juga nonton', () => {
     ];
     for (const [id, name] of names) await db.query('update public.profiles set username = $2, verified = true where id = $1', [id, name]);
     for (const id of everyone.filter((id) => id !== MINOR && id !== NO_AGE))
-      await server('select public.set_birth_year($1, $2)', [id, year - 30]);
-    await server('select public.set_birth_year($1, $2)', [MINOR, year - 15]);
+      await setup('select public.set_birth_year($1, $2)', [id, year - 30]);
+    await setup('select public.set_birth_year($1, $2)', [MINOR, year - 15]);
     // Semua milih Rak Film publik (penonton juga), kecuali C (privat) dan D (mutual). Trigger maksa anak tetap privat.
     for (const id of everyone.filter((id) => id !== PRIVATE_C && id !== MUTUALS_D))
       await db.query('update public.profiles set privacy = $2 where id = $1', [id, shelf('public')]);
@@ -73,6 +76,15 @@ describe.skipIf(!url)('film saya: juga nonton', () => {
 
   afterAll(async () => {
     await db.end();
+  });
+
+  it('persiapan beneran nempel (biar tes lain nggak lolos kosong)', async () => {
+    const rows = await sql("select username, is_adult, privacy ->> 'shelf' as shelf from public.profiles where id = any() order by username", [[VIEWER, PUBLIC_B, PRIVATE_C]]);
+    expect(rows).toEqual([
+      { username: 'bima', is_adult: true, shelf: 'public' },
+      { username: 'cici', is_adult: true, shelf: 'private' },
+      { username: 'vina', is_adult: true, shelf: 'public' },
+    ]);
   });
 
   it('anak tetap privat walau nyoba publik (trigger)', async () => {
