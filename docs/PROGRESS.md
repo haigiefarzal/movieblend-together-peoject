@@ -168,6 +168,11 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   slug film di analitik, refund sebagian buat akun yang udah dihapus = 500 terus, dll.) dikirim ke sesi B lewat owner.
   `docs/launch.md` disiapin buat jadwal maju (H-2 Sen 7 Des): urutan merge 9 PR (merge commit, base dipindah ke `main`), 14 migration
   termasuk A7 + kostum film, env Polar/Rive. `docs/polar.md`: aturan refund koin disamain ke kode B
+- [x] **A · 5 Des — persiapan H-2 di komputer A (cuma baca ke produksi)**: Supabase CLI v3.5 login (owner) + `link`; `db push --dry-run
+  --remote` dari ujung tumpukan `1bc58ec`: produksi cuma punya `init`, 14 migration nunggu. PostgreSQL 18 client (`pg_dump`, winget,
+  izin owner) + backup percobaan `public`/`auth`/`storage` (Postgres 17.12, 471 entri, di `Documents\movieblend-backups`, di luar repo;
+  password database di-reset + diketik owner di jendela cmd terpisah, karena prompt tersembunyi nggak jalan di panel Terminal app).
+  Runbook H-2 disesuaiin: `pnpm.cmd`, `--remote` wajib, backup pakai `pg_dump`. `db push` beneran nunggu merge `main`
 - [x] Total test A+B: 397 unit + tes database (RLS/IDOR/billing/struktur/Lobi; jalan di CI)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)

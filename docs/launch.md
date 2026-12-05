@@ -104,17 +104,25 @@ Urutan (9 PR, ditumpuk): #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` �
 
 ### Database produksi
 
-CLI Supabase butuh login: owner jalanin `pnpm dlx supabase login` sendiri (buka browser), dan `link` nanya password database
-(owner yang ngetik; kalau lupa, reset di Supabase → Database Settings). Token / password nggak pernah ditempel di chat.
+CLI Supabase (v3.5, dicek 5 Des di komputer A): owner jalanin `supabase login` sendiri (browser + kode verifikasi di terminal);
+`link` nggak nanya password. Di Windows pakai `pnpm.cmd` (`pnpm.ps1` diblok execution policy). CLI v3 ngarah ke database
+**lokal** kalau nggak dikasih `--remote`. `db dump` butuh Docker, jadi backup pakai `pg_dump` 18
+(`C:\Program Files\PostgreSQL\18\bin`; server produksi Postgres 17.12) lewat session pooler. Password database diketik owner
+(lupa = reset di Supabase → Project Settings → Database; app nggak pakai password itu). Token / password nggak pernah ditempel di chat.
 
-```bash
-pnpm dlx supabase link --project-ref kcxkdueulaoiydpcchny
-pnpm dlx supabase db dump -f backup-pre-launch.sql      # cadangan dulu, simpan di luar repo
-pnpm dlx supabase db push --dry-run                       # cek daftar di bawah, nggak ada yang aneh
-pnpm dlx supabase db push
-pnpm films:enrich                                          # lengkapi data film lama (sutradara, negara, keyword)
-pnpm dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > /tmp/types.ts && diff /tmp/types.ts lib/supabase/database.types.ts
+```powershell
+pnpm.cmd dlx supabase login
+pnpm.cmd dlx supabase link --project-ref kcxkdueulaoiydpcchny
+# cadangan dulu, simpan di luar repo (Documents\movieblend-backups); file storage (PFP) nggak ikut, cuma metadata-nya
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" --dbname "postgresql://postgres.kcxkdueulaoiydpcchny@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres" --format custom --schema public --schema auth --schema storage --file <Documents>\movieblend-backups\pre-launch-<tanggal>.dump
+pnpm.cmd dlx supabase db push --dry-run --remote          # cek daftar di bawah, nggak ada yang aneh
+pnpm.cmd dlx supabase db push --remote
+pnpm films:enrich                                          # lengkapi data film lama; butuh SUPABASE_SECRET_KEY + TMDB_READ_TOKEN di env lokal
+pnpm.cmd dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > types.tmp.ts   # bandingin sama lib/supabase/database.types.ts, lalu hapus
 ```
+
+Dry-run 5 Des (dari ujung tumpukan `b/kostum-film` `1bc58ec`, belum di-merge): produksi cuma punya `20261201000000_init`, 14 migration di
+bawah nunggu. Backup percobaan: `Documents\movieblend-backups\pre-launch-2026-12-05.dump`. Senin backup ulang tepat sebelum `db push`.
 
 Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000000_film_details` … `20261216000001_film_costumes`
 (14 file, daftar lengkap di `supabase/migrations/`). Termasuk A7 (`20261215000000_age`, `…01_lobby`, `…02_lobby_realtime`) karena
