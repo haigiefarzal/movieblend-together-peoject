@@ -4,11 +4,14 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { blendInviteEvent, chatAcceptedEvent, chatMessageEvent, chatRequestEvent } from '@/lib/lobby/client/inbox';
 import type { ChatList, ChatMessage, LobbyTransport } from '@/lib/lobby/client/types';
 
-export type InboxToast =
+export type InboxToastInput =
   | { key: string; kind: 'invite'; username: string | null; path: string }
   | { key: string; kind: 'chatRequest'; username: string | null; chatId: string }
   | { key: string; kind: 'chatAccepted'; username: string | null; chatId: string }
   | { key: string; kind: 'message'; username: string | null; chatId: string };
+
+/** `seq` naik tiap kali toast (key sama pun) dikirim ulang: timer tutup-otomatisnya mulai dari awal lagi. */
+export type InboxToast = InboxToastInput & { seq: number };
 
 const MAX_TOASTS = 3;
 
@@ -32,6 +35,7 @@ export function useLobbyInbox({ transport, self, enabled, adult }: { transport: 
   const listeners = useRef(new Map<string, Set<(m: ChatMessage) => void>>());
   const openThread = useRef<string | null>(null);
   const chatsRef = useRef<ChatList | null>(null);
+  const seq = useRef(0);
 
   const refresh = useCallback(async () => {
     if (!adult) return;
@@ -42,8 +46,9 @@ export function useLobbyInbox({ transport, self, enabled, adult }: { transport: 
     }
   }, [transport, adult]);
 
-  const push = useCallback((t: InboxToast) => {
-    setToasts((all) => [t, ...all.filter((x) => x.key !== t.key)].slice(0, MAX_TOASTS));
+  const push = useCallback((t: InboxToastInput) => {
+    const next: InboxToast = { ...t, seq: ++seq.current };
+    setToasts((all) => [next, ...all.filter((x) => x.key !== t.key)].slice(0, MAX_TOASTS));
   }, []);
 
   const dismiss = useCallback((key: string) => setToasts((all) => all.filter((x) => x.key !== key)), []);

@@ -1,8 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import Image from 'next/image';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { errorKey } from '@/app/[locale]/_lib/api';
 import { RelationshipPicker } from '@/components/blend/InviteCreator';
 import { AvatarWithDecoration } from '@/components/identity/AvatarWithDecoration';
@@ -16,7 +16,7 @@ import { Sheet } from '@/components/ui/Sheet';
 import { useFocusTarget } from '@/components/ui/useFocusTarget';
 import { Link } from '@/i18n/navigation';
 import { publicFrame } from '@/lib/lobby/client/frames';
-import { REPORT_REASONS, type LobbyCardResponse, type LobbyTransport, type ReportReason } from '@/lib/lobby/client/types';
+import { REPORT_REASONS, type ChatMessage, type LobbyCardResponse, type LobbyTransport, type ReportReason } from '@/lib/lobby/client/types';
 import { motifFor } from '@/lib/share/templates/sprites';
 import { letterboxdUrl } from '@/lib/recs/together';
 import type { Relationship } from '@/lib/types';
@@ -61,6 +61,11 @@ export function CardSheet({
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [view, setView] = useState<View>('card');
   const [shown, setShown] = useState<string | null>(null);
+  /** Orang yang kartunya lagi dibuka sekarang: respons follow/chat yang telat dari kartu sebelumnya dibuang. */
+  const current = useRef(userId);
+  useEffect(() => {
+    current.current = userId;
+  }, [userId]);
 
   // Buka orang baru = reset ke tampilan kartu + ambil kartunya.
   if (userId !== shown) {
@@ -104,7 +109,8 @@ export function CardSheet({
   return (
     <Sheet open={userId !== null} onClose={onClose} title={title} description={isSelf && data ? t('lobby.card.you') : undefined}>
       {userId && (
-        <div className="flex flex-col gap-5 pb-2">
+        // key = orang: ganti orang = form undangan/lapor/blokir mulai dari kosong, nggak bawa isian orang sebelumnya.
+        <div key={userId} className="flex flex-col gap-5 pb-2">
           {view === 'card' && (
             <CardBody
               load={load}
@@ -117,7 +123,9 @@ export function CardSheet({
               onReport={() => setView('report')}
               onBlock={() => setView('block')}
               onOpenChat={onOpenChat}
-              onCard={(next) => setLoad({ state: 'ok', data: next })}
+              onCard={(next) => {
+                if (next.card.userId === current.current) setLoad({ state: 'ok', data: next });
+              }}
             />
           )}
           {view === 'invite' && data && (
@@ -451,7 +459,7 @@ function ReportForm({
   onBack,
   onBlock,
   context = 'lobby',
-  messageId,
+  messages,
 }: {
   transport: LobbyTransport;
   userId: string;
@@ -459,11 +467,14 @@ function ReportForm({
   onBack: () => void;
   onBlock: () => void;
   context?: 'lobby' | 'chat';
-  messageId?: number;
+  /** Lapor dari obrolan: pesan terakhir dari orang itu (paling baru dulu, maks 5). Pelapor milih satu, atau "nggak ada". */
+  messages?: readonly ChatMessage[];
 }) {
   const t = useTranslations();
+  const format = useFormatter();
   const noteId = useId();
   const [reason, setReason] = useState<ReportReason | null>(null);
+  const [messageId, setMessageId] = useState<number | null>(messages?.[0]?.id ?? null);
   const [note, setNote] = useState('');
   const [captcha, setCaptcha] = useState<string | null>(null);
   const [resetKey, setResetKey] = useState(0);
@@ -498,7 +509,7 @@ function ReportForm({
         if (!reason || busy || waiting) return;
         setBusy(true);
         setError(null);
-        const r = await transport.report({ userId, context, reason, messageId, note: note.trim() || undefined }, captcha);
+        const r = await transport.report({ userId, context, reason, messageId: messageId ?? undefined, note: note.trim() || undefined }, captcha);
         setBusy(false);
         setResetKey((k) => k + 1);
         if (!r.ok) return setError(t(errorKey(r.code)));
@@ -515,6 +526,33 @@ function ReportForm({
           </ChipRadio>
         ))}
       </fieldset>
+      {messages && messages.length > 0 && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-sm font-medium">{t('lobby.reportFlow.messageLabel')}</legend>
+          {[...messages.map((m) => ({ id: m.id as number | null, m })), { id: null, m: null }].map(({ id, m }) => (
+            <label
+              key={id ?? 'none'}
+              className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-line px-3 py-2.5 transition-colors hover:border-line-strong has-[:checked]:border-text has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-text"
+            >
+              <input
+                type="radio"
+                name={`report-message-${userId}`}
+                checked={messageId === id}
+                onChange={() => setMessageId(id)}
+                className="mt-0.5 size-4 shrink-0 accent-text"
+              />
+              {m ? (
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="line-clamp-2 whitespace-pre-wrap break-words text-sm">{m.body}</span>
+                  <span className="text-xs text-muted">{format.dateTime(new Date(m.createdAt), { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                </span>
+              ) : (
+                <span className="text-sm">{t('lobby.reportFlow.messageNone')}</span>
+              )}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <Field id={noteId} label={t('lobby.reportFlow.noteLabel')}>
         <textarea id={noteId} value={note} maxLength={500} rows={3} onChange={(e) => setNote(e.target.value)} className={`${inputClass} h-auto py-3`} />
       </Field>

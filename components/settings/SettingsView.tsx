@@ -46,7 +46,7 @@ export async function SettingsView({ locale, me, email }: { locale: string; me: 
       </Section>
 
       <Section title={t('settings.privacyTitle')}>
-        <PrivacyForm initial={readPrivacy(me.privacy)} isAdult={me.isAdult} />
+        <PrivacyForm initial={readPrivacy(me.privacy)} isAdult={me.isAdult} ageConfirmed={me.ageConfirmed} />
       </Section>
 
       <Section title={t('settings.dataTitle')}>

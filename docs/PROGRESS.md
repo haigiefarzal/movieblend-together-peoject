@@ -18,8 +18,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   **B3 Reveal ✅** (20 momen berkoreografi). `b/hari-8-13` (dari `b/hari-4-7`): **B4 halaman hasil ✅** (cerita ala Wrapped,
   4 rak, panel share, halaman publik `/b/[id]`), **B5 Ruang Ganti + profil publik `/u/[username]` ✅, B6 item premium ✅** (di belakang
   `BILLING_ENABLED`). **QA + review hari 12–13 ✅** (reviewer + audit security per PR, semua temuan dibenerin; axe 0, target ≥ 44 px),
-  PR B-1 + B-2 dibuka. **B7 Lobi tampilan: kode selesai** di `b/hari-15-21` (dari `b/hari-8-13` + merge `a/hari-15-21`) + perbaikan
-  review bagian 1 (loop panggung, roster, ruang). Sisa: perbaikan review bagian 2 (daftar di TODO), lalu PR B-3.
+  PR B-1 + B-2 dibuka. **B7 Lobi tampilan ✅** di `b/hari-15-21` (dari `b/hari-8-13` + merge `a/hari-15-21`) + perbaikan
+  review bagian 1 (loop panggung, roster, ruang) + bagian 2 (channel Realtime, chat, kartu, mute, toast, kalimat umur; 5 Des), PR B-3 dibuka.
   **Baru (owner 4 Des): kostum film + trial 14 hari + koin** di `b/kostum-film` (dari `b/hari-15-21`), baru mulai (mesin avatar).
   Rencana lengkap: `docs/film-costumes.md` di branch itu. **Dipause owner 4 Des malam**: lanjut pas owner bilang "lanjut".
   **Orang B (fadli)** fokus bikin `character.riv` + review PR B tiruan.
@@ -54,7 +54,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 | B5 — Ruang Ganti & profil publik | hari 8–11 | ✅ Selesai (B tiruan, `b/hari-8-13`; dicek pakai fixture, Supabase asli belum) |
 | B6 — Item premium & halaman beli | hari 10–11 | ✅ Selesai (B tiruan; di belakang `BILLING_ENABLED`, katalog v1 belum punya item premium) |
 | QA + review B-1/B-2 (B tiruan) | hari 12–13 | ✅ Selesai (temuan reviewer + security dibenerin; tes HP beneran nunggu owner/Fadli) |
-| B7 — Lobi tampilan (B tiruan) | hari 15–21 | 🟡 Kode selesai + review bagian 1 (`b/hari-15-21`); sisa review bagian 2, lalu PR B-3 |
+| B7 — Lobi tampilan (B tiruan) | hari 15–21 | ✅ Selesai + review bagian 1 & 2 (`b/hari-15-21`, PR B-3); nyala bareng Lobi beta A7 |
 | Kostum film + trial 14 hari + koin (B tiruan, permintaan owner 4 Des) | sebelum launch | 🟡 Baru mulai (`b/kostum-film`, mesin avatar WIP) |
 - Gerbang "Fondasi jalan": **LOLOS**. Live di https://movieblend.vercel.app (Vercel, fungsi di `sin1` Singapore) + Supabase project `movieblend` (ref `kcxkdueulaoiydpcchny`, `ap-southeast-1`). Dideploy dari branch `a/hari-1-3` lewat Vercel CLI.
 - Gerbang "Data masuk (≥ 95% film ketemu)": **LOLOS**. Export asli haigie: 102/102 film = 100% (+ 8 serial TV dipisah). Dites juga end-to-end di produksi.
@@ -173,7 +173,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2.
   **Fix Gmail iOS mode gelap (owner 4 Des)**: app Gmail ngebalik email gelap jadi terang + logo keliatan kotak. Benerin pakai
   `color-scheme: light only` (nilai satu-satunya yang dihormati app Gmail) + logo email transparan (latar arang dibuang di script)
-- [x] Total test A+B (setelah merge A7 ke `b/hari-15-21` + B7): **656 unit lolos** (53 file; tes DB dilewati kalau nggak ada Postgres lokal)
+- [x] Total test A+B (setelah merge A7 ke `b/hari-15-21` + B7 + review bagian 2): **672 unit lolos** (54 file; tes DB dilewati kalau nggak ada Postgres lokal)
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -334,6 +334,29 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
     backoff 2 → 60 detik biar roster nggak di-fetch terus, tombol Masuk selalu ada (server yang bilang `room_full`), kapasitas dari data
     (bukan angka 30), cincin pilihan tetap digambar pas reduced motion, `touch-pinch-zoom`
   - Fixture pakai transport tiruan (bot ber-seed). 29 tes baru (`lobby-ui`, `lobby-loop`)
+  - **Perbaikan review bagian 2** (5 Des):
+    - Channel Realtime diantriin per client (`lib/lobby/client/channels.ts`). realtime-js 2.x make ulang channel bertopic sama dan
+      `removeChannel` ngebuang semua channel bertopic itu. Jadi buka = bongkar yang lama dulu (ditunggu), tutup = cuma kalau objeknya
+      masih ada. Sambung ulang / StrictMode nggak bikin handler dobel, dan tutup telat nggak ngebuang channel baru.
+    - `useLobbyRoom`: `not_in_lobby` diperlakukan sama dengan `session_expired` (masuk lagi, maks 3x berturut-turut lalu error ke layar).
+      Roster gagal (termasuk yang pertama) dicoba lagi dengan jeda dobel. Heartbeat ikut aturan yang sama.
+    - Chat:
+      - Obrolan cuma dianggap "lagi dibaca" selama kelihatan. Sheet HP ditutup atau tab disembunyiin = pesan baru jadi belum dibaca + toast.
+      - Pesan yang nyampe sebelum riwayat selesai diambil ditahan lalu digabung (`mergeMessages`: nggak dobel, urut waktu).
+    - Kartu orang `key={userId}` + respons follow/chat yang telat dari kartu sebelumnya dibuang.
+    - Desktop = `64rem` (sama dengan `lg:`).
+    - Mute selesai sendiri pas `mutedUntil` lewat (`useActiveUntil`, satu timer, bukan polling).
+    - Toast:
+      - `seq` naik tiap dikirim ulang, jadi timernya mulai lagi.
+      - Berhenti pas hover mouse / fokus keyboard, lalu lanjut dari sisa waktu (WCAG 2.2.1).
+    - Kalimat umur netral:
+      - Akibat di bawah 18 nggak disebut sebelum tahun lahir diisi (`lobby.age.help`, `settings.ageBody` baru). Biar nggak jadi
+        petunjuk buat ngisi tahun palsu.
+      - Setelah diisi, yang di bawah 18 dapet `lobby.age.doneMinor`.
+      - Privasi dipisah: `privacyAgeUnset` (belum isi) vs `privacyMinor` (udah dikonfirmasi).
+    - Lapor dari chat bisa milih pesan: 5 terakhir dari dia (paling baru kepilih), atau "nggak ada yang khusus".
+    - Batasan spoof posisi + salah sasaran dicatat di `docs/security.md` (file bareng).
+    - 16 tes baru di `tests/unit/lobby-review2.test.ts`, termasuk tiruan realtime-js buat antrian channel.
 
 ## Keputusan
 
@@ -673,7 +696,7 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
     ±35 kostum, mulai Fight Club, Little Miss Sunshine, Justice League → (3) migration koin/trial + tes DB → (4) API → (5) UI Ruang Ganti
     (tab Film, banner trial, saldo koin, top-up) + i18n → (6) fixture + QA screenshot → (7) docs (CLAUDE.md, naming, characters, launch)
     → (8) PR (base `b/hari-15-21`). Bagian A (migration, `lib/billing`, `app/api`, `lib/items`) ditandain di PR biar A cek.
-  - [ ] **B7 perbaikan review bagian 2** (B tiruan, `b/hari-15-21`): chat sheet ketutup tapi thread masih dianggap kebuka; pesan yang
+  - [x] **B7 perbaikan review bagian 2** (B tiruan, `b/hari-15-21`, 5 Des): chat sheet ketutup tapi thread masih dianggap kebuka; pesan yang
     nyampe sebelum fetch pertama ChatThread hilang; respons basi CardSheet (`key={userId}`); `not_in_lobby` + retry roster pertama di
     `useLobbyRoom`; channel dobel di `http.ts`; `useMediaQuery` pakai `64rem`; timer buka mute pas `mutedUntil`; toast: timer ulang pas
     key sama + pause pas hover/fokus; kalimat umur netral (`doneMinor`, `settings.ageBody`, pisah `privacyMinor`); lapor chat bisa pilih

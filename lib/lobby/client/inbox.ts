@@ -87,3 +87,14 @@ export function invitePath(url: unknown): string | null {
   const m = INVITE_PATH.exec(parsed.pathname);
   return m && (routing.locales as readonly string[]).includes(m[1]!) ? parsed.pathname : null;
 }
+
+/**
+ * Gabung pesan (riwayat dari server + yang nyampe lewat kotak masuk): tanpa dobel id, urut waktu kirim (lalu id biar
+ * stabil). Dipakai pas pesan Realtime nyampe sebelum fetch riwayat pertama selesai: pesan itu ditahan dulu, bukan dibuang.
+ */
+export function mergeMessages(base: readonly ChatMessage[], extra: readonly ChatMessage[]): ChatMessage[] {
+  const seen = new Set(base.map((m) => m.id));
+  const added = extra.filter((m) => !seen.has(m.id) && (seen.add(m.id), true));
+  if (!added.length) return [...base];
+  return [...base, ...added].sort((a, b) => (a.createdAt === b.createdAt ? (a.id < b.id ? -1 : a.id > b.id ? 1 : 0) : a.createdAt < b.createdAt ? -1 : 1));
+}

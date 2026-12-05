@@ -159,7 +159,8 @@ export function LobbyView({
                 setState((s) => ({ ...s, eligibility: 'lobby_closed' }));
                 return;
               }
-              setAnnounce(t('lobby.age.done'));
+              // Akibat umur baru dijelasin SETELAH diisi (bukan sebelumnya), biar nggak jadi petunjuk buat ngisi tahun palsu.
+              setAnnounce(res.isAdult ? t('lobby.age.done') : t('lobby.age.doneMinor'));
               void reload();
             }}
             idPrefix="lobby-age"

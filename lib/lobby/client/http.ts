@@ -1,9 +1,10 @@
 'use client';
 
-import type { RealtimeChannel } from '@supabase/supabase-js';
+import type { RealtimeChannel, RealtimeChannelOptions } from '@supabase/supabase-js';
 import { api } from '@/app/[locale]/_lib/api';
 import { TURNSTILE_HEADER } from '@/lib/security/turnstile-names';
 import { createClient } from '@/lib/supabase/client';
+import { channelQueue, type ChannelQueue } from './channels';
 import type { InboxHandlers, LobbySession, LobbyTransport, RoomHandlers, RoomLink } from './types';
 
 /**
@@ -19,6 +20,9 @@ const enc = encodeURIComponent;
 
 let supabase: ReturnType<typeof createClient> | null = null;
 const sb = () => (supabase ??= createClient());
+let queue: ChannelQueue<RealtimeChannel, RealtimeChannelOptions> | null = null;
+/** Satu antrian buat satu client (lihat channels.ts: topic sama nggak boleh kebuka/ketutup barengan). */
+const channels = () => (queue ??= channelQueue<RealtimeChannel, RealtimeChannelOptions>(sb()));
 
 function statusOf(handlers: RoomHandlers) {
   return (status: string) => {
@@ -70,36 +74,39 @@ export function httpTransport(): LobbyTransport {
       const client = sb();
       await client.realtime.setAuth();
       handlers.onStatus('connecting');
-      const room: RealtimeChannel = client.channel(session.topic, {
-        config: { private: true, presence: { key: self, enabled: true }, broadcast: { self: false } },
-      });
-      room
-        .on('presence', { event: 'sync' }, () => handlers.onSync(flatten(room.presenceState() as Record<string, unknown[]>)))
-        .on('broadcast', { event: 'pos' }, ({ payload }) => handlers.onMove(payload))
-        .subscribe(statusOf(handlers));
-      const sys: RealtimeChannel = client.channel(session.sysTopic, { config: { private: true } });
-      sys.on('broadcast', { event: 'emote' }, ({ payload }) => handlers.onEmote(payload)).subscribe();
+      const q = channels();
+      const room = await q.open(
+        session.topic,
+        { config: { private: true, presence: { key: self, enabled: true }, broadcast: { self: false } } },
+        (ch) =>
+          ch
+            .on('presence', { event: 'sync' }, () => handlers.onSync(flatten(ch.presenceState() as Record<string, unknown[]>)))
+            .on('broadcast', { event: 'pos' }, ({ payload }) => handlers.onMove(payload))
+            .subscribe(statusOf(handlers)),
+      );
+      const sys = await q.open(session.sysTopic, { config: { private: true } }, (ch) =>
+        ch.on('broadcast', { event: 'emote' }, ({ payload }) => handlers.onEmote(payload)).subscribe(),
+      );
       return {
         move: (p) => void room.send({ type: 'broadcast', event: 'pos', payload: p }),
         track: (p) => void room.track(p),
-        close: () => {
-          void client.removeChannel(room);
-          void client.removeChannel(sys);
-        },
+        close: () => void q.close(room, sys),
       };
     },
 
     async connectInbox(self: string, handlers: InboxHandlers) {
       const client = sb();
       await client.realtime.setAuth();
-      const inbox = client
-        .channel(`user:${self}`, { config: { private: true } })
-        .on('broadcast', { event: 'chat_request' }, ({ payload }) => handlers.onChatRequest(payload))
-        .on('broadcast', { event: 'chat_accepted' }, ({ payload }) => handlers.onChatAccepted(payload))
-        .on('broadcast', { event: 'chat_message' }, ({ payload }) => handlers.onChatMessage(payload))
-        .on('broadcast', { event: 'blend_invite' }, ({ payload }) => handlers.onBlendInvite(payload))
-        .subscribe();
-      return () => void client.removeChannel(inbox);
+      const q = channels();
+      const inbox = await q.open(`user:${self}`, { config: { private: true } }, (ch) =>
+        ch
+          .on('broadcast', { event: 'chat_request' }, ({ payload }) => handlers.onChatRequest(payload))
+          .on('broadcast', { event: 'chat_accepted' }, ({ payload }) => handlers.onChatAccepted(payload))
+          .on('broadcast', { event: 'chat_message' }, ({ payload }) => handlers.onChatMessage(payload))
+          .on('broadcast', { event: 'blend_invite' }, ({ payload }) => handlers.onBlendInvite(payload))
+          .subscribe(),
+      );
+      return () => void q.close(inbox);
     },
   };
 }
