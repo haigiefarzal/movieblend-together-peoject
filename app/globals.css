@@ -139,6 +139,8 @@
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--mb-font-display);
+  /* Serif elegan buat teks kecil-sedang yang perlu kesan rapi (panel kontak developer); judul arah Pixel tetap Pixelify */
+  --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
   --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
   /* Momen blend (skor raksasa, slide cerita) — sama dengan kartu share */
   --font-moment: var(--font-unbounded), var(--font-geist), ui-sans-serif, system-ui, sans-serif;

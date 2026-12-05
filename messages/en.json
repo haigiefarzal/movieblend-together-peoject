@@ -276,6 +276,15 @@
     "privacy": "Privacy",
     "language": "Language"
   },
+  "contact": {
+    "open": "Contact the developers",
+    "title": "Contact the developers",
+    "lede": "Found a bug or have an idea? Message us directly.",
+    "developer": "Developer {n}",
+    "github": "GitHub",
+    "tiktok": "TikTok",
+    "tiktokHint": "(opens the TikTok app if installed)"
+  },
   "auth": {
     "title": "Sign in to MovieBlend",
     "emailLabel": "Email",

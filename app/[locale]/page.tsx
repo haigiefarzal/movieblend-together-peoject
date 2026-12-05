@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
+import { ContactDevelopers } from '@/components/nav/ContactDevelopers';
 import { SiteFooter } from '@/components/nav/SiteFooter';
 import { ButtonLabel, buttonClass } from '@/components/ui/Button';
 import { DoubleFrame } from '@/components/ui/DoubleFrame';
@@ -36,13 +37,17 @@ export default function LandingPage({ params }: { params: Promise<{ locale: stri
 
   return (
     <main className="flex min-h-dvh flex-col">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      {/* `relative z-30`: panel kontak developer nempel ke header dan harus di atas hero. */}
+      <header className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href="/" className="rounded-control py-2">
           <Logo width={96} priority />
         </Link>
-        <Link href="/login" className={buttonClass('secondary', 'px-4')}>
-          {t('home.signIn')}
-        </Link>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <ContactDevelopers />
+          <Link href="/login" className={buttonClass('secondary', 'px-4')}>
+            {t('home.signIn')}
+          </Link>
+        </div>
       </header>
 
       {/*

@@ -276,6 +276,15 @@
     "privacy": "Privasi",
     "language": "Bahasa"
   },
+  "contact": {
+    "open": "Hubungi developer",
+    "title": "Hubungi developer",
+    "lede": "Nemu bug atau punya ide? Langsung kabarin kami.",
+    "developer": "Developer {n}",
+    "github": "GitHub",
+    "tiktok": "TikTok",
+    "tiktokHint": "(buka aplikasi TikTok kalau terpasang)"
+  },
   "auth": {
     "title": "Masuk ke MovieBlend",
     "emailLabel": "Email",
