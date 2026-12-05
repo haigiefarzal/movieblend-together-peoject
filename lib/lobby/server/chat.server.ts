@@ -7,6 +7,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import type { ChatRequest } from '@/lib/types';
 import { assertCardOpen } from './card.server';
 import { filterMessage } from './filter';
+import { MESSAGE_MAX } from './schemas';
 import { broadcast, inboxTopic } from './realtime.server';
 
 type Status = { status?: string; [key: string]: unknown } | null;
@@ -157,7 +158,9 @@ export async function messages(user: string, id: string, before?: number) {
 /** Kirim pesan: disaring dulu (kata kasar + link disamarkan), baru disimpan & dikirim ke kotak masuk penerima. */
 export async function sendMessage(user: string, id: string, raw: string) {
   const { text, flagged } = filterMessage(raw);
-  if (!text) throw new HttpError('invalid_body', 400);
+  // NFKC di filter bisa manjangin teks (mis. 'ﷺ' jadi 18 karakter): dicek lagi setelah disaring, biar nggak nabrak
+  // constraint database (char_length 1..500) dan jadi 503 + alarm palsu.
+  if (!text || [...text].length > MESSAGE_MAX) throw new HttpError('invalid_body', 400);
   const { data, error } = await createAdminClient().rpc('chat_send', { p_user: user, p_request: id, p_body: text, p_flagged: flagged });
   if (error) throw error;
   const r = data as Status;

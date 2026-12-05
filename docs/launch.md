@@ -63,8 +63,10 @@ Akun Gmail-nya boleh dihapus setelah itu.
    - Client ID + secret diisi di Supabase → Authentication → Providers → Google. Habis itu env `AUTH_GOOGLE_ENABLED=true`.
 5. **Supabase → Authentication → URL Configuration**:
    - Site URL: `https://<domain>`
-   - Redirect URLs, pola sempit cuma ke route konfirmasi: `https://<domain>/auth/confirm**`, `https://movieblend.vercel.app/auth/confirm**`,
-     `http://localhost:3000/auth/confirm**`. `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
+   - Redirect URLs, pola sempit cuma ke route konfirmasi: `https://<domain>/auth/confirm**`, `https://movieblend.vercel.app/auth/confirm**`.
+     `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
+     **Jangan** taruh `http://localhost:3000/...` di project produksi (review 5 Des): siapa pun bisa minta email login asli MovieBlend
+     yang link-nya ngarah ke localhost korban. Dev lokal pakai stack Supabase lokal / staging.
      Tujuan akhir tetap dijaga `safeNextPath` (cuma path di situs sendiri). Cek di H-1: habis klik link, mendarat di `/en` atau `/id`,
      bukan di Site URL (tanda pola nggak cocok).
 6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template, salin dari repo:
@@ -131,6 +133,16 @@ Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000
 Begitu deploy PR #4 live dan env Turnstile udah keisi: Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile,
 isi secret yang sama dengan `TURNSTILE_SECRET_KEY`. Ini yang ngejaga `/auth/v1/otp` kalau dipanggil langsung.
 Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kekirim).
+
+**Kapasitas login (review 5 Des):** Authentication → **Rate Limits**: "emails sent per hour" naikin ke ±100 (Gmail SMTP ±500/hari),
+"token verifications" + "sign ups and sign ins" dicek juga. Semua panggilan Auth (`signInWithOtp`, `verifyOtp`, tukar kode Google)
+jalan dari server Vercel, jadi batas per-IP Supabase kehitung per IP **Vercel**, bukan per pengguna: kalau hari H banyak 429
+di log `auth.otp`, naikin angkanya. Login Google wajib nyala sebelum launch (nggak makan kuota email).
+
+**Cek RSS Letterboxd dari Vercel (review 5 Des):** letterboxd.com di belakang Cloudflare dan belum pernah diambil dari IP Vercel.
+Setelah deploy, satu akun beneran: `/start` → verifikasi `MB-XXXX` sampai terverifikasi. Gagal "unavailable" = cek log Vercel
+`import.rss.status` (status + server). 403 dari Cloudflare = verifikasi & import RSS mati buat semua orang: kabarin A + B
+(cadangan: ZIP aja, verifikasi nyusul).
 
 Logo email: cek `https://<domain>/brand/derived/logo-email.png` kebuka (200, PNG), lalu di **dua** template repo ganti `src` gambar
 dari URL raw GitHub ke URL itu, commit, tempel ulang ke Supabase → Email Templates, kirim satu email tes (gambar muncul di Gmail).
@@ -200,11 +212,15 @@ Kode server Lobi + konfirmasi umur ada di PR #5 (`a/hari-15-21`). Semua di belak
 
 1. **Merge PR #5** setelah B approve dan CI hijau (`test:db` ngejalanin `tests/db/lobby.test.ts`).
 2. **Migration produksi** (sama kayak H-2: backup dulu ke luar repo, tunjukin `db push --dry-run`, baru `db push`):
-   `20261215000000_age`, `20261215000001_lobby`, `20261215000002_lobby_realtime`. Semuanya nambah, app versi lama tetap jalan.
+   `20261215000000_age`, `20261215000001_lobby`, `20261215000002_lobby_realtime`, `20261215000003_lobby_review_fix`.
+   Semuanya nambah, app versi lama tetap jalan.
 3. **Supabase → Realtime → Settings: matiin "Allow public access"** (cuma channel private). Cek: `pnpm attack <staging>` ›
    "channel publik ditolak" ✅ dan "B join kotak masuk A ditolak" ✅.
 4. **`POST /api/me/age` langsung kepake** (nggak di belakang flag): halaman onboarding/pengaturan B nanya tahun lahir sekali.
 5. **`LOBBY_ENABLED=true`** di Vercel → Redeploy, **cuma kalau halaman B7 udah siap**. Cek `GET /api/lobby` 200.
+   **Cek event server → kotak masuk** (belum pernah dites ke Supabase asli, review 5 Des): dua akun dewasa, A kirim emote / minta
+   chat ke B → B dapet notifikasinya tanpa refresh. Kalau nggak nyampe: log Vercel `lobby.broadcast` (server kirim pakai
+   `apikey` secret key ke `/realtime/v1/api/broadcast`, `private: true`). Jangan buka Lobi ke umum sebelum ini jalan.
 6. **Pantau tiap hari**: `/api/ops/summary` › `lobby` (`online`, `openReports`, `reports24h`, `mutedNow`) + `limited`
    (`chatSend`, `report`, `chatRequest`). Lonjakan laporan / mute = cek isi laporan (bawah).
 7. **Kill switch**: `LOBBY_ENABLED=false` + Redeploy (semua route Lobi 404; data tetap).
@@ -230,6 +246,14 @@ insert into public.lobby_mutes (user_id, muted_until) values ('<uid>', now() + i
 ```
 
 Laporan `minor_safety` dibaca hari itu juga. Akun yang jelas jahat: hapus lewat Supabase → Authentication → Users (cascade).
+
+**Salah isi tahun lahir** (review 5 Des): tahun lahir cuma bisa diisi sekali (`set_birth_year`), dan di bawah 13 tahunnya
+nggak disimpan. Kalau ada yang minta dibenerin (mis. salah pilih 2015 padahal 1995), reset lewat SQL, lalu orangnya isi ulang
+di Pengaturan. Catat di log moderasi siapa + kapan, dan jangan reset berulang buat akun yang sama tanpa alasan jelas:
+
+```sql
+update public.profiles set age_confirmed_at = null, birth_year = null, is_adult = false where id = '<uid>';
+```
 
 ## Setelah launch (minggu itu)
 

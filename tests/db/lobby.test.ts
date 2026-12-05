@@ -136,6 +136,7 @@ describe.skipIf(!url)('lobi (A7)', () => {
       `report_create('${uid(1)}', '${uid(2)}', 'lobby', 'spam', null, null)`,
       'refresh_adults()',
       `is_blocked_pair('${uid(1)}', '${uid(2)}')`,
+      'lobby_room_online()',
     ])('%s ditolak buat anon & authenticated', async (call) => {
       expect(await as(db, 'anon', null, (q) => errorCode(() => q(`select public.${call}`)))).toBe(DENIED);
       expect(await as(db, 'authenticated', ADULT_A, (q) => errorCode(() => q(`select public.${call}`)))).toBe(DENIED);
@@ -469,6 +470,105 @@ describe.skipIf(!url)('lobi (A7)', () => {
         ['lobby_sessions', 'user_id'],
       ])
         expect(await sql(`select 1 from public.${table} where ${column} = $1`, [ADULT_D])).toEqual([]);
+    });
+  });
+
+  /** Review PR #5 (Orang B tiruan/haigie, 5 Des), migration 20261215000003_lobby_review_fix.sql. */
+  describe('perbaikan review', () => {
+    const P = uid(70);
+    const Q = uid(71);
+    const R = uid(72);
+    const S = uid(73);
+    const ask = (from: string, to: string) => rpc('public.chat_request_create($1, $2)', [from, to]);
+
+    beforeAll(async () => {
+      await makeUsers([P, Q, R, S]);
+      for (const [id, name] of [
+        [P, 'pia'],
+        [Q, 'qori'],
+        [R, 'rara'],
+        [S, 'sena'],
+      ] as const) {
+        await db.query('update public.profiles set username = $2, verified = true where id = $1', [id, name]);
+        await setAdult(id);
+        await db.query(`update public.profiles set privacy = '{"showInLobby": true, "shelf": "public", "chat": "requests"}' where id = $1`, [id]);
+      }
+    });
+
+    it('tolakan nggak bisa direset lewat blokir + buka blokir (dari pihak mana pun, blokir dua arah juga)', async () => {
+      const first = await ask(P, Q);
+      expect(await rpc('public.chat_request_respond($1, $2, false)', [Q, first.id])).toMatchObject({ status: 'declined' });
+      expect(await ask(P, Q)).toEqual({ status: 'chat_closed' });
+
+      // Yang ditolak blokir lalu buka blokir.
+      await rpc('public.social_block($1, $2)', [P, Q]);
+      expect(await ask(P, Q)).toEqual({ status: 'not_found' });
+      await rpc('public.social_unblock($1, $2)', [P, Q]);
+      expect(await ask(P, Q)).toEqual({ status: 'chat_closed' });
+
+      // Yang nolak blokir lalu buka blokir.
+      await rpc('public.social_block($1, $2)', [Q, P]);
+      await rpc('public.social_unblock($1, $2)', [Q, P]);
+      expect(await ask(P, Q)).toEqual({ status: 'chat_closed' });
+
+      // Blokir dua arah: buka satu = masih diblokir; buka dua-duanya = tolakan balik, bukan baris baru.
+      await rpc('public.social_block($1, $2)', [P, Q]);
+      await rpc('public.social_block($1, $2)', [Q, P]);
+      await rpc('public.social_unblock($1, $2)', [P, Q]);
+      expect(await ask(P, Q)).toEqual({ status: 'not_found' });
+      await rpc('public.social_unblock($1, $2)', [Q, P]);
+      expect(await ask(P, Q)).toEqual({ status: 'chat_closed' });
+      const [row] = await sql('select id, from_id, status, status_before_block from public.chat_requests where least(from_id, to_id) = least($1::uuid, $2::uuid) and greatest(from_id, to_id) = greatest($1::uuid, $2::uuid)', [P, Q]);
+      expect(row).toEqual({ id: first.id, from_id: P, status: 'declined', status_before_block: null });
+      // Yang nolak tetap bisa minta balik.
+      expect(await ask(Q, P)).toMatchObject({ status: 'pending', id: first.id, created: true });
+    });
+
+    it('obrolan aktif sebelum blokir: buka blokir = mulai dari nol (kayak sebelumnya)', async () => {
+      const req = await ask(R, S);
+      await rpc('public.chat_request_respond($1, $2, true)', [S, req.id]);
+      await rpc('public.social_block($1, $2)', [R, S]);
+      const [blocked] = await sql('select status, status_before_block from public.chat_requests where id = $1', [req.id]);
+      expect(blocked).toEqual({ status: 'blocked', status_before_block: 'accepted' });
+      await rpc('public.social_unblock($1, $2)', [R, S]);
+      expect(await sql('select 1 from public.chat_requests where id = $1', [req.id])).toEqual([]);
+      expect(await ask(R, S)).toMatchObject({ status: 'pending', created: true });
+    });
+
+    it('minta chat dua arah barengan: yang kedua nunggu kunci lalu auto-accept (dulu unique violation -> 503)', async () => {
+      await db.query('delete from public.chat_requests where least(from_id, to_id) = least($1::uuid, $2::uuid) and greatest(from_id, to_id) = greatest($1::uuid, $2::uuid)', [R, S]);
+      const other = new pg.Client({ connectionString: url });
+      await other.connect();
+      try {
+        await db.query('begin');
+        await db.query('set local role service_role');
+        const first = (await db.query('select public.chat_request_create($1, $2) as r', [R, S])).rows[0].r;
+        expect(first).toMatchObject({ status: 'pending', created: true });
+        let settled = false;
+        const second = (async () => {
+          await other.query('begin');
+          await other.query('set local role service_role');
+          const r = (await other.query('select public.chat_request_create($1, $2) as r', [S, R])).rows[0].r;
+          await other.query('commit');
+          settled = true;
+          return r;
+        })();
+        await new Promise((r) => setTimeout(r, 300));
+        expect(settled).toBe(false); // ketahan kunci pasangan
+        await db.query('commit');
+        expect(await second).toEqual({ status: 'accepted', id: first.id, autoAccepted: true });
+      } finally {
+        await db.query('rollback').catch(() => {});
+        await other.end();
+      }
+    });
+
+    it('jumlah online per ruang dihitung di SQL (sesi kedaluwarsa nggak ikut)', async () => {
+      await db.query('delete from public.lobby_sessions');
+      for (const id of [P, Q, R]) expect(await rpc('public.lobby_join($1, $2, null, 120)', [id, 'main'])).toMatchObject({ status: 'ok' });
+      await db.query("update public.lobby_sessions set expires_at = now() - interval '1 minute' where user_id = $1", [R]);
+      const rows = await as(db, 'service_role', null, async (q) => (await q('select room_id, online from public.lobby_room_online()')).rows);
+      expect(rows).toEqual([{ room_id: 'main', online: 2 }]);
     });
   });
 });
