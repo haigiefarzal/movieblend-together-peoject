@@ -13,7 +13,7 @@ export const pfpPrefix = () => `${publicEnv().NEXT_PUBLIC_SUPABASE_URL}/storage/
  * Top 4 (isi Rak Film) cuma tampil kalau pemiliknya milih Rak Film publik DAN udah dikonfirmasi 18+ (CLAUDE.md:
  * di bawah 18 tahun Rak Film privat; trigger database juga maksa ini). Default: kosong.
  */
-export async function publicProfile(username: string): Promise<PublicProfile | null> {
+export async function publicProfile(username: string, opts: { exactCase?: boolean } = {}): Promise<PublicProfile | null> {
   if (!/^[A-Za-z0-9_]{1,30}$/.test(username)) return null;
   const db = createAdminClient();
   // Cocok persis (tanpa beda huruf besar/kecil): `_` di-escape biar bukan wildcard LIKE.
@@ -27,6 +27,8 @@ export async function publicProfile(username: string): Promise<PublicProfile | n
   if ((rows ?? []).length !== 1) return null;
   const profile = rows?.[0];
   if (!profile?.username) return null;
+  // API publik di-cache CDN per URL: tiap variasi huruf besar/kecil = URL baru = cache miss. Cuma ejaan asli yang dilayani.
+  if (opts.exactCase && profile.username !== username) return null;
 
   const watches = await userWatches(profile.id);
   const catalog = await loadCatalog(watches.map((w) => w.tmdbId));

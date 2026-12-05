@@ -12,7 +12,9 @@ export const emoteBody = z.object({ emote: z.enum(EMOTES) }).strict();
 export const lobbyInviteBody = createInviteBody;
 export const chatRequestBody = z.object({ userId: z.uuid() }).strict();
 export const respondBody = z.object({ accept: z.boolean() }).strict();
-export const messageBody = z.object({ body: z.string().trim().min(1).max(500) }).strict();
+/** Batas pesan chat = constraint `chat_messages.body` (char_length 1..500). Dicek lagi setelah filter (NFKC bisa manjangin). */
+export const MESSAGE_MAX = 500;
+export const messageBody = z.object({ body: z.string().trim().min(1).max(MESSAGE_MAX) }).strict();
 
 export const REPORT_CONTEXTS = ['lobby', 'chat', 'profile'] as const;
 export const REPORT_REASONS = ['spam', 'harassment', 'hate', 'sexual', 'minor_safety', 'impersonation', 'other'] as const;

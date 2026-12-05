@@ -59,6 +59,15 @@ describe('route API', () => {
     const checkout = src('app/api/billing/checkout/route.ts');
     expect(checkout).toMatch(/purchaseAgeError\(/);
     expect(checkout.indexOf('purchaseAgeError(')).toBeLessThan(checkout.indexOf('createCheckout('));
+    // Review B tiruan (5 Des): profil publik di-cache CDN per URL -> query / beda huruf ditolak sebelum kerja berat.
+    const u = src('app/api/u/[username]/route.ts');
+    expect(u).toMatch(/searchParams\.size > 0\) throw new HttpError\('not_found', 404\)/);
+    expect(u).toContain('publicProfile(username, { exactCase: true })');
+    expect(src('lib/profile/public.server.ts')).toMatch(/opts\.exactCase && profile\.username !== username\) return null;\n\n  const watches/);
+    // Import: yang dilengkapi dari TMDB cuma film yang tersimpan (ID acak di body nggak bikin server manggil TMDB).
+    const watches = src('app/api/import/watches/route.ts');
+    expect(watches).toContain('const unknown = new Set(result.unknownFilms);');
+    expect(watches).toContain('enrichLater(body.watches.map((w) => w.tmdbId).filter((id) => !unknown.has(id)));');
   });
 
   it('semua route Lobi di belakang LOBBY_ENABLED (assertLobby di tiap handler)', () => {

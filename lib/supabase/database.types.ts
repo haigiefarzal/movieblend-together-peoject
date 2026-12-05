@@ -244,6 +244,8 @@ export type ChatRequestRow = {
   created_at: string;
   responded_at: string | null;
   last_message_at: string | null;
+  /** Cuma terisi selama status = 'blocked' (20261215000003). */
+  status_before_block: 'pending' | 'accepted' | 'declined' | null;
 };
 
 export type ChatMessageRow = {
@@ -338,6 +340,7 @@ export type Database = {
       set_birth_year: { Args: { p_user: string; p_year: number }; Returns: Json };
       refresh_adults: { Args: Record<string, never>; Returns: number };
       lobby_join: { Args: { p_user: string; p_room: string; p_persona: string | null; p_ttl_seconds?: number }; Returns: Json };
+      lobby_room_online: { Args: Record<string, never>; Returns: { room_id: string; online: number }[] };
       social_follow: { Args: { p_follower: string; p_followee: string }; Returns: Json };
       social_block: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };
       social_unblock: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };

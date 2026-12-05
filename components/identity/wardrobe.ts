@@ -265,7 +265,7 @@ export function suggestedPack(packs: readonly CoinPack[], missing: number): Coin
 export const SKIN_TONES = ['#F3D2B6', '#E8BC97', '#D9A27A', '#C68863', '#A86B47', '#8A5233', '#6B3E26', '#4B2B1B'] as const;
 
 /** Batas upload PFP di client (cermin `PFP_MAX_BYTES` di lib/profile/pfp.ts; server tetap ngecek). */
-export const PFP_UPLOAD = { maxBytes: 5 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp'] } as const;
+export const PFP_UPLOAD = { maxBytes: 4 * 1024 * 1024, types: ['image/jpeg', 'image/png', 'image/webp'] } as const;
 
 export function pfpFileProblem(file: { size: number; type: string }): 'too_large' | 'not_image' | null {
   if (!(PFP_UPLOAD.types as readonly string[]).includes(file.type)) return 'not_image';
