@@ -1,5 +1,6 @@
-import { useTranslations } from 'next-intl';
-import { setRequestLocale } from 'next-intl/server';
+import type { Metadata } from 'next';
+import { hasLocale, useTranslations } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { use } from 'react';
 import { ContactDevelopers } from '@/components/nav/ContactDevelopers';
 import { SiteFooter } from '@/components/nav/SiteFooter';
@@ -10,7 +11,9 @@ import { Logo } from '@/components/ui/Logo';
 import { MotifSprite } from '@/components/ui/MotifSprite';
 import { ART, PixelArt } from '@/components/ui/PixelArt';
 import { Link } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
 import { tierLabelKey } from '@/lib/engine/tier';
+import { pageAlternates, siteUrl } from '@/lib/seo/site';
 import type { Motif } from '@/lib/share/templates/sprites';
 
 const STEPS: { motif: Motif; title: 'step1Title' | 'step2Title' | 'step3Title'; body: 'step1Body' | 'step2Body' | 'step3Body' }[] = [
@@ -29,6 +32,22 @@ const LADDER = [
   { range: '0–34', score: 20 },
 ] as const;
 
+/** Judul halaman depan nyebut "Letterboxd blend" (kata yang dicari orang); halaman lain tetap `<judul> · MovieBlend`. */
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: 'meta' });
+  return { title: { absolute: t('homeTitle') }, alternates: pageAlternates(locale, '') };
+}
+
+/**
+ * Data terstruktur WebSite: bantu Google nampilin "MovieBlend" sebagai nama situs (bukan "vercel.app"). Isinya cuma origin
+ * situs (hasil parser URL) + kode bahasa dari daftar tetap, jadi nggak mungkin ada "<" yang bisa nutup tag script.
+ */
+function websiteJsonLd(locale: string): string {
+  const inLanguage = hasLocale(routing.locales, locale) ? locale : routing.defaultLocale;
+  return JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'MovieBlend', url: `${new URL(siteUrl()).origin}/`, inLanguage });
+}
+
 /** Landing (Midnight Pixel). Statis: nggak baca sesi; tombol mulai ke /home yang ngarahin login kalau perlu. */
 export default function LandingPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = use(params);
@@ -37,6 +56,7 @@ export default function LandingPage({ params }: { params: Promise<{ locale: stri
 
   return (
     <main className="flex min-h-dvh flex-col">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: websiteJsonLd(locale) }} />
       {/* `relative z-30`: panel kontak developer nempel ke header dan harus di atas hero. */}
       <header className="relative z-30 mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link href="/" className="rounded-control py-2">
