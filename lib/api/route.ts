@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 import type { z } from 'zod';
 import { publicEnv } from '@/lib/env';
 import { isPaused, isProduction, type Pausable } from '@/lib/flags.server';
-import { logError } from '@/lib/ops/log.server';
+import { logError, logWarn } from '@/lib/ops/log.server';
 import { clientIp } from '@/lib/security/ip';
 import { LIMITS, type LimitName } from '@/lib/security/limits';
 import { allowedOrigins, isSameOrigin } from '@/lib/security/origin';
@@ -92,6 +92,8 @@ export function route<A extends AuthMode, B extends z.ZodType | undefined = unde
         if (!captcha.ok) {
           // Salah setting deploy (fitur inti mati buat semua orang): harus kelihatan di ops/summary.
           if (captcha.error === 'captcha_unconfigured') logError(options.name, new Error('TURNSTILE_SECRET_KEY kosong/secret uji di produksi'), { status: 503 });
+          // Alasan gagal (kode Cloudflare / action / hostname) cuma di log server, biar salah secret atau domain ketahuan.
+          else logWarn(options.name, new Error(`turnstile ${captcha.reason}`), { status: 403, code: captcha.error });
           return fail(captcha.error, captcha.error === 'captcha_unconfigured' ? 503 : 403);
         }
       }

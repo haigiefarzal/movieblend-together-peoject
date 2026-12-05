@@ -19,7 +19,20 @@ const siteverify = z.object({
 /** Secret uji resmi Cloudflare (selalu lolos / selalu gagal). Nggak boleh dipakai di produksi. */
 const TEST_SECRET = /^[123]x0{20,}AA$/;
 
-export type TurnstileResult = { ok: true; skipped?: true } | { ok: false; error: 'captcha_missing' | 'captcha_failed' | 'captcha_unconfigured' };
+export type TurnstileResult =
+  | { ok: true; skipped?: true }
+  | {
+      ok: false;
+      error: 'captcha_missing' | 'captcha_failed' | 'captcha_unconfigured';
+      /**
+       * Alasan buat log server (bukan buat client): kode `error-codes` Cloudflare (mis. `invalid-input-secret`,
+       * `timeout-or-duplicate`), atau action/hostname yang beda. Nggak pernah berisi secret atau token.
+       */
+      reason: string;
+    };
+
+/** Potong & bersihin nilai dari Cloudflare sebelum masuk log. */
+const clean = (value: string | undefined) => (value ? value.replace(/[^\w.:-]/g, '').slice(0, 60) : 'none');
 
 export interface TurnstileOptions {
   action: TurnstileAction;
@@ -34,10 +47,11 @@ export interface TurnstileOptions {
 
 export async function verifyTurnstile(token: string | null | undefined, options: TurnstileOptions): Promise<TurnstileResult> {
   const { secret, production, fetchImpl = fetch } = options;
-  if (!secret) return production ? { ok: false, error: 'captcha_unconfigured' } : { ok: true, skipped: true };
+  if (!secret) return production ? { ok: false, error: 'captcha_unconfigured', reason: 'no-secret' } : { ok: true, skipped: true };
   const testSecret = TEST_SECRET.test(secret);
-  if (testSecret && production) return { ok: false, error: 'captcha_unconfigured' };
-  if (!token || token.length > 2048) return { ok: false, error: 'captcha_missing' };
+  if (testSecret && production) return { ok: false, error: 'captcha_unconfigured', reason: 'test-secret' };
+  if (!token) return { ok: false, error: 'captcha_missing', reason: 'no-token' };
+  if (token.length > 2048) return { ok: false, error: 'captcha_missing', reason: 'token-too-long' };
 
   const form = new URLSearchParams({ secret, response: token });
   if (options.ip && options.ip !== 'unknown') form.set('remoteip', options.ip);
@@ -46,12 +60,17 @@ export async function verifyTurnstile(token: string | null | undefined, options:
     const res = await fetchImpl(TURNSTILE_VERIFY_URL, { method: 'POST', body: form, signal: AbortSignal.timeout(5_000) });
     data = siteverify.parse(await res.json());
   } catch {
-    return { ok: false, error: 'captcha_failed' };
+    return { ok: false, error: 'captcha_failed', reason: 'unreachable' };
   }
-  if (!data.success) return { ok: false, error: 'captcha_failed' };
+  if (!data.success) {
+    const codes = (data['error-codes'] ?? []).map(clean).join(',') || 'unknown';
+    return { ok: false, error: 'captcha_failed', reason: `siteverify:${codes}` };
+  }
   // Secret uji nggak ngasih action/hostname asli: cuma boleh di dev/staging.
   if (testSecret) return { ok: true };
-  if (data.action !== options.action) return { ok: false, error: 'captcha_failed' };
-  if (options.hostnames.length && !options.hostnames.includes(data.hostname ?? '')) return { ok: false, error: 'captcha_failed' };
+  if (data.action !== options.action) return { ok: false, error: 'captcha_failed', reason: `action:${clean(data.action)}` };
+  if (options.hostnames.length && !options.hostnames.includes(data.hostname ?? '')) {
+    return { ok: false, error: 'captcha_failed', reason: `hostname:${clean(data.hostname)}` };
+  }
   return { ok: true };
 }
