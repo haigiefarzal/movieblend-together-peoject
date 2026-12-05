@@ -503,6 +503,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   **Owner, setelah deploy:** Google Search Console → "URL prefix" `https://movieblend.vercel.app` → metode HTML tag → isi `content`
   ke env Vercel Production `GOOGLE_SITE_VERIFICATION` → deploy ulang → Verify → Sitemaps: `sitemap.xml` → URL Inspection
   `/en` + `/id` → Request indexing. Opsional Bing Webmaster Tools (bisa import dari Search Console).
+  Owner milih metode **File HTML** (6 Des): `public/google5da31039ec7ec21c.html`. Jangan dihapus (Google ngecek ulang berkala).
 
 ## Keputusan
 
