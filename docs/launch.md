@@ -1,5 +1,8 @@
 # Launch — runbook hari 14 (Sen 14 Des 2026)
 
+**Jadwal maju (pembagian kerja 5 Des):** H-2 + H-1 di **Sen 7 Des** (merge, migration, deploy, smoke, sore tes 2 akun di HP),
+launch **Sel 8 Des** kalau tes Senin aman, cadangan Rab 9 / Sen 14. Tanggal di judul bagian di bawah udah ikut jadwal ini.
+
 Pegangan buat H-3 sampai hari H. Urut dari atas. Tiap langkah ada **siapa**: Owner (akun & dashboard), A (backend, database, env),
 B (halaman). Perubahan ke produksi cuma setelah B review PR + izin owner. Token/secret **nggak pernah** ditempel di chat:
 isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
@@ -11,9 +14,9 @@ isi langsung di dashboard, atau lewat form aman kalau Claude yang ngerjain.
 | Lolos checklist keamanan | ✅ di stack lokal | docs/security.md (attack 46/46, flow 21/21, smoke 22/22, audit 0) |
 | Alur penuh jalan | ✅ di stack lokal | `pnpm flow` (verifikasi → import → undangan → setuju → hasil → kartu → ekspor → hapus akun) |
 | Login buat semua orang | 🟡 H-3 mode $0 selesai 4 Des; login email udah dites owner. Login Google nunggu env H-2 | bagian H-3 |
-| Halaman B (reveal, hasil, Ruang Ganti, privasi) | ⬜ B3–B6 | docs/PROGRESS.md |
+| Halaman B (reveal, hasil, Ruang Ganti, privasi, Lobi, kostum) | 🟡 B3–B7 + kostum film di PR #6, #7, #9, #8 (CI hijau); review A 5–6 Des | docs/PROGRESS.md |
 
-## H-3 (Jum 11 Des) — akun & dashboard (Owner)
+## H-3 — akun & dashboard (Owner; mode $0 selesai 4 Des)
 
 ### Mode $0 (sebelum beli domain) — keputusan owner 4 Des
 
@@ -88,26 +91,48 @@ Akun Gmail-nya boleh dihapus setelah itu.
 7. **Akses buat B**: undang ke tim Vercel `movieblend-project` + org Supabase.
 8. **Token Supabase (PAT) buat A**: lewat form aman (bukan chat), cuma kalau A yang jalanin migration. Cabut lagi setelah launch.
 
-## H-2 (Sab 12 Des) — merge, migration, env (A, setelah B review + izin owner)
+## H-2 (Sen 7 Des) — merge, migration, env (A, setelah dua sesi saling review + izin owner)
 
 ### Merge
 
-Urutan: PR #1 (`a/hari-1-3`) → #2 (`b/b1-b2`) → #3 (`a/hari-4-11`) → #4 (`a/hari-12-14`) → PR B3–B6. Tiap merge: CI hijau
-(lint, typecheck, tier-check, test, test:db, build).
+Urutan (9 PR, ditumpuk): #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14` → #5 `a/hari-15-21` →
+#6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`. #9 dan #8 udah bawa isi #5 (di-merge B), jadi #5 duluan.
+
+- Merge pakai **Create a merge commit**. Jangan squash/rebase: PR di atasnya ditumpuk, squash bikin commit yang sama muncul
+  lagi di PR berikutnya + konflik.
+- Repo nggak auto-hapus branch setelah merge, jadi GitHub **nggak** mindahin base PR berikutnya sendiri. Sebelum merge PR
+  berikutnya: Edit → base `main`, cek tab Files cuma isi PR itu, tunggu CI hijau (lint, typecheck, tier-check, test, test:db,
+  build), baru merge. Kalau base nggak dipindah, PR itu cuma masuk ke branch di bawahnya, bukan ke `main`.
 
 ### Database produksi
 
-```bash
-pnpm dlx supabase link --project-ref kcxkdueulaoiydpcchny
-pnpm dlx supabase db dump -f backup-pre-launch.sql      # cadangan dulu, simpan di luar repo
-pnpm dlx supabase db push --dry-run                       # cek daftar di bawah, nggak ada yang aneh
-pnpm dlx supabase db push
-pnpm films:enrich                                          # lengkapi data film lama (sutradara, negara, keyword)
-pnpm dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > /tmp/types.ts && diff /tmp/types.ts lib/supabase/database.types.ts
+CLI Supabase (v3.5, dicek 5 Des di komputer A): owner jalanin `supabase login` sendiri (browser + kode verifikasi di terminal);
+`link` nggak nanya password. Di Windows pakai `pnpm.cmd` (`pnpm.ps1` diblok execution policy). CLI v3 ngarah ke database
+**lokal** kalau nggak dikasih `--remote`. `db dump` butuh Docker, jadi backup pakai `pg_dump` 18
+(`C:\Program Files\PostgreSQL\18\bin`; server produksi Postgres 17.12) lewat session pooler. Password database diketik owner
+(lupa = reset di Supabase → Project Settings → Database; app nggak pakai password itu). Token / password nggak pernah ditempel di chat.
+
+```powershell
+pnpm.cmd dlx supabase login
+pnpm.cmd dlx supabase link --project-ref kcxkdueulaoiydpcchny
+# cadangan dulu, simpan di luar repo (Documents\movieblend-backups); file storage (PFP) nggak ikut, cuma metadata-nya
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" --dbname "postgresql://postgres.kcxkdueulaoiydpcchny@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres" --format custom --schema public --schema auth --schema storage --file <Documents>\movieblend-backups\pre-launch-<tanggal>.dump
+pnpm.cmd dlx supabase db push --dry-run --remote          # cek daftar di bawah, nggak ada yang aneh
+pnpm.cmd dlx supabase db push --remote
+pnpm films:enrich                                          # lengkapi data film lama; butuh SUPABASE_SECRET_KEY + TMDB_READ_TOKEN di env lokal
+pnpm.cmd dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > types.tmp.ts   # bandingin sama lib/supabase/database.types.ts, lalu hapus
 ```
 
-Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000000_film_details` … `20261213000001_hardening`
-(10 file). Semuanya **nambah** (tabel/kolom/fungsi baru), kecuali:
+Dry-run 5 Des (dari ujung tumpukan `b/kostum-film` `1bc58ec`, belum di-merge): produksi cuma punya `20261201000000_init`, 14 migration di
+bawah nunggu. **Sejak PR #10 (`b/review-a-fix`) masuk tumpukan: 15** (tambah `20261215000003_lobby_review_fix`), jadi dry-run Senin
+dari `main` harus nampilin 15 file. Backup percobaan: `Documents\movieblend-backups\pre-launch-2026-12-05.dump`. Senin backup ulang tepat sebelum `db push`.
+
+Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000000_film_details` … `20261216000001_film_costumes`
+(15 file, daftar lengkap di `supabase/migrations/`). Termasuk A7 (`20261215000000_age`, `…01_lobby`, `…02_lobby_realtime`) karena
+PR #5 ikut launch, plus `20261215000003_lobby_review_fix` (PR #10: `chat_requests.status_before_block`, `social_block` /
+`social_unblock` / `chat_request_create` didefinisi ulang, fungsi baru `lobby_room_online`; semuanya nambah); Lobi tetap mati (`LOBBY_ENABLED=false`). `20261216000001_film_costumes` (B): `products.item_id` boleh null,
+tabel koin, `equip_item` / `billing_*` / `cleanup_expired` didefinisi ulang, seed kostum film + 3 paket koin **nonaktif**.
+Semuanya **nambah** (tabel/kolom/fungsi baru), kecuali:
 - `20261212000001_letterboxd_verify`: username yang belum terverifikasi **dikosongin** (sesuai keputusan verifikasi wajib).
 - `20261213000001_hardening`: setting share lama dinormalisasi ke bentuk per anggota (publik = mati sampai dua-duanya setuju lagi).
 
@@ -126,6 +151,8 @@ Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000
 | `BILLING_ENABLED` | `false` (Polar nanti, setelah izin komersial TMDB) | – |
 | `DUO_SET_ENABLED` | `false` | – |
 | `LOBBY_ENABLED` | `false` sampai Lobi beta (bagian bawah) | – |
+| `POLAR_SERVER`, `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | kosong selama `BILLING_ENABLED=false` (docs/polar.md) | ✅ (token, secret) |
+| `NEXT_PUBLIC_RIVE_CHARACTER` | kosong (avatar pixel) sampai `public/rive/character.riv` di-commit | – |
 | `PAUSE_SIGNUPS`, `PAUSE_INVITES` | `false` (kill switch, lihat bawah) | – |
 
 ### Supabase Auth setelah deploy
@@ -153,13 +180,14 @@ dari URL raw GitHub ke URL itu, commit, tempel ulang ke Supabase → Email Templ
 - Repo → Settings → Secrets → Actions: `OPS_URL` = `https://<domain>`, `OPS_SECRET` = sama dengan env Vercel.
   Workflow `monitor` jalan tiap 15 menit; gagal = GitHub ngirim email ke owner.
 
-## H-1 (Min 13 Des) — cek di produksi
+## H-1 (Sen 7 Des, setelah deploy) — cek di produksi + tes 2 akun di HP
 
 ```bash
 pnpm smoke https://<domain>                 # cuma baca, aman: 22 cek (health, halaman en/id, header, 401/404, open redirect, aset)
 ```
 
-- Pastiin App Password Gmail udah diganti (bagian Mode $0) dan login email masih jalan setelahnya.
+- App Password Gmail: kalau launch sebelum ±11 Des, yang lama masih aktif (Google ngunci 7 hari). Ganti ±11 Des (bagian Mode $0),
+  lalu cek login email masih jalan.
 
 - `pnpm attack` ke produksi **cuma dengan izin owner** (`--i-know-this-is-prod`): bikin 2 user tes `@example.test` lalu dihapus.
   Butuh `TURNSTILE_SECRET_KEY` uji di target, jadi biasanya cukup di staging/lokal. `pnpm flow` **nggak boleh** ke produksi.
@@ -168,7 +196,7 @@ pnpm smoke https://<domain>                 # cuma baca, aman: 22 cek (health, h
   hapus satu blend.
 - Dashboard Supabase: Auth → Users (2 akun baru ada), Database → tabel `ops_events` kosong dari error.
 
-## Hari H (Sen 14 Des)
+## Hari H (Sel 8 Des kalau tes Senin aman; cadangan Rab 9 / Sen 14)
 
 | Jam (WIB) | Siapa | Apa |
 | --- | --- | --- |
@@ -210,10 +238,9 @@ Yang dipantau & batasnya:
 
 Kode server Lobi + konfirmasi umur ada di PR #5 (`a/hari-15-21`). Semua di belakang `LOBBY_ENABLED=false`.
 
-1. **Merge PR #5** setelah B approve dan CI hijau (`test:db` ngejalanin `tests/db/lobby.test.ts`).
-2. **Migration produksi** (sama kayak H-2: backup dulu ke luar repo, tunjukin `db push --dry-run`, baru `db push`):
-   `20261215000000_age`, `20261215000001_lobby`, `20261215000002_lobby_realtime`, `20261215000003_lobby_review_fix`.
-   Semuanya nambah, app versi lama tetap jalan.
+1. ~~Merge PR #5~~ + 2. ~~migration A7~~: ikut H-2 (Sen 7 Des), karena PR B #9/#8 udah bawa isi #5. Kalau H-2 ternyata
+   tanpa #5, jalanin di sini: merge #10 lalu #5 (CI hijau), lalu backup + `db push --dry-run` + `db push` buat `20261215000000_age`,
+   `20261215000001_lobby`, `20261215000002_lobby_realtime`, `20261215000003_lobby_review_fix` (dari PR #10).
 3. **Supabase → Realtime → Settings: matiin "Allow public access"** (cuma channel private). Cek: `pnpm attack <staging>` ›
    "channel publik ditolak" ✅ dan "B join kotak masuk A ditolak" ✅.
 4. **`POST /api/me/age` langsung kepake** (nggak di belakang flag): halaman onboarding/pengaturan B nanya tahun lahir sekali.
