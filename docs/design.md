@@ -1,14 +1,36 @@
-# Design — "Midnight Premiere"
+# Design — "Midnight Pixel"
 
-> **4 Des 2026, dari owner:** UI mau dinaikkan ke arah "Midnight Pixel" (pastoral pixel futurism versi malam + momen ala Wrapped). Usulan lengkap buat B: [design-brief-v2.md](design-brief-v2.md). Sampai B nyoba dan owner setuju, file ini tetap arah resmi.
+> **4 Des 2026, owner:** arah resmi sekarang **Midnight Pixel** (kota bioskop malam digambar pixel + momen ala Wrapped).
+> Brief lengkap: [design-brief-v2.md](design-brief-v2.md). Premiere (pilihan Orang B/fadli 2 Des) dan Box Office tetap ada sebagai
+> pembanding di `/en/styleguide`. Dikerjain Orang B tiruan (haigie); owner revisi tampilan di akhir.
 
-Sumber resmi arah visual MovieBlend (dibikin di B1). Warna & aturan logo tetap dari `docs/brand.md`; file ini nentuin cara pakainya di UI. Semua yang ada di sini bisa dilihat hidup di `/en/styleguide`.
+Sumber resmi arah visual MovieBlend. Warna & aturan logo tetap dari `docs/brand.md`; file ini nentuin cara pakainya di UI. Semua yang ada di sini bisa dilihat hidup di `/en/styleguide`.
 
-## Dua arah visual
+## Midnight Pixel (dipakai)
+
+| | |
+| --- | --- |
+| Kanvas | Arang `#212830` **polos** (grain mati di `body`; grain cuma nempel di ilustrasi & momen lewat `mb-grain-local`) |
+| Warna penuh | Cuma di ilustrasi pixel (`public/art/`) dan momen blend (skor, reveal, cerita, kartu share). UI harian: arang + gading + satu aksen |
+| Radius | 8 kontrol & input · 12 navigasi, chip, caption · 16 kaca, poster, media · 24 bingkai luar & adegan |
+| Judul | **Pixelify Sans** 500/600 (`font-display`). Bukan serif pixel kayak brief: PP Mondwest lisensinya belum jelas, Jacquard 12 ternyata blackletter |
+| Momen | Unbounded 800/900 (`font-moment`), sama dengan kartu share |
+| Nomor pixel | Jersey 10 (`font-pixel`): urutan langkah, nomor poster |
+| UI / data tiket | Geist / Geist Mono (mono cuma skor kecil, kursi, tanggal, kode) |
+
+Komponen khusus Pixel (`components/ui/`): `GlassPanel` (kaca, blur **cuma di atas gambar**), `Button` varian `secondary` = keycap
++ `chevron` (kapsul chevron), `DoubleFrame`, `Stripes` (garis horizon 6 warna logo, `mb-stripes`), `PixelArt` (`<img>` + `image-rendering:
+pixelated`, bukan next/image), `MotifSprite` (sprite kartu share buat empty state). Navigasi: `components/nav/NavIsland` (pulau melayang,
+CTA "Ajak Blend" selalu ada). Karakter: `components/character/Avatar` (avatar pixel sampai .riv ada, lihat docs/characters.md).
+
+Aset: `pnpm art:build` (`scripts/art/`) → `public/art/city.png` (landing), `rooftop.png` (penutup), `backdrops/<slug>.png`,
+`public/items/frames/<slug>.webp` + `-still.webp`. Semua original, deterministik, kecil (≤ 3 KB per adegan), tampil diperbesar.
+
+## Arah pembanding (Premiere & Box Office)
 
 Token dan komponen sama persis; yang beda cuma nilai token di `[data-direction]`. Ganti arah = ganti satu atribut di `<html>` (`app/[locale]/layout.tsx`), nggak ada komponen yang perlu diubah.
 
-| | **A · Premiere** (dipakai) | **B · Box Office** (disimpan) |
+| | **A · Premiere** (pembanding, pilihan fadli 2 Des) | **B · Box Office** (disimpan) |
 | --- | --- | --- |
 | Rasa | Gelap, tenang, kayak lampu studio udah redup | Loket tiket: kertas gading dicetak di atas arang |
 | Permukaan | Arang bertingkat, garis rambut gading 10% | Arang lebih rata, elemen tiket = kertas gading |
@@ -16,7 +38,7 @@ Token dan komponen sama persis; yang beda cuma nilai token di `[data-direction]`
 | Gradasi | Cuma di momen blend (skor, tiket, reveal) | Plus garis tipis 2 px di atas kartu tiket |
 | Label | Sans kecil | Mono huruf besar, renggang |
 
-Keputusan 2 Des 2026 (Orang B): **pakai A · Premiere**. Box Office **disimpan dulu, jangan dihapus**: bloknya tetap ada di `app/globals.css` dan bisa dicoba lewat tombol ganti arah di `/en/styleguide`. Halaman baru didesain dan dicek pakai Premiere aja. Kalau Box Office resmi nggak dipakai, hapus blok `[data-direction='boxoffice']` + nilai `boxoffice` di `components/ui/direction.ts`.
+Keputusan 2 Des 2026 (Orang B/fadli): pakai A · Premiere. **Diganti 4 Des (owner): Midnight Pixel.** Box Office **disimpan dulu, jangan dihapus**: bloknya tetap ada di `app/globals.css` dan bisa dicoba lewat tombol ganti arah di `/en/styleguide`. Halaman baru didesain dan dicek pakai Premiere aja. Kalau Box Office resmi nggak dipakai, hapus blok `[data-direction='boxoffice']` + nilai `boxoffice` di `components/ui/direction.ts`.
 
 ## Token
 
@@ -30,7 +52,7 @@ Semua token ada di `app/globals.css` sebagai CSS variable `--mb-*`, lalu dipetak
 | `--mb-line` | gading 10% | Garis rambut, border |
 | `--mb-text` | `#F0EFED` gading | Teks utama |
 | `--mb-muted` | `#B7BBC2` abu wordmark | Teks sekunder |
-| `--mb-subtle` | `#8A9099` | Teks tersier, placeholder (kontras ≥ 4.5:1 di arang) |
+| `--mb-subtle` | `#99A0A8` | Teks tersier, placeholder (kontras ≥ 4.5:1 di arang, surface, dan surface-2; dulu `#8A9099`, gagal di kartu) |
 | `--mb-a` / `--mb-b` | default oranye `#ED7524` / teal `#198294` | **Aksen per orang** (warna selera A dan B) |
 | `--mb-blend` | gradasi A → magenta → ungu → B | Momen blend aja |
 
@@ -79,6 +101,6 @@ Semua teks komponen lewat `messages/<locale>.json`. Tanggal lewat `useFormatter(
 
 ## Aksesibilitas
 
-- Kontras teks ≥ 4.5:1 di `--mb-bg` (gading 12.9:1, abu 7.7:1, subtle 4.6:1). Teal `--mb-b` cuma buat elemen besar/dekoratif, bukan teks kecil.
+- Kontras teks ≥ 4.5:1 di `--mb-bg` (gading 12.9:1, abu 7.7:1, subtle 5.6:1; di `--mb-surface` subtle 5.1:1, di `--mb-surface-2` 4.5:1). Teal `--mb-b` cuma buat elemen besar/dekoratif, bukan teks kecil.
 - Fokus keliatan: `outline 2px` gading + offset 2 px di semua elemen interaktif.
 - Target sentuh ≥ 44 × 44 px.

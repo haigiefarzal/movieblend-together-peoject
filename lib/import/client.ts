@@ -22,6 +22,8 @@ export interface ImportSummary {
   /** Film yang nggak yakin cocok ke TMDB: tampilkan sebagai daftar "perlu dicek". */
   needsReview: { name: string; year: number | null }[];
   matchRate: number; // 0..1, dari film saja (serial TV nggak dihitung)
+  /** Slug item selera yang baru kebuka gara-gara import ini (gabungan semua batch). */
+  unlocked: string[];
 }
 
 export class ImportRequestError extends Error {
@@ -35,7 +37,7 @@ export class ImportRequestError extends Error {
 }
 
 type MatchResponse = { results: { name: string; year: number | null; status: 'matched' | 'tv' | 'needs_review'; tmdbId: number | null }[] };
-type SaveResponse = { saved: number; unknownFilms: number[] };
+type SaveResponse = { saved: number; unknownFilms: number[]; unlocked?: string[] };
 
 type Sleep = (ms: number) => Promise<void>;
 const realSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -121,14 +123,17 @@ export async function importZip(
   }
 
   let saved = 0;
+  const unlocked = new Set<string>();
   const saveBatches = chunk([...byId.values()], WATCHES_BATCH);
   for (const [i, batch] of saveBatches.entries()) {
     progress('saving', i, saveBatches.length);
-    saved += (await post<SaveResponse>(fetchImpl, '/api/import/watches', { source: 'zip', watches: batch }, options.sleep)).saved;
+    const res = await post<SaveResponse>(fetchImpl, '/api/import/watches', { source: 'zip', watches: batch }, options.sleep);
+    saved += res.saved;
+    for (const slug of res.unlocked ?? []) unlocked.add(slug);
   }
   progress('done', 1, 1);
 
   const matched = films.length - needsReview.length - tv.length;
   const movies = films.length - tv.length;
-  return { films: films.length, matched, saved, tv, needsReview, matchRate: movies ? matched / movies : 0 };
+  return { films: films.length, matched, saved, tv, needsReview, matchRate: movies ? matched / movies : 0, unlocked: [...unlocked] };
 }

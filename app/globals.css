@@ -1,9 +1,11 @@
 @import 'tailwindcss';
 
 /*
- * Design system "Midnight Premiere" — spesifikasi di docs/design.md.
+ * Design system MovieBlend — spesifikasi di docs/design.md. Arah utama: "Midnight Pixel" (4 Des 2026, owner).
+ * Arah lain (Premiere, Box Office) disimpan buat pembanding di /styleguide: token sama, nilai beda.
  * Warna dari palet logo (docs/brand.md). Komponen cuma boleh pakai token --mb-*, bukan hex.
- * Font (--font-geist, --font-geist-mono, --font-instrument-serif) dipasang next/font di layout.
+ * Font dipasang next/font di styles/fonts.ts (--font-geist, --font-geist-mono, --font-instrument-serif,
+ * --font-pixelify, --font-unbounded, --font-jersey).
  */
 
 /* ---------- Token dasar (sama di dua arah) ---------- */
@@ -24,7 +26,7 @@
   --mb-ink: #161b21;
   --mb-text: var(--mb-ivory);
   --mb-muted: var(--mb-wordmark);
-  --mb-subtle: #8a9099;
+  --mb-subtle: #99a0a8; /* ≥ 4.5:1 di bg, surface, surface-2 (QA axe, 4 Des) */
   --mb-line: rgb(240 239 237 / 0.1);
   --mb-line-strong: rgb(240 239 237 / 0.22);
   --mb-focus: var(--mb-ivory);
@@ -42,6 +44,10 @@
   --mb-dur-1: 240ms;
   --mb-dur-2: 480ms;
   --mb-dur-3: 1200ms;
+
+  /* Kaca (cuma di atas ilustrasi/gambar, jangan di atas kanvas polos) */
+  --mb-glass: linear-gradient(to right, rgb(22 27 33 / 0.45), rgb(22 27 33 / 0.3));
+  --mb-glass-line: rgb(240 239 237 / 0.14);
 
   color-scheme: dark;
 }
@@ -61,6 +67,11 @@
   --mb-label-transform: none;
   --mb-label-tracking: 0.01em;
   --mb-label-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --mb-radius-glass: var(--mb-radius-card);
+  --mb-radius-frame: 20px;
+  --mb-radius-nav: var(--mb-radius-control);
+  --mb-grain-opacity: 0.05;
 }
 
 /* ---------- Arah B · Box Office ---------- */
@@ -77,6 +88,31 @@
   --mb-label-transform: uppercase;
   --mb-label-tracking: 0.14em;
   --mb-label-font: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+/* ---------- Arah C · Midnight Pixel (dipakai, 4 Des 2026) ----------
+ * Kota bioskop malam digambar pixel (docs/design.md). Kanvas arang POLOS: warna penuh cuma di ilustrasi & momen blend.
+ * Radius: 8 kontrol · 12 navigasi/chip/caption · 16 kaca/poster/media · 24 bingkai luar & adegan. */
+[data-direction='pixel'] {
+  --mb-surface: #272f38;
+  --mb-surface-2: #2f3842;
+  --mb-radius-card: 16px;
+  --mb-radius-chip: 12px;
+  --mb-radius-control: 8px;
+  --mb-radius-glass: 16px;
+  --mb-radius-frame: 24px;
+  --mb-radius-nav: 12px;
+  --mb-ticket-bg: var(--mb-surface);
+  --mb-ticket-fg: var(--mb-text);
+  --mb-ticket-muted: var(--mb-muted);
+  --mb-ticket-rule-size: 1px;
+  --mb-label-transform: none;
+  --mb-label-tracking: 0;
+  --mb-label-font: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-font-display: var(--font-pixelify), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --mb-display-weight: 500;
+  --mb-display-tracking: -0.01em;
+  --mb-grain-opacity: 0;
 }
 
 /* ---------- Peta ke Tailwind ---------- */
@@ -102,12 +138,19 @@
   --color-wordmark: var(--mb-wordmark);
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-instrument-serif), ui-serif, Georgia, serif;
+  --font-display: var(--mb-font-display);
   --font-mono: var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
+  /* Momen blend (skor raksasa, slide cerita) — sama dengan kartu share */
+  --font-moment: var(--font-unbounded), var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  /* Nomor pixel (urutan poster, kursi) */
+  --font-pixel: var(--font-jersey), var(--font-geist-mono), ui-monospace, monospace;
 
   --radius-card: var(--mb-radius-card);
   --radius-chip: var(--mb-radius-chip);
   --radius-control: var(--mb-radius-control);
+  --radius-glass: var(--mb-radius-glass);
+  --radius-frame: var(--mb-radius-frame);
+  --radius-nav: var(--mb-radius-nav);
 
   --ease-dolly: var(--mb-ease-dolly);
   --ease-out-soft: var(--mb-ease-out);
@@ -120,6 +163,11 @@
   --text-display-lg--line-height: 0.95;
   --text-display-md: clamp(2.25rem, 8vw, 3.25rem);
   --text-display-md--line-height: 1.05;
+  --text-display-sm: clamp(1.75rem, 6vw, 2.25rem);
+  --text-display-sm--line-height: 1.1;
+  /* Angka momen (Unbounded): skor reveal & slide cerita */
+  --text-moment: clamp(6rem, 34vw, 13rem);
+  --text-moment--line-height: 0.82;
 }
 
 /* ---------- Dasar ---------- */
@@ -133,6 +181,13 @@ body {
   font-family: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   background-color: var(--mb-bg);
   color: var(--mb-text);
+}
+
+/* Ligatur "fi"/"fl" Pixelify Sans kebaca kayak huruf lain ("final" jadi mirip "Anal"). Font pixel = satu huruf satu
+ * glyph, jadi ligatur umum dimatiin di semua teks display. */
+.font-display,
+[class*='font-display'] {
+  font-variant-ligatures: no-common-ligatures;
 }
 
 :focus-visible {
@@ -173,7 +228,7 @@ body {
     inset: 0;
     z-index: 60;
     pointer-events: none;
-    opacity: 0.05;
+    opacity: var(--mb-grain-opacity, 0.05);
     mix-blend-mode: overlay;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 160px 160px;
@@ -202,6 +257,67 @@ body {
   }
 }
 
+/* Grain lokal (ilustrasi & momen blend). Di arah Pixel kanvas polos, grain cuma nempel di sini. */
+@utility mb-grain-local {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+}
+
+/* Gambar pixel art diperbesar tanpa blur. */
+@utility mb-pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Panel kaca (docs/design.md › Permukaan). Blur CUMA di atas ilustrasi/gambar. */
+@utility mb-glass {
+  background: var(--mb-glass);
+  border: 1px solid var(--mb-glass-line);
+  border-radius: var(--mb-radius-glass);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+  -webkit-backdrop-filter: blur(15px);
+  backdrop-filter: blur(15px);
+}
+
+/* Garis horizon: 6 garis warna logo, 6 px, celah arang 2 px. Penutup tiap halaman & momen. */
+@utility mb-stripes {
+  height: 46px;
+  background-image: linear-gradient(
+    to bottom,
+    var(--mb-orange) 0 6px,
+    transparent 6px 8px,
+    var(--mb-red) 8px 14px,
+    transparent 14px 16px,
+    var(--mb-magenta) 16px 22px,
+    transparent 22px 24px,
+    var(--mb-purple) 24px 30px,
+    transparent 30px 32px,
+    var(--mb-blue) 32px 38px,
+    transparent 38px 40px,
+    var(--mb-teal) 40px 46px
+  );
+}
+
+/* Kilau tipis tombol keycap. */
+@utility mb-keycap {
+  background-image: linear-gradient(90deg, transparent, rgb(240 239 237 / 0.1));
+}
+
+/* Panah <select> native digambar ulang (pixel chevron gading), karena appearance-none ngilangin bawaan browser. */
+@utility mb-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23F0EFED' d='M0 0h1v1H0zM5 0h1v1H5zM1 1h1v1H1zM4 1h1v1H4zM2 2h2v1H2z'/%3E%3C/svg%3E");
+}
 /* Kedip proyektor tipis buat reveal (B3). */
 @utility mb-flicker {
   animation: mb-flicker 4s steps(1) infinite;
@@ -251,6 +367,47 @@ body {
   }
 }
 
+/* Cahaya momen "bernapas" pelan (cuma transform/opacity). */
+@keyframes mb-breathe {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.08) translate3d(0, -2%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes mb-rise {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* Bintang kelap-kelip di adegan pixel. */
+@keyframes mb-twinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Progress segmen cerita (StoryShell). */
+@keyframes mb-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -259,5 +416,421 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Frame klip avatar pixel (components/character/pixel/PixelAvatar.tsx): satu frame kelihatan per 1/N putaran. */
+@keyframes mb-frame-2 {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes mb-frame-4 {
+  0% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.mb-pixel-avatar {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-pixel-avatar .mb-frame + .mb-frame {
+    display: none;
+  }
+}
+
+/* ---------- Reveal (B3) ----------
+ * Panggung = 72 × 48 sel. `--u` = satu sel; didefinisiin di .mb-rv-cells (anak container), karena cqw dihitung dari
+ * container leluhur terdekat. Semua gerak pindah per sel/per frame (steps), biar tetap kerasa pixel. */
+.mb-rv-stage {
+  container-type: inline-size;
+}
+
+.mb-rv-cells {
+  --u: calc(100cqw / 72);
+  position: absolute;
+  inset: 0;
+}
+
+/* Muncul + hilang (percikan tos). */
+@keyframes mb-rv-pop-out {
+  0% {
+    transform: scale(0.3);
+    opacity: 1;
+  }
+  25% {
+    transform: scale(1.3);
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+/* Muncul lalu tetap (hati, earphone, kursi). */
+@keyframes mb-rv-pop-in {
+  0% {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mb-rv-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* Hati naik sambil memudar (10 sel). */
+@keyframes mb-rv-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--u) * -10));
+    opacity: 0;
+  }
+}
+
+/* Butir popcorn meletup ke --dx/--dy lalu jatuh. */
+@keyframes mb-rv-burst {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(var(--dx), var(--dy));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(var(--dx) * 1.4), calc(var(--dy) + var(--u) * 12));
+    opacity: 0;
+  }
+}
+
+/* Lemparan popcorn: lengkung ke --dx, tinggi --h. */
+@keyframes mb-rv-arc {
+  0% {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  25% {
+    transform: translate(calc(var(--dx) * 0.25), calc(var(--h) * -0.75));
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), calc(var(--h) * -1));
+  }
+  75% {
+    transform: translate(calc(var(--dx) * 0.75), calc(var(--h) * -0.75));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), 0);
+    opacity: 0;
+  }
+}
+
+@keyframes mb-rv-puff {
+  0% {
+    transform: translateX(0);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(var(--dx));
+    opacity: 0;
+  }
+}
+
+@keyframes mb-rv-drip {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(calc(var(--u) * 4));
+    opacity: 0;
+  }
+}
+
+/* Remote jatuh ke lantai, mantul sekali. */
+@keyframes mb-rv-drop {
+  0% {
+    transform: translateY(0);
+  }
+  60% {
+    transform: translateY(var(--drop));
+  }
+  75% {
+    transform: translateY(calc(var(--drop) - var(--u) * 2));
+  }
+  100% {
+    transform: translateY(var(--drop));
+  }
+}
+
+/* Tumbleweed lewat (translate) + muter 90° per langkah (spin di elemen dalam). */
+@keyframes mb-rv-roll {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(calc(var(--dx) * 0.25), calc(var(--u) * -2));
+  }
+  50% {
+    transform: translate(calc(var(--dx) * 0.5), 0);
+  }
+  75% {
+    transform: translate(calc(var(--dx) * 0.75), calc(var(--u) * -2));
+  }
+  100% {
+    transform: translate(var(--dx), 0);
+  }
+}
+
+@keyframes mb-rv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes mb-rv-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes mb-rv-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(calc(var(--u) * -1));
+  }
+}
+
+/* Sobekan tiket jatuh dari atas layar. */
+@keyframes mb-rv-fall {
+  0% {
+    transform: translate(0, -12vh);
+  }
+  50% {
+    transform: translate(var(--sway), 45vh);
+  }
+  100% {
+    transform: translate(0, 112vh);
+  }
+}
+
+/* Bar letterbox masuk. */
+@keyframes mb-rv-bar-top {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes mb-rv-bar-bottom {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Lubang sprocket pita film jalan. */
+@keyframes mb-rv-sprocket {
+  to {
+    background-position-y: 32px;
+  }
+}
+
+@keyframes mb-rv-flash {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Goresan & debu pita film: lompat posisi tiap langkah. */
+@keyframes mb-rv-scratch {
+  0% {
+    left: 18%;
+    opacity: 0.5;
+  }
+  17% {
+    left: 71%;
+    opacity: 0;
+  }
+  33% {
+    left: 43%;
+    opacity: 0.35;
+  }
+  50% {
+    left: 86%;
+    opacity: 0.5;
+  }
+  67% {
+    left: 9%;
+    opacity: 0;
+  }
+  83% {
+    left: 57%;
+    opacity: 0.4;
+  }
+}
+
+@keyframes mb-rv-speck {
+  0% {
+    transform: translate(12vw, 8vh);
+    opacity: 0.6;
+  }
+  25% {
+    transform: translate(64vw, 31vh);
+    opacity: 0;
+  }
+  50% {
+    transform: translate(30vw, 52vh);
+    opacity: 0.5;
+  }
+  75% {
+    transform: translate(78vw, 18vh);
+    opacity: 0.4;
+  }
+}
+
+/* Cap tier: jatuh dari besar, mantul. */
+@keyframes mb-rv-stamp {
+  0% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(0.92);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Getar panggung pas cap jatuh (per pixel layar). */
+@keyframes mb-rv-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3px, 2px);
+  }
+  50% {
+    transform: translate(3px, -2px);
+  }
+  75% {
+    transform: translate(-2px, 0);
+  }
+}
+
+@keyframes mb-rv-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Garis lantai ditarik dari tengah. */
+@keyframes mb-rv-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Penutup layar dari server (?reveal=1) hilang sendiri kalau JS gagal jalan. */
+@keyframes mb-rv-uncover {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.mb-rv-pop-out {
+  animation: mb-rv-pop-out 560ms steps(2, end) both;
+}
+.mb-rv-pop-in {
+  animation: mb-rv-pop-in 320ms steps(2, end) both;
+}
+.mb-rv-twinkle {
+  animation: mb-rv-twinkle 900ms steps(1, end) infinite;
+}
+.mb-rv-pulse {
+  animation: mb-rv-pulse 1000ms steps(1, end) infinite;
+}
+.mb-rv-bob {
+  animation: mb-rv-bob 800ms steps(1, end) infinite;
+}
+.mb-rv-spin {
+  animation: mb-rv-spin 480ms steps(4, end) infinite;
+}
+.mb-rv-in {
+  animation: mb-rv-in 400ms steps(4, end) both;
+}
+.mb-rv-stamp {
+  animation: mb-rv-stamp 360ms steps(3, end) both;
+}
+.mb-rv-shake {
+  animation: mb-rv-shake 240ms steps(1, end) 1;
+}
+.mb-rv-draw {
+  animation: mb-rv-draw 600ms steps(12, end) both;
+}
+.mb-rv-bar-top {
+  animation: mb-rv-bar-top 480ms steps(6, end) both;
+}
+.mb-rv-bar-bottom {
+  animation: mb-rv-bar-bottom 480ms steps(6, end) both;
+}
+.mb-rv-flash {
+  animation: mb-rv-flash 160ms steps(2, end) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-rv-anim,
+  .mb-rv-anim * {
+    animation: none !important;
+    transition: none !important;
   }
 }

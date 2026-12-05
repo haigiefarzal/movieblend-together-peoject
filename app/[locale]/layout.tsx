@@ -1,23 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import { NextIntlClientProvider, hasLocale } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { TimeZoneCookie } from '@/components/system/TimeZoneCookie';
 import { DEFAULT_DIRECTION } from '@/components/ui/direction';
 import { routing } from '@/i18n/routing';
+import { fontVariables } from '@/styles/fonts';
 import '../globals.css';
-
-// Huruf Midnight Premiere (docs/design.md): serif display, sans buat UI, mono buat data tiket.
-const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--font-geist', display: 'swap' });
-const geistMono = Geist_Mono({ subsets: ['latin', 'latin-ext'], variable: '--font-geist-mono', display: 'swap' });
-const instrumentSerif = Instrument_Serif({
-  weight: '400',
-  style: ['normal', 'italic'],
-  subsets: ['latin', 'latin-ext'],
-  variable: '--font-instrument-serif',
-  display: 'swap',
-});
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -61,10 +51,11 @@ export default async function LocaleLayout({
     <html
       lang={locale}
       data-direction={DEFAULT_DIRECTION}
-      className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable}`}
+      className={fontVariables}
     >
-      <body className="mb-grain min-h-dvh antialiased">
+      <body className="mb-grain flex min-h-dvh flex-col antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <TimeZoneCookie />
       </body>
     </html>
   );

@@ -45,6 +45,30 @@ Semua yang diubah dari kode lewat **data binding (view model)**. State machine i
 - Karena dua karakter ada di **satu timeline**, momen berdua otomatis sinkron dari frame 0 (nggak perlu nyamain dua klip kayak di 3D).
 - `cheek-kiss` cuma boleh kalau dua pihak milih `partner`. Penjaga di kode: `safeMoment()`; di file, gaya maksimal cium pipi kartun (docs/moments.md).
 
+## Cadangan sementara: avatar pixel (4 Des 2026, owner)
+
+Selama `character.riv` belum ada, semua halaman pakai **avatar pixel** yang digambar lewat kode (Orang B tiruan, haigie).
+Pintu masuknya tetap satu: `components/character/Avatar.tsx`.
+
+| Env | Yang tampil |
+| --- | --- |
+| `NEXT_PUBLIC_RIVE_CHARACTER` kosong (default) | Avatar pixel (SVG, tanpa JS, bisa dirender server) |
+| `NEXT_PUBLIC_RIVE_CHARACTER=1` | Karakter Rive lewat `Character2D`; avatar pixel jadi cadangan kalau .riv gagal dimuat |
+
+- Kode: `components/character/pixel/` (`art.ts` gambar ASCII per lapisan, `compose.ts` nyusun loadout → grid, `PixelAvatar.tsx` SVG,
+  `canvas.ts` buat Lobi + headshot PFP). Grid 22 × 28 sel, kaki di baris 26.
+- Lapisan: aura belakang → badan → outfit → pose → klip → rambut/tudung → wajah → tangan → aura depan → garis luar otomatis.
+- Pakai **slug yang sama** dengan katalog item (`supabase/migrations/20261209000001_items_seed.sql`) dan enum di .riv. Tes
+  `tests/unit/pixel-avatar.test.ts` gagal kalau ada item tanpa wujud (rambut/outfit/pose/aksesori/aura di avatar, latar di
+  `public/art/backdrops/`, dekorasi di `public/items/frames/`).
+- Klip = frame CSS `steps` (`idle` 2, `walk` 4, `sit` 2, `wave` 2). `prefers-reduced-motion` → frame pertama aja (CSS).
+- Aset dunia (`public/art/*`, `public/items/frames/*`) dibikin `pnpm art:build` (`scripts/art/`), lembar kontak avatar `pnpm avatar:preview <folder>`.
+- Saran buat Fadli pas bikin .riv: tepi tegas + palet terbatas biar nyambung sama dunia pixel; pakai avatar pixel sebagai acuan proporsi.
+- **Momen berdua (B3) versi pixel**: `components/reveal/DuoStage.tsx` + `choreography.ts`. Panggung 72 × 48 sel, 20 sel
+  docs/moments.md punya koreografi sendiri (pose lengan `ARMS` di `art.ts`, kepala miring `lean`, efek sprite). Buat Fadli:
+  lab `/en/styleguide/reveal` (lembar kontak 20 pose akhir) bisa jadi acuan gerak artboard `Duo`. Nilai `moment` yang dikirim
+  ke Rive = `momentFor(score, relationship).moment` (7 klip v1, sel tanpa klip sendiri pakai klip terdekat).
+
 ## Mode diam & fallback
 
 | Kondisi | Yang tampil |

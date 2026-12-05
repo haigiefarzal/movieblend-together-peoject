@@ -10,11 +10,14 @@ export type LoginNotice = 'link' | 'limited' | 'oauth';
 
 export function LoginForm({
   locale,
+  next,
   google,
   turnstileSiteKey,
   notice,
 }: {
   locale: string;
+  /** Halaman tujuan setelah login (udah divalidasi di server, divalidasi ulang di action). */
+  next: string;
   /** Tombol Google cuma muncul kalau provider-nya udah dinyalain di Supabase (AUTH_GOOGLE_ENABLED). */
   google: boolean;
   turnstileSiteKey: string | undefined;
@@ -55,6 +58,7 @@ export function LoginForm({
         <>
           <form action={signInWithGoogle}>
             <input type="hidden" name="locale" value={locale} />
+            <input type="hidden" name="next" value={next} />
             <Button type="submit" variant="secondary" className="h-12 w-full">
               <GoogleMark />
               {t('google')}
@@ -70,6 +74,7 @@ export function LoginForm({
 
       <form action={action} className="flex flex-col gap-3">
         <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="next" value={next} />
         <label htmlFor="email" className="mb-label">
           {t('emailLabel')}
         </label>

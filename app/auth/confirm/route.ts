@@ -1,6 +1,6 @@
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { NextResponse, type NextRequest } from 'next/server';
-import { safeNextPath } from '@/lib/safe-redirect';
+import { appNextPath, localeOfPath } from '@/lib/next-path';
 import { createClient } from '@/lib/supabase/server';
 
 const OTP_TYPES = new Set<EmailOtpType>(['email', 'magiclink', 'signup', 'invite', 'recovery', 'email_change']);
@@ -12,7 +12,10 @@ const OTP_TYPES = new Set<EmailOtpType>(['email', 'magiclink', 'signup', 'invite
  */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl;
-  const next = safeNextPath(searchParams.get('next'));
+  // `next` dinormalisasi + wajib prefix locale (sama dengan form login), default /<locale>/home. (B tiruan/haigie, review B-1.)
+  const rawNext = searchParams.get('next');
+  const lang = localeOfPath(rawNext ?? '');
+  const next = appNextPath(rawNext, lang);
   const tokenHash = searchParams.get('token_hash');
   const type = searchParams.get('type') as EmailOtpType | null;
   const code = searchParams.get('code');
@@ -27,6 +30,11 @@ export async function GET(request: NextRequest) {
 
   // Google balik dengan ?error=... (mis. user batal) -> pesan "Google gagal"; selain itu link email kedaluwarsa/dipakai.
   const reason = searchParams.has('error') && !code && !tokenHash ? 'oauth' : 'link';
-  const target = ok ? next : `${next === '/' ? '' : next}/login?error=${reason}`;
-  return NextResponse.redirect(new URL(target, origin));
+  if (ok) return NextResponse.redirect(new URL(next, origin));
+  // Gagal: ke halaman login locale yang sama, bawa `next` biar habis login ulang tetap balik ke tujuan.
+  // (Dulu `${next}/login`, jadi 404 kalau next = /en/blend/x. Fix B tiruan/haigie, 4 Des.)
+  const target = new URL(`/${lang}/login`, origin);
+  target.searchParams.set('error', reason);
+  if (next !== `/${lang}/home`) target.searchParams.set('next', next);
+  return NextResponse.redirect(target);
 }

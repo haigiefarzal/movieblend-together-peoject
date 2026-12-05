@@ -28,7 +28,10 @@
     "attack": "tsx scripts/attack.ts",
     "smoke": "tsx scripts/smoke.ts",
     "flow": "tsx scripts/flow.ts",
-    "share:preview": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/share-preview.tsx"
+    "share:preview": "tsx --tsconfig scripts/tsconfig.scripts.json scripts/share-preview.tsx",
+    "art:build": "tsx scripts/art/build.ts",
+    "avatar:preview": "tsx scripts/preview-avatar.ts",
+    "moments:preview": "tsx scripts/preview-moments.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

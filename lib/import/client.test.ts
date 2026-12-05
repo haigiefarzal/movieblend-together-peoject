@@ -18,7 +18,7 @@ function fakeApi(ids: Record<string, number>, tv: string[] = []) {
         ),
       });
     }
-    return Response.json({ saved: body.watches.length, unknownFilms: [] });
+    return Response.json({ saved: body.watches.length, unknownFilms: [], unlocked: ['critic-eye-glasses'] });
   });
   return { fetchImpl: fetchImpl as unknown as typeof fetch, bodies };
 }
@@ -31,6 +31,7 @@ describe('importZip', () => {
 
     expect(summary).toMatchObject({ films: 5, matched: 4, saved: 4, tv: [], needsReview: [{ name: 'Unrated Film', year: 2020 }] });
     expect(summary.matchRate).toBeCloseTo(0.8);
+    expect(summary.unlocked).toEqual(['critic-eye-glasses']);
     expect(stages).toContain('done');
 
     const match = api.bodies.find((b) => b.url === '/api/import/match')!.body as { films: Record<string, unknown>[] };
