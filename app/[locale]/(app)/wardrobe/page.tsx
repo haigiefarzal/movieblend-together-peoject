@@ -54,6 +54,7 @@ export default async function WardrobePage({
       coins={data.coins}
       trial={data.trial}
       coinPacks={data.coinPacks}
+      canPay={me?.isAdult === true}
       checkoutReturn={checkoutId !== null}
       initialTab={tab}
     />

@@ -9,7 +9,7 @@ import { priceAmount, suggestedPack, type CoinPack } from './wardrobe';
 
 /**
  * Sheet top-up koin. Daftar paket dari tabel `products` (harga cuma tampilan; yang ditagih harga di Polar).
- * Bayar mati / belum ada paket aktif = "segera hadir". `missing` = kekurangan koin buat item yang lagi dilihat
+ * Bayar mati / belum ada paket aktif = "segera hadir". Belum 18+ yang dikonfirmasi = kalimat 18+ (keputusan owner 5 Des). `missing` = kekurangan koin buat item yang lagi dilihat
  * (paket terkecil yang nutup disorot).
  */
 export function CoinTopUp({
@@ -17,6 +17,7 @@ export function CoinTopUp({
   onClose,
   packs,
   billingEnabled,
+  canPay = true,
   coins,
   missing,
   busySku,
@@ -26,6 +27,8 @@ export function CoinTopUp({
   onClose: () => void;
   packs: readonly CoinPack[];
   billingEnabled: boolean;
+  /** 18+ yang udah dikonfirmasi. Selain itu daftar paket nggak ditampilin (server tetap nolak `adults_only`). */
+  canPay?: boolean;
   coins: number;
   missing: number;
   busySku: string | null;
@@ -33,11 +36,12 @@ export function CoinTopUp({
 }) {
   const t = useTranslations('wardrobe.coins');
   const format = useFormatter();
-  const available = billingEnabled && packs.length > 0;
+  const packsOpen = billingEnabled && packs.length > 0;
+  const available = packsOpen && canPay;
   const pick = missing > 0 ? suggestedPack(packs, missing) : null;
 
   return (
-    <Sheet open={open} onClose={onClose} title={t('title')} description={available ? t('lede') : t('comingSoon')}>
+    <Sheet open={open} onClose={onClose} title={t('title')} description={available ? t('lede') : packsOpen ? t('adultsOnly') : t('comingSoon')}>
       <div className="flex flex-col gap-4">
         <p className="flex items-center gap-2 text-sm text-muted">
           <PixelCoin className="size-4" />

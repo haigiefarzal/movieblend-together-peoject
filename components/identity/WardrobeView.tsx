@@ -61,6 +61,8 @@ export interface WardrobeProps {
   trial?: CostumeTrial | null;
   /** Paket koin aktif (kosong = top-up "segera hadir"). */
   coinPacks?: CoinPack[];
+  /** Umur 18+ udah dikonfirmasi server: cuma itu yang boleh top up (server juga nolak `adults_only`). */
+  canPay?: boolean;
   /** Balik dari checkout (`?checkout_id=`): cek status ke server. */
   checkoutReturn: boolean;
   /** /styleguide/views: tanpa API, perubahan cuma di state lokal. */
@@ -85,6 +87,7 @@ export function WardrobeView({
   coins: initialCoins = 0,
   trial = null,
   coinPacks = [],
+  canPay = true,
   checkoutReturn,
   fixture,
   initialTab = 'film',
@@ -587,6 +590,7 @@ export function WardrobeView({
         onClose={() => setTopUp({ open: false, missing: 0 })}
         packs={coinPacks}
         billingEnabled={billingEnabled}
+        canPay={canPay}
         coins={coins}
         missing={topUp.missing}
         busySku={packBusy}

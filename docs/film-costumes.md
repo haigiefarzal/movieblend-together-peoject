@@ -106,7 +106,9 @@ Aksesori tambahan (item sendiri): `alex-bowler-a-clockwork-orange` (head), `ziss
   **`premium = false`** (diputusin pas ngerjain: kepemilikan kostum film = baris `inventory` yang ditulis `buy_item_with_coins`, bukan
   entitlement Polar per item; check constraint `items_coins_shop` + `items_film_collection` jaga aturannya).
 - `products`: `item_id` boleh null + kolom `coins int`; check: tepat satu dari `item_id` / `coins`. Paket koin seed **nonaktif**
-  (mis. `coins-120`, `coins-650`, `coins-1400`, harga placeholder); owner isi `polar_product_id` + aktifin (runbook).
+  `coins-300` / `coins-650` / `coins-1400` = 300 / 650 / 1.400 koin, $4,99 / $9,99 / $19,99 (keputusan owner 5 Des; paket 120 koin
+  dibuang karena fee Polar ±32%). Owner isi `polar_product_id` + aktifin (runbook, `docs/polar.md` punya A). **Isi paket dikunci**
+  begitu `polar_product_id` keisi (trigger `products_coins_locked`): ganti isi = SKU baru.
 - `coin_wallets (user_id pk, balance int)` + `coin_ledger (id, user_id, delta, reason, ref unique, created_at)`. RLS: baca punya
   sendiri, client nggak bisa nulis.
 - RPC `buy_item_with_coins(p_user, p_item_id)` (security definer, **cuma service role**: dipanggil `POST /api/me/items/buy`): kunci
@@ -115,8 +117,14 @@ Aksesori tambahan (item sendiri): `alex-bowler-a-clockwork-orange` (head), `ziss
   Item premium lama tetap butuh entitlement.
 - Trial habis: kostum film yang nggak dimiliki dilepas `release_expired_trials()` di `cleanup_expired()` (cron harian) +
   `release_trial_items(user)` tiap Ruang Ganti dibuka (sebelum loadout dibaca).
-- `billing_grant`: paket koin nambah saldo sekali per order (idempotent per event). `billing_revoke`: refund paket koin = saldo
-  dikurangi (boleh minus, item yang udah dibeli nggak dicabut).
+- `billing_grant`: paket koin nambah saldo sekali per order (idempotent per event). `billing_revoke` (refund / chargeback paket koin):
+  - Saldo dikurangi sebanyak baris `topup` order itu di buku besar (bukan isi paket sekarang).
+  - Kalau saldo jadi minus, item yang dibeli pakai koin **setelah** top-up itu dicabut + dilepas, paling baru dulu. Harganya
+    dibalikin (`adjust`, ref `revoke:<id purchase>`) sampai saldo nggak minus. Ini prinsip A6: refund penuh = barangnya dicabut.
+    Diganti 5 Des, hasil audit: sebelumnya item tetap dipegang, jadi beli paket → belanjain → refund = kostum gratis.
+  - Item yang dicabut bisa dibeli lagi: ref pembelian `<user>:<item>:<n>`.
+- Checkout cuma 18+ yang umurnya udah dikonfirmasi server (`adults_only`, keputusan owner 5 Des + syarat Polar). Kode diskon Polar
+  dimatiin (`allow_discount_codes: false`).
 - Tes DB: orang lain nggak bisa baca wallet/ledger, client nggak bisa update saldo, beli dobel / saldo kurang ditolak, trial habis
   = equip ditolak, webhook paket koin idempotent.
 

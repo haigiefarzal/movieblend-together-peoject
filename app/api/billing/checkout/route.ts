@@ -24,6 +24,11 @@ export const POST = route({ name: 'billing.checkout', auth: 'user', limit: 'chec
     .maybeSingle();
   if (error) throw error;
   if (!product?.polar_product_id) throw new HttpError('not_found', 404);
+  // Bayar pakai uang (paket koin / item premium) cuma 18+ yang umurnya udah dikonfirmasi server (keputusan owner 5 Des,
+  // syarat Polar). `is_adult` cuma ditulis server (`set_birth_year` + cron), client nggak bisa ngubah.
+  const { data: me, error: meError } = await db.from('profiles').select('is_adult').eq('id', user.id).maybeSingle();
+  if (meError) throw meError;
+  if (!me?.is_adult) throw new HttpError('adults_only', 403);
   // Item cuma bisa dibeli sekali; paket koin boleh dibeli berkali-kali.
   if (product.coins === null) {
     const { data: owned } = await db.from('entitlements').select('id').eq('user_id', user.id).eq('sku', product.sku).eq('status', 'active').limit(1);

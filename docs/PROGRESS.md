@@ -175,7 +175,7 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   "Admit one · Valid 1 hour". Logo sementara di-host raw GitHub per commit; ganti ke URL Vercel di H-2.
   **Fix Gmail iOS mode gelap (owner 4 Des)**: app Gmail ngebalik email gelap jadi terang + logo keliatan kotak. Benerin pakai
   `color-scheme: light only` (nilai satu-satunya yang dihormati app Gmail) + logo email transparan (latar arang dibuang di script)
-- [x] Total test A+B (setelah merge A7 ke `b/hari-15-21` + B7 + review bagian 2): **672 unit lolos** (54 file; tes DB dilewati kalau nggak ada Postgres lokal)
+- [x] Total test A+B (`b/kostum-film`: A7 + B7 + review bagian 2 + kostum film + audit 5 Des): **759 unit** (56 file) + **222 tes DB** (Postgres lokal), semua lolos
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
   - Font: Instrument Serif (display/angka), Geist (UI), Geist Mono (data tiket) via `next/font`. Grain statis `mb-grain` di body; `mb-letterbox` + `mb-flicker` disiapin buat reveal
@@ -370,14 +370,31 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   - **DB (wilayah A, migration `20261216000001_film_costumes`)**: kolom item `price_coins`/`collection`/`film`/`tmdb_id`,
     `coin_wallets` + `coin_ledger` (RLS baca punya sendiri, client nggak bisa nulis), `buy_item_with_coins` (service role, satu
     transaksi, kunci wallet), `equip_item` + trial, `release_trial_items` / `release_expired_trials` (di `cleanup_expired`), paket
-    koin di `products` (item XOR coins, seed nonaktif), `billing_grant`/`billing_revoke` ngerti paket koin (sekali per order, refund =
-    saldo minus, item tetap). 14 tes DB (`coins.test.ts`)
+    koin di `products` (item XOR coins, seed nonaktif), `billing_grant`/`billing_revoke` ngerti paket koin (sekali per order).
+    16 tes DB (`coins.test.ts`)
   - **API (wilayah A)**: `POST /api/me/items/buy` (rate limit `coinBuy`), `wardrobeFor` + koin + trial + `wearable`, status billing
     + saldo, checkout paket koin
   - **UI**: tab Film paling depan, "tiket" trial 14 sel + saldo + Top up, grup per film (judul + tahun), nama pendek di tile + harga
     koin di bawah nama, kartu item "Dari {film}" + Letterboxd, buka pakai koin (konfirmasi) → langsung dipakai, kurang koin → sheet
     Top up (paket yang cukup disorot), balik dari checkout paket = saldo server naik. Axe 0, tanpa overflow 390 / 1440, en / id
   - 21 tes unit (`film-costumes`) + update `wardrobe`, `pixel-avatar`, `items` (DB)
+  - **Audit keamanan + laporan Polar A (5 Des sore).** Audit subagent `security`: nggak ada temuan tinggi. Yang dibenerin:
+    - **Refund paket koin** (sedang): dulu beli paket → belanjain → refund = kostumnya tetap. Sekarang saldo dipotong sebanyak baris
+      `topup` di buku besar. Kalau jadi minus, item yang dibeli pakai koin setelah top-up itu dicabut + dilepas (paling baru dulu,
+      harga dibalikin) sampai saldo nggak minus. Item yang dicabut bisa dibeli lagi (ref `<user>:<item>:<n>`).
+    - **Isi paket berubah** (rendah): refund pakai jumlah yang dulu masuk; isi paket dikunci begitu disambung ke Polar
+      (`products_coins_locked`), jadi ganti isi = SKU baru.
+    - **Kode diskon** (dugaan): `allow_discount_codes: false` di checkout.
+    - **Ekspor data** (rendah): `GET /api/me/export` bawa `coins { balance, ledger }`, dan `docs/privacy.md` nyebut data koin.
+    - Dari laporan A:
+      - Paket `coins-120` diganti `coins-300` (300 koin, $4,99; 650 / 1.400 tetap).
+      - Checkout cuma 18+ yang dikonfirmasi server (`adults_only`, berlaku juga buat item premium). Sheet Top up nampilin kalimat
+        18+ (`wardrobe.coins.adultsOnly`), bukan tombol beli.
+      - Bagian koin di `docs/launch.md` cuma nyisain yang khusus paket koin, lainnya dirujuk ke `docs/polar.md`.
+    - Tes baru: 4 DB (kunci isi paket, refund nyabut item paling baru, refund nggak kepancing ubah isi paket, beli lagi) + 6 unit
+      (checkout 18+ sebelum Polar, diskon mati, harga seed, ekspor, sheet 18+).
+    - Sisa (Open items): trial bisa diulang pakai hapus akun, kostum trial habis masih tampil publik ≤ 24 jam sampai cron jalan,
+      retensi buku besar pas akun dihapus, cek nominal order di webhook.
 - [x] **B tiruan (haigie) · Kontak developer** (`b/kostum-film`, 5 Des, permintaan owner): tombol logo GitHub + TikTok satu warna di kiri
   Sign in (landing + `PublicHeader`: undangan, About, Privasi, profil publik) → panel Developer 1 / Developer 2, tiap orang GitHub + TikTok
   (`components/nav/developers.ts`). TikTok = link https ke profil (universal link / app link → langsung buka aplikasi TikTok kalau ada).
@@ -552,6 +569,14 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] **Dari owner (sisa)**: secret GitHub `OPS_URL`/`OPS_SECRET` (pas produksi), font display + bukti lisensi (web + embed).
 - [ ] **Kalibrasi asli**: kumpulin 20 pasangan teman (username/ZIP + nilai cocok 1–10) → `pnpm engine:calibrate pairs.csv` → update `lib/engine/config.ts`.
   Cek juga kasus "rating dibalik" (sekarang 62, mungkin kegedean).
+- [ ] **Kostum film, sisa audit 5 Des (keputusan A / owner):**
+  - (a) Trial 14 hari bisa diulang pakai hapus akun lalu daftar lagi. Usul: hash email (HMAC) "trial udah dipakai".
+  - (b) Kostum trial yang udah habis masih tampil di profil publik / Lobi / kartu sampai cron harian jalan (≤ 24 jam; wajib
+    `CRON_SECRET` di produksi). Usul: `effective_loadout()` dipakai semua loader publik.
+  - (c) Buku besar koin ikut kehapus pas akun dihapus. Usul: dianonimkan buat sengketa / chargeback.
+  - (d) Webhook belum ngecek nominal + mata uang order. Kode diskon udah dimatiin. Usul: catat `ops_events` kalau di bawah `price_cents`.
+- [ ] **Jualan kostum superhero** (Iron Man, palu Thor, Black Panther, Miles, Justice League): desain karakter studio. Polar ngelarang
+  produk yang ngelanggar HAKI, jadi sebelum `BILLING_ENABLED` putusin: jangan dijual, atau versi "terinspirasi" dengan nama generik (owner).
 - [ ] **Polar**: bikin akun + produk di sandbox, isi tabel `products` (sku, polar_product_id, item_id), webhook ke `/api/billing/webhook`
   (event `order.paid`, `order.refunded`), env `POLAR_*`. Baru nyala setelah izin komersial TMDB beres.
 - [x] Kartu share publik: butuh persetujuan dua anggota; cache CDN turun ke 5 menit (hari 13).
@@ -690,7 +715,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - **Kostum film (PR `b/kostum-film`), file wilayah A yang disentuh, tolong cek:** migration `20261216000001_film_costumes.sql` (kolom
   item, `coin_wallets`, `coin_ledger`, `buy_item_with_coins`, `equip_item` + trial, `release_trial_items`, paket koin di `products`,
   `billing_grant`/`billing_revoke`/`cleanup_expired` didefinisi ulang), `lib/items/{wardrobe.server,catalog.server,trial}.ts`, route baru
-  `POST /api/me/items/buy`, `app/api/billing/{checkout,status}`, `lib/supabase/database.types.ts`, `lib/security/limits.ts` (`coinBuy`),
+  `POST /api/me/items/buy`, `app/api/billing/{checkout,status}` (checkout: + `adults_only`), `lib/billing/polar.ts`
+  (`allow_discount_codes: false`), `lib/profile/me.server.ts` (ekspor koin), `lib/supabase/database.types.ts`, `lib/security/limits.ts` (`coinBuy`),
   `lib/ops/track.server.ts` (`item_bought_coins`). File bareng: CLAUDE.md (pengecualian Koleksi Film), `docs/naming.md`,
   `docs/characters.md`, `docs/launch.md` (runbook paket koin), `docs/film-costumes.md`.
 

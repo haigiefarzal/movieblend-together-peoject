@@ -1234,6 +1234,7 @@
       "title": "Top up coins",
       "lede": "Coins unlock film costumes. You pay on Polar's secure checkout.",
       "comingSoon": "Coin top-ups open soon. Trial costumes keep working until your trial ends.",
+      "adultsOnly": "Top-ups are for members 18 and older with a confirmed birth year in Settings. Trial costumes keep working until your trial ends.",
       "balance": "Balance: {count, plural, one {# coin} other {# coins}}",
       "missing": "{count, plural, one {You need # more.} other {You need # more.}}",
       "enough": "Covers what you need",
@@ -1241,7 +1242,7 @@
       "buyFor": "Buy for {price}",
       "buy": "Buy",
       "opening": "Opening checkout…",
-      "fineprint": "Coins don't expire and can't be exchanged for money. Costumes you unlock are yours to keep."
+      "fineprint": "Coins don't expire and can't be exchanged for money. Costumes you unlock stay yours, unless the coins you used are refunded."
     }
   },
   "profile": {

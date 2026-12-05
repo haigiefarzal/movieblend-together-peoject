@@ -19,6 +19,9 @@ export async function createCheckout(
       customer_email: input.email,
       success_url: input.successUrl,
       metadata: { userId: input.userId, sku: input.sku },
+      // Kode diskon dimatiin: paket koin bisa dibeli berkali-kali dan koinnya langsung jadi item, jadi kode 100% (mis. promo
+      // lain) nggak boleh kepakai di sini. Diskon yang disengaja nanti lewat `discount_id` dari server.
+      allow_discount_codes: false,
     }),
     signal: AbortSignal.timeout(10_000),
   });

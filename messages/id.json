@@ -1234,6 +1234,7 @@
       "title": "Top up koin",
       "lede": "Koin dipakai buat buka kostum film. Bayarnya di halaman checkout Polar yang aman.",
       "comingSoon": "Top up koin segera dibuka. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
+      "adultsOnly": "Top up cuma buat member 18 tahun ke atas yang tahun lahirnya udah dikonfirmasi di Pengaturan. Kostum trial tetap bisa dipakai sampai trial kamu selesai.",
       "balance": "Saldo: {count, plural, other {# koin}}",
       "missing": "{count, plural, other {Kurang #.}}",
       "enough": "Cukup buat yang kamu mau",
@@ -1241,7 +1242,7 @@
       "buyFor": "Beli {price}",
       "buy": "Beli",
       "opening": "Membuka checkout…",
-      "fineprint": "Koin nggak kedaluwarsa dan nggak bisa ditukar uang. Kostum yang udah dibuka jadi punyamu."
+      "fineprint": "Koin nggak kedaluwarsa dan nggak bisa ditukar uang. Kostum yang udah dibuka jadi punyamu, kecuali koin yang dipakai di-refund."
     }
   },
   "profile": {

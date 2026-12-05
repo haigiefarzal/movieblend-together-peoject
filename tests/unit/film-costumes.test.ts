@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 import { FILM_SEED, filmRaw } from '@/app/[locale]/styleguide/views/fixtures';
+import { CoinTopUp } from '@/components/identity/CoinTopUp';
 import { FILMS } from '@/components/identity/films';
 import { ItemInfo } from '@/components/identity/ItemInfo';
 import { ItemTile } from '@/components/identity/ItemTile';
@@ -127,11 +128,12 @@ describe('kostum film: trial + koin', () => {
   it('paket yang disarankan = paket terkecil yang nutup kekurangan', () => {
     const packs = [
       { sku: 'coins-1400', coins: 1400, priceCents: 1999, currency: 'USD' },
-      { sku: 'coins-120', coins: 120, priceCents: 199, currency: 'USD' },
+      { sku: 'coins-300', coins: 300, priceCents: 499, currency: 'USD' },
       { sku: 'coins-650', coins: 650, priceCents: 999, currency: 'USD' },
     ];
-    expect(suggestedPack(packs, 100)?.sku).toBe('coins-120');
-    expect(suggestedPack(packs, 121)?.sku).toBe('coins-650');
+    expect(suggestedPack(packs, 100)?.sku).toBe('coins-300');
+    expect(suggestedPack(packs, 300)?.sku).toBe('coins-300');
+    expect(suggestedPack(packs, 301)?.sku).toBe('coins-650');
     expect(suggestedPack(packs, 5000)?.sku).toBe('coins-1400');
     expect(suggestedPack([], 10)).toBeNull();
   });
@@ -174,6 +176,31 @@ describe('kostum film: server', () => {
   it('checkout: paket koin boleh dibeli berkali-kali, item tetap sekali', () => {
     const r = src('app/api/billing/checkout/route.ts');
     expect(r).toMatch(/if \(product\.coins === null\) \{[\s\S]*already_owned/);
+  });
+
+  it('checkout cuma 18+ yang dikonfirmasi server, dicek sebelum Polar dipanggil; kode diskon mati', () => {
+    const r = src('app/api/billing/checkout/route.ts');
+    expect(r).toMatch(/select\('is_adult'\)\.eq\('id', user\.id\)/);
+    expect(r.indexOf("throw new HttpError('adults_only', 403)")).toBeGreaterThan(-1);
+    expect(r.indexOf("throw new HttpError('adults_only', 403)")).toBeLessThan(r.indexOf('createCheckout('));
+    expect(src('lib/billing/polar.ts')).toMatch(/allow_discount_codes: false/);
+  });
+
+  it('paket koin: harga seed = keputusan owner 5 Des (300 / 650 / 1400 koin, $4,99 / $9,99 / $19,99), nonaktif', () => {
+    const packs = [...migration.matchAll(/\('(coins-\d+)', null, null, (\d+), (\d+), 'USD', false\)/g)].map((m) => [m[1], Number(m[2]), Number(m[3])]);
+    expect(packs).toEqual([
+      ['coins-300', 300, 499],
+      ['coins-650', 650, 999],
+      ['coins-1400', 1400, 1999],
+    ]);
+    expect(migration).not.toMatch(/coins-120/);
+  });
+
+  it('ekspor data ikut bawa saldo + buku besar koin', () => {
+    const me = src('lib/profile/me.server.ts');
+    expect(me).toMatch(/from\('coin_wallets'\)/);
+    expect(me).toMatch(/from\('coin_ledger'\)/);
+    expect(me).toMatch(/coins: \{\s*balance:/);
   });
 
   it('Ruang Ganti ngelepas kostum trial yang habis SEBELUM loadout dibaca', () => {
@@ -266,5 +293,27 @@ describe('kostum film: render', () => {
     );
     expect(html).toContain('>Batman – Justice League,');
     expect(html).toMatch(/>Batman<\/span>/);
+  });
+});
+
+describe('sheet top-up: 18+', () => {
+  const packs = [{ sku: 'coins-300', coins: 300, priceCents: 499, currency: 'USD' }];
+  const sheet = (canPay: boolean, billingEnabled = true) =>
+    render(createElement(CoinTopUp, { open: true, onClose: noop, packs, billingEnabled, canPay, coins: 0, missing: 0, busySku: null, onBuy: noop }));
+  const esc = (x: string) => x.replace(/'/g, '&#x27;');
+  it('18+ yang dikonfirmasi: daftar paket + harga', () => {
+    const html = sheet(true);
+    expect(html).toContain(esc(en.wardrobe.coins.lede));
+    expect(html).toContain('$4.99');
+  });
+  it('belum 18+ / umur belum dikonfirmasi: kalimat 18+, tanpa tombol beli', () => {
+    const html = sheet(false);
+    expect(html).toContain(esc(en.wardrobe.coins.adultsOnly));
+    expect(html).not.toContain('$4.99');
+  });
+  it('bayar mati: "segera hadir" (bukan kalimat 18+)', () => {
+    const html = sheet(false, false);
+    expect(html).toContain(esc(en.wardrobe.coins.comingSoon));
+    expect(html).not.toContain(esc(en.wardrobe.coins.adultsOnly));
   });
 });

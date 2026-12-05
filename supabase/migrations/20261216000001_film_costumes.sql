@@ -46,13 +46,37 @@ alter table public.products
 
 grant select (coins) on public.products to anon, authenticated;
 
+/**
+ * Isi paket (`coins`) dikunci begitu paketnya disambung ke produk Polar. Top-up dikasih sesuai isi paket pas webhook datang,
+ * jadi kalau isinya diubah di tengah jalan, order yang lagi dibayar dapet jumlah beda dari yang dibeli. Ganti isi = SKU baru
+ * (yang lama dinonaktifin). Refund selalu pakai jumlah yang dulu beneran masuk (`coin_ledger`), bukan isi paket.
+ */
+create or replace function public.products_coins_locked()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.coins is distinct from new.coins and old.polar_product_id is not null then
+    raise exception 'pack_coins_locked' using errcode = '22023', hint = 'bikin SKU baru, nonaktifin yang lama';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger products_coins_locked before update of coins on public.products
+for each row execute function public.products_coins_locked();
+
+revoke execute on function public.products_coins_locked() from public, anon, authenticated;
+
 -- ---------------------------------------------------------------------------
 -- 3. Dompet + buku besar koin. Client cuma baca punya sendiri; semua tulis lewat fungsi security definer.
 -- ---------------------------------------------------------------------------
 
 create table public.coin_wallets (
   user_id uuid primary key references public.profiles (id) on delete cascade,
-  -- Boleh minus: paket koin yang di-refund setelah koinnya kepakai (item yang udah dibeli nggak dicabut).
+  -- Bisa minus di kasus pinggir: paket koin di-refund, item yang dibeli setelahnya dicabut (paling baru dulu) sampai saldo
+  -- nggak minus, tapi kalau item-nya udah nggak ada lagi buat dicabut, sisanya tetap minus (ngeblok pembelian berikutnya).
   balance integer not null default 0,
   updated_at timestamptz not null default now()
 );
@@ -71,7 +95,8 @@ create table public.coin_ledger (
   user_id uuid not null references public.profiles (id) on delete cascade,
   delta integer not null check (delta <> 0),
   reason text not null check (reason in ('topup', 'purchase', 'refund', 'adjust')),
-  -- topup/refund: `polar:<order>`, purchase: `<user>:<item>`. Unik per alasan = penjaga kedua biar nggak dobel.
+  -- topup/refund: `polar:<order>`, purchase: `<user>:<item>:<n>` (n = pembelian ke-berapa item itu; beli lagi setelah dicabut
+  -- refund = n+1), adjust: `revoke:<id baris purchase>`. Unik per alasan = penjaga kedua biar nggak dobel.
   ref text not null check (char_length(ref) between 1 and 200),
   item_id uuid references public.items (id) on delete set null,
   balance_after integer not null,
@@ -227,6 +252,7 @@ as $$
 declare
   v_item public.items%rowtype;
   v_balance integer;
+  v_n integer;
 begin
   if not exists (select 1 from public.profiles where id = p_user) then
     raise exception 'no_profile' using errcode = 'P0002';
@@ -247,9 +273,10 @@ begin
     raise exception 'insufficient_coins' using errcode = '22023';
   end if;
 
-  v_balance := public.coin_apply(p_user, -v_item.price_coins, 'purchase', p_user::text || ':' || v_item.id::text, v_item.id);
+  -- Pembelian ke-n item ini (dompet udah dikunci, jadi hitungannya stabil). Dicabut karena refund lalu dibeli lagi = n+1.
+  select count(*) into v_n from public.coin_ledger where user_id = p_user and reason = 'purchase' and item_id = v_item.id;
+  v_balance := public.coin_apply(p_user, -v_item.price_coins, 'purchase', p_user::text || ':' || v_item.id::text || ':' || v_n, v_item.id);
   if v_balance is null then
-    -- Pernah dibeli tapi item-nya udah nggak di inventory (mis. dihapus admin): jangan potong dua kali.
     raise exception 'already_owned' using errcode = '23505';
   end if;
   insert into public.inventory (user_id, item_id) values (p_user, v_item.id);
@@ -398,8 +425,11 @@ end;
 $$;
 
 /**
- * Refund / chargeback -> entitlement refunded. Item: dicabut + dilepas. Paket koin: saldo dikurangi sebanyak paketnya
- * (boleh minus; item yang udah dibeli pakai koin itu tetap). Order tanpa entitlement dicatat tombstone.
+ * Refund / chargeback -> entitlement refunded. Item: dicabut + dilepas. Paket koin: saldo dikurangi sebanyak yang dulu beneran
+ * masuk (baris `topup` di buku besar, bukan isi paket sekarang). Kalau saldo jadi minus (koinnya udah kepakai), item yang dibeli
+ * pakai koin SETELAH top-up itu dicabut + dilepas, paling baru dulu, harganya dibalikin ke saldo, sampai saldo nggak minus
+ * (prinsip A6: refund penuh = barangnya dicabut). Item yang dibeli sebelum top-up itu nggak disentuh. Order tanpa entitlement
+ * dicatat tombstone.
  */
 create or replace function public.billing_revoke(p_event_id text, p_type text, p_order text, p_status text default 'refunded')
 returns text
@@ -412,6 +442,10 @@ declare
   v_ent public.entitlements%rowtype;
   v_product public.products%rowtype;
   v_item public.items%rowtype;
+  v_topup public.coin_ledger%rowtype;
+  v_buy public.coin_ledger%rowtype;
+  v_balance integer;
+  v_revoked integer := 0;
 begin
   if p_status not in ('refunded', 'revoked') then
     raise exception 'invalid_status' using errcode = '22023';
@@ -435,8 +469,24 @@ begin
   select * into v_product from public.products where sku = v_ent.sku;
   if v_product.coins is not null then
     -- Cuma kalau topup-nya beneran pernah masuk (ref sama), biar refund nggak ngurangin koin yang nggak pernah dikasih.
-    if exists (select 1 from public.coin_ledger where reason = 'topup' and ref = 'polar:' || p_order) then
-      perform public.coin_apply(v_ent.user_id, -v_product.coins, 'refund', 'polar:' || p_order);
+    select * into v_topup from public.coin_ledger where reason = 'topup' and ref = 'polar:' || p_order;
+    if found then
+      v_balance := public.coin_apply(v_topup.user_id, -v_topup.delta, 'refund', 'polar:' || p_order);
+      if v_balance is not null and v_balance < 0 then
+        for v_buy in
+          select l.* from public.coin_ledger l
+          where l.user_id = v_topup.user_id and l.reason = 'purchase' and l.item_id is not null and l.id > v_topup.id
+            and exists (select 1 from public.inventory inv where inv.user_id = l.user_id and inv.item_id = l.item_id)
+          order by l.id desc
+        loop
+          exit when v_balance >= 0;
+          select * into v_item from public.items where id = v_buy.item_id;
+          delete from public.inventory where user_id = v_buy.user_id and item_id = v_buy.item_id;
+          perform public.unequip_everywhere(v_buy.user_id, v_item.slug);
+          v_balance := public.coin_apply(v_buy.user_id, -v_buy.delta, 'adjust', 'revoke:' || v_buy.id, v_buy.item_id);
+          v_revoked := v_revoked + 1;
+        end loop;
+      end if;
     end if;
   else
     select * into v_item from public.items where id = v_product.item_id;
@@ -445,7 +495,8 @@ begin
       perform public.unequip_everywhere(v_ent.user_id, v_item.slug);
     end if;
   end if;
-  update public.webhook_events set result = 'revoked' where provider = 'polar' and event_id = p_event_id;
+  update public.webhook_events set result = case when v_revoked > 0 then 'revoked:' || v_revoked || '_items' else 'revoked' end
+  where provider = 'polar' and event_id = p_event_id;
   return 'revoked';
 end;
 $$;
@@ -597,7 +648,7 @@ on conflict (slug) do update set
 -- (docs/launch.md). Harga di sini cuma tampilan; yang ditagih selalu harga di Polar.
 insert into public.products (sku, polar_product_id, item_id, coins, price_cents, currency, active)
 values
-  ('coins-120', null, null, 120, 199, 'USD', false),
+  ('coins-300', null, null, 300, 499, 'USD', false),
   ('coins-650', null, null, 650, 999, 'USD', false),
   ('coins-1400', null, null, 1400, 1999, 'USD', false)
 on conflict (sku) do nothing;

@@ -326,7 +326,7 @@ export const wardrobeItemsNew = toWardrobeItems([...wardrobeRaw([], {}), ...film
 // ---------- Kostum film: trial + koin ----------
 
 export const coinPacksFixture: CoinPack[] = [
-  { sku: 'coins-120', coins: 120, priceCents: 199, currency: 'USD' },
+  { sku: 'coins-300', coins: 300, priceCents: 499, currency: 'USD' },
   { sku: 'coins-650', coins: 650, priceCents: 999, currency: 'USD' },
   { sku: 'coins-1400', coins: 1400, priceCents: 1999, currency: 'USD' },
 ];

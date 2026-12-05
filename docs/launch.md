@@ -235,17 +235,21 @@ Laporan `minor_safety` dibaca hari itu juga. Akun yang jelas jahat: hapus lewat 
 
 Kostum film gratis 14 hari sejak daftar, sesudahnya dibeli pakai koin (docs/film-costumes.md). Tanpa paket koin aktif,
 sheet Top up nampilin "segera hadir" dan trial tetap jalan. Nyalain cuma setelah izin komersial TMDB + cek hukum merek
-(risiko di docs/film-costumes.md) + Polar setuju produknya.
+(risiko di docs/film-costumes.md) + Polar setuju produknya. **Setup akun, token, webhook, fee, payout Polar: `docs/polar.md`
+(A, branch `a/hari-15-21`); bagian ini cuma yang khusus paket koin.** Top up cuma 18+ (checkout nolak `adults_only`).
 
-1. Polar → Products: bikin 3 produk sekali bayar (bukan langganan), mis. 120 / 650 / 1.400 koin. Harga di Polar yang ditagih.
+1. Polar → Products: 3 produk sekali bayar (bukan langganan): 300 / 650 / 1.400 koin, $4,99 / $9,99 / $19,99 (keputusan owner
+   5 Des; ID produk sandbox ada di `docs/polar.md`). Harga di Polar yang ditagih.
 2. SQL Editor (produksi), per paket:
    ```sql
    update public.products set polar_product_id = '<id produk Polar>', price_cents = <harga satuan terkecil>, currency = '<ISO>', active = true
-   where sku = 'coins-120';
+   where sku = 'coins-300';
    ```
-   `price_cents` cuma tampilan di sheet Top up; yang nentuin tagihan tetap Polar.
+   `price_cents` cuma tampilan di sheet Top up; yang nentuin tagihan tetap Polar. Isi koin (`coins`) nggak bisa diubah lagi
+   setelah `polar_product_id` keisi (`pack_coins_locked`): ganti isi = bikin SKU baru, nonaktifin yang lama.
 3. Tes di sandbox Polar: beli paket → webhook `order.paid` → saldo naik sekali (`coin_ledger` reason `topup`, ref `polar:<order>`),
-   kirim ulang event yang sama = saldo nggak dobel. Refund penuh → saldo dikurangi (boleh minus), kostum yang udah dibeli tetap.
+   kirim ulang event yang sama = saldo nggak dobel. Refund penuh → saldo dikurangi sebanyak top-up itu; kalau koinnya udah kepakai, kostum yang dibeli setelahnya dicabut
+   (paling baru dulu) sampai saldo nggak minus. Akun di bawah 18 / umur belum dikonfirmasi → checkout 403 `adults_only`.
 4. Pantau: `select reason, count(*), sum(delta) from coin_ledger group by 1;` dan `ops_events` route `me.items.buy`.
 
 ## Setelah launch (minggu itu)

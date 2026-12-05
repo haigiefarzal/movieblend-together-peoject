@@ -45,7 +45,7 @@ describe.skipIf(!url)('kostum film: koin + trial', () => {
     await db.query("update public.profiles set created_at = now() - interval '20 days' where id = $1", [OLD]);
     // Owner nyalain paket koin setelah produknya ada di Polar (runbook).
     await db.query("update public.products set polar_product_id = 'prod_coins_650', active = true where sku = 'coins-650'");
-    await db.query("update public.products set polar_product_id = 'prod_coins_120', active = true where sku = 'coins-120'");
+    await db.query("update public.products set polar_product_id = 'prod_coins_300', active = true where sku = 'coins-300'");
   });
 
   afterAll(async () => {
@@ -99,7 +99,7 @@ describe.skipIf(!url)('kostum film: koin + trial', () => {
   it('paket koin aktif keliatan (jumlah koin + harga tampilan), yang nonaktif nggak', async () => {
     const rows = await as(db, 'anon', null, async (q) => (await q('select sku, coins, item_id from public.products where coins is not null order by coins')).rows);
     expect(rows).toEqual([
-      { sku: 'coins-120', coins: 120, item_id: null },
+      { sku: 'coins-300', coins: 300, item_id: null },
       { sku: 'coins-650', coins: 650, item_id: null },
     ]);
   });
@@ -154,18 +154,64 @@ describe.skipIf(!url)('kostum film: koin + trial', () => {
     await db.query(`update public.profiles set loadout = jsonb_set(loadout, '{outfit}', '"batman-justice-league"') where id = $1`, [OLD]);
   });
 
-  it('refund paket koin: saldo dikurangi (boleh minus), item yang udah dibeli tetap; refund dobel aman', async () => {
-    expect(await revoke('evt_c3', 'ord_c1')).toBe('revoked');
-    expect(await revoke('evt_c3', 'ord_c1')).toBe('duplicate');
-    expect(await balance(OLD)).toBe(-300);
+  it('isi paket dikunci setelah disambung ke Polar (ganti isi = SKU baru); yang belum disambung masih boleh diubah', async () => {
+    expect(await failure(() => db.query("update public.products set coins = 100 where sku = 'coins-650'"))).toMatch(/pack_coins_locked/);
+    await db.query("update public.products set coins = 1500 where sku = 'coins-1400'");
+    await db.query("update public.products set coins = 1400 where sku = 'coins-1400'");
+    // Harga tampilan & status aktif tetap boleh diubah.
+    await db.query("update public.products set price_cents = 999 where sku = 'coins-650'");
+  });
+
+  it('refund paket koin: dipotong sebanyak yang dulu masuk; koin yang kepakai = item setelah top-up dicabut (paling baru dulu)', async () => {
+    // Saldo 350 (sisa ord_c1 setelah Batman). Top-up 300 lalu beli 2 kostum epic (200 + 200) -> 250.
+    expect(await grant('evt_c8', 'ord_c8', 'prod_coins_300')).toBe('granted');
+    expect(await balance(OLD)).toBe(650);
+    await buy(OLD, await id('superman-justice-league'));
+    await buy(OLD, await id('the-flash-justice-league'));
+    expect(await balance(OLD)).toBe(250);
+    await db.query(`update public.profiles set loadout = jsonb_set(loadout, '{outfit}', '"the-flash-justice-league"') where id = $1`, [OLD]);
+
+    // Refund ord_c8 (300) -> -50. Item paling baru (Flash) dicabut + dilepas, 200 balik -> 150. Superman + Batman tetap.
+    expect(await revoke('evt_c9', 'ord_c8')).toBe('revoked');
+    expect(await revoke('evt_c9', 'ord_c8')).toBe('duplicate');
+    expect(await balance(OLD)).toBe(150);
+    expect(await owns(OLD, 'the-flash-justice-league')).toBe(false);
+    expect(await owns(OLD, 'superman-justice-league')).toBe(true);
     expect(await owns(OLD, 'batman-justice-league')).toBe(true);
-    expect((await loadout(OLD)).outfit).toBe('batman-justice-league'); // nggak ada yang kelepas
-    expect(await failure(async () => buy(OLD, await id('soap-bar-fight-club')))).toMatch(/insufficient_coins/);
+    expect((await loadout(OLD)).outfit).toBe('default-outfit');
+    const tail = await as(db, 'authenticated', OLD, async (q) =>
+      (await q("select delta, reason, ref like 'revoke:%' as revoke, balance_after from public.coin_ledger order by id desc limit 2")).rows,
+    );
+    expect(tail).toEqual([
+      { delta: 200, reason: 'adjust', revoke: true, balance_after: 150 },
+      { delta: -300, reason: 'refund', revoke: false, balance_after: -50 },
+    ]);
+    const result = (await db.query("select result from public.webhook_events where event_id = 'evt_c9'")).rows[0].result;
+    expect(result).toBe('revoked:1_items');
+
+    // Item yang dicabut bisa dibeli lagi (pembelian ke-2 = ref baru), dipotong sekali.
+    const flash = await failure(async () => buy(OLD, await id('the-flash-justice-league')));
+    expect(flash).toMatch(/insufficient_coins/); // 150 < 200
+    await db.query(`update public.profiles set loadout = jsonb_set(loadout, '{outfit}', '"batman-justice-league"') where id = $1`, [OLD]);
+  });
+
+  it('refund nggak bisa dipancing pakai ubah isi paket: yang dipotong = jumlah yang dulu masuk', async () => {
+    // Paket yang belum disambung boleh diubah isinya, tapi refund tetap pakai baris top-up di buku besar.
+    await db.query("insert into public.products (sku, polar_product_id, coins, price_cents, currency, active) values ('coins-test', null, 500, 100, 'USD', true)");
+    await db.query("update public.products set polar_product_id = 'prod_coins_test' where sku = 'coins-test'");
+    expect(await grant('evt_c10', 'ord_c10', 'prod_coins_test', OTHER)).toBe('granted');
+    expect(await balance(OTHER)).toBe(500);
+    // Lepas sambungan, ubah isi, sambung lagi (jalan memutar admin) -> refund tetap 500.
+    await db.query("update public.products set polar_product_id = null where sku = 'coins-test'");
+    await db.query("update public.products set coins = 50, polar_product_id = 'prod_coins_test' where sku = 'coins-test'");
+    expect(await revoke('evt_c11', 'ord_c10')).toBe('revoked');
+    expect(await balance(OTHER)).toBe(0);
+    await db.query("update public.products set active = false, polar_product_id = null where sku = 'coins-test'");
   });
 
   it('refund datang sebelum "paid": koin nggak pernah masuk', async () => {
     expect(await revoke('evt_c4', 'ord_c2')).toBe('unknown_order');
-    expect(await grant('evt_c5', 'ord_c2', 'prod_coins_120', OTHER)).toBe('refunded_before_paid');
+    expect(await grant('evt_c5', 'ord_c2', 'prod_coins_300', OTHER)).toBe('refunded_before_paid');
     expect(await balance(OTHER)).toBe(0);
   });
 
