@@ -95,8 +95,10 @@ Akun Gmail-nya boleh dihapus setelah itu.
 
 ### Merge
 
-Urutan (9 PR, ditumpuk): #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14` → #5 `a/hari-15-21` →
-#6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`. #9 dan #8 udah bawa isi #5 (di-merge B), jadi #5 duluan.
+Urutan (10 PR, ditumpuk): **#10 `b/review-a-fix` paling dulu, base tetap `a/hari-15-21`** (perbaikan review B atas #1–#5;
+jangan dipindah ke `main`) → #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14` → #5 `a/hari-15-21` →
+#6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`. #8 udah bawa isi #5 + #10 (di-merge B), jadi #10
+dan #5 duluan.
 
 - Merge pakai **Create a merge commit**. Jangan squash/rebase: PR di atasnya ditumpuk, squash bikin commit yang sama muncul
   lagi di PR berikutnya + konflik.
