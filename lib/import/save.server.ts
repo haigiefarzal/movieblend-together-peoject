@@ -1,6 +1,7 @@
 import 'server-only';
 import { HttpError } from '@/lib/api/errors';
 import { createClient } from '@/lib/supabase/server';
+import { chunk } from '@/lib/util/pool';
 import type { WatchInput } from './schemas';
 
 /**
@@ -16,9 +17,13 @@ export async function saveWatches(
 ) {
   const supabase = await createClient();
   const ids = [...new Set(watches.map((w) => w.tmdbId))];
-  const { data: known, error: filmsError } = await supabase.from('films').select('tmdb_id').in('tmdb_id', ids);
-  if (filmsError) throw filmsError;
-  const knownIds = new Set((known ?? []).map((f) => f.tmdb_id));
+  // Dipotong per 300 ID: 1000 ID di satu filter `in` = URL ~10 KB, bisa ditolak gateway.
+  const knownIds = new Set<number>();
+  for (const part of chunk(ids, 300)) {
+    const { data: known, error: filmsError } = await supabase.from('films').select('tmdb_id').in('tmdb_id', part);
+    if (filmsError) throw filmsError;
+    for (const f of known ?? []) knownIds.add(f.tmdb_id);
+  }
 
   const rows = watches
     .filter((w) => knownIds.has(w.tmdbId))

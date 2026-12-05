@@ -66,8 +66,10 @@ Akun Gmail-nya boleh dihapus setelah itu.
    - Client ID + secret diisi di Supabase → Authentication → Providers → Google. Habis itu env `AUTH_GOOGLE_ENABLED=true`.
 5. **Supabase → Authentication → URL Configuration**:
    - Site URL: `https://<domain>`
-   - Redirect URLs, pola sempit cuma ke route konfirmasi: `https://<domain>/auth/confirm**`, `https://movieblend.vercel.app/auth/confirm**`,
-     `http://localhost:3000/auth/confirm**`. `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
+   - Redirect URLs, pola sempit cuma ke route konfirmasi: `https://<domain>/auth/confirm**`, `https://movieblend.vercel.app/auth/confirm**`.
+     `**` perlu karena URL-nya bawa `?next=/en`; **jangan** `https://<domain>/**`.
+     **Jangan** taruh `http://localhost:3000/...` di project produksi (review 5 Des): siapa pun bisa minta email login asli MovieBlend
+     yang link-nya ngarah ke localhost korban. Dev lokal pakai stack Supabase lokal / staging.
      Tujuan akhir tetap dijaga `safeNextPath` (cuma path di situs sendiri). Cek di H-1: habis klik link, mendarat di `/en` atau `/id`,
      bukan di Site URL (tanda pola nggak cocok).
 6. **Template email** (Authentication → Email Templates), biar link jalan di browser mana pun. Isi **dua** template, salin dari repo:
@@ -93,8 +95,16 @@ Akun Gmail-nya boleh dihapus setelah itu.
 
 ### Merge
 
-Urutan (9 PR, ditumpuk): #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14` → #5 `a/hari-15-21` →
-#6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`. #9 dan #8 udah bawa isi #5 (di-merge B), jadi #5 duluan.
+Urutan (10 PR). Dicek simulasi merge 5 Des (B tiruan): nol konflik, dan `main` akhirnya sama persis dengan ujung `b/kostum-film`.
+
+1. **#10 `b/review-a-fix`**: base tetap `a/hari-15-21` (jangan dipindah ke `main`). Perbaikan review B atas #1–#5.
+2. #1 `a/hari-1-3` → #2 `b/b1-b2` → #3 `a/hari-4-11` → #4 `a/hari-12-14`.
+3. #6 `b/hari-4-7` → #7 `b/hari-8-13` → #9 `b/hari-15-21` → #8 `b/kostum-film`.
+4. **#5 `a/hari-15-21` paling akhir.** Isinya udah masuk lewat #9 + #8 (B udah nge-merge A7 + #10 dan beresin bentroknya), jadi
+   tinggal commit merge #10, tab Files kosong. Tetap di-merge biar PR-nya ketutup rapi.
+
+Kenapa #5 nggak duluan: #6 dan #7 dibikin sebelum A7. Kalau #5 masuk sebelum #6, #6 bentrok di `messages/en.json`,
+`messages/id.json`, `docs/PROGRESS.md`; kalau #5 masuk sebelum #9 (tanpa #6/#7), #9 bentrok di `docs/PROGRESS.md`.
 
 - Merge pakai **Create a merge commit**. Jangan squash/rebase: PR di atasnya ditumpuk, squash bikin commit yang sama muncul
   lagi di PR berikutnya + konflik.
@@ -122,11 +132,13 @@ pnpm.cmd dlx supabase gen types typescript --project-id kcxkdueulaoiydpcchny > t
 ```
 
 Dry-run 5 Des (dari ujung tumpukan `b/kostum-film` `1bc58ec`, belum di-merge): produksi cuma punya `20261201000000_init`, 14 migration di
-bawah nunggu. Backup percobaan: `Documents\movieblend-backups\pre-launch-2026-12-05.dump`. Senin backup ulang tepat sebelum `db push`.
+bawah nunggu. **Sejak PR #10 (`b/review-a-fix`) masuk tumpukan: 15** (tambah `20261215000003_lobby_review_fix`), jadi dry-run Senin
+dari `main` harus nampilin 15 file. Backup percobaan: `Documents\movieblend-backups\pre-launch-2026-12-05.dump`. Senin backup ulang tepat sebelum `db push`.
 
 Migration yang belum ada di produksi (situs live masih hari 1–3): `20261204000000_film_details` … `20261216000001_film_costumes`
-(14 file, daftar lengkap di `supabase/migrations/`). Termasuk A7 (`20261215000000_age`, `…01_lobby`, `…02_lobby_realtime`) karena
-PR #5 ikut launch; Lobi tetap mati (`LOBBY_ENABLED=false`). `20261216000001_film_costumes` (B): `products.item_id` boleh null,
+(15 file, daftar lengkap di `supabase/migrations/`). Termasuk A7 (`20261215000000_age`, `…01_lobby`, `…02_lobby_realtime`) karena
+PR #5 ikut launch, plus `20261215000003_lobby_review_fix` (PR #10: `chat_requests.status_before_block`, `social_block` /
+`social_unblock` / `chat_request_create` didefinisi ulang, fungsi baru `lobby_room_online`; semuanya nambah); Lobi tetap mati (`LOBBY_ENABLED=false`). `20261216000001_film_costumes` (B): `products.item_id` boleh null,
 tabel koin, `equip_item` / `billing_*` / `cleanup_expired` didefinisi ulang, seed kostum film + 3 paket koin **nonaktif**.
 Semuanya **nambah** (tabel/kolom/fungsi baru), kecuali:
 - `20261212000001_letterboxd_verify`: username yang belum terverifikasi **dikosongin** (sesuai keputusan verifikasi wajib).
@@ -156,6 +168,16 @@ Semuanya **nambah** (tabel/kolom/fungsi baru), kecuali:
 Begitu deploy PR #4 live dan env Turnstile udah keisi: Supabase → Authentication → **Attack Protection** → CAPTCHA: Turnstile,
 isi secret yang sama dengan `TURNSTILE_SECRET_KEY`. Ini yang ngejaga `/auth/v1/otp` kalau dipanggil langsung.
 Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kekirim).
+
+**Kapasitas login (review 5 Des):** Authentication → **Rate Limits**: "emails sent per hour" naikin ke ±100 (Gmail SMTP ±500/hari),
+"token verifications" + "sign ups and sign ins" dicek juga. Semua panggilan Auth (`signInWithOtp`, `verifyOtp`, tukar kode Google)
+jalan dari server Vercel, jadi batas per-IP Supabase kehitung per IP **Vercel**, bukan per pengguna: kalau hari H banyak 429
+di log `auth.otp`, naikin angkanya. Login Google wajib nyala sebelum launch (nggak makan kuota email).
+
+**Cek RSS Letterboxd dari Vercel (review 5 Des):** letterboxd.com di belakang Cloudflare dan belum pernah diambil dari IP Vercel.
+Setelah deploy, satu akun beneran: `/start` → verifikasi `MB-XXXX` sampai terverifikasi. Gagal "unavailable" = cek log Vercel
+`import.rss.status` (status + server). 403 dari Cloudflare = verifikasi & import RSS mati buat semua orang: kabarin A + B
+(cadangan: ZIP aja, verifikasi nyusul).
 
 Logo email: cek `https://<domain>/brand/derived/logo-email.png` kebuka (200, PNG), lalu di **dua** template repo ganti `src` gambar
 dari URL raw GitHub ke URL itu, commit, tempel ulang ke Supabase → Email Templates, kirim satu email tes (gambar muncul di Gmail).
@@ -225,12 +247,15 @@ Yang dipantau & batasnya:
 Kode server Lobi + konfirmasi umur ada di PR #5 (`a/hari-15-21`). Semua di belakang `LOBBY_ENABLED=false`.
 
 1. ~~Merge PR #5~~ + 2. ~~migration A7~~: ikut H-2 (Sen 7 Des), karena PR B #9/#8 udah bawa isi #5. Kalau H-2 ternyata
-   tanpa #5, jalanin di sini: merge #5 (CI hijau), lalu backup + `db push --dry-run` + `db push` buat `20261215000000_age`,
-   `20261215000001_lobby`, `20261215000002_lobby_realtime`.
+   tanpa #5, jalanin di sini: merge #10 lalu #5 (CI hijau), lalu backup + `db push --dry-run` + `db push` buat `20261215000000_age`,
+   `20261215000001_lobby`, `20261215000002_lobby_realtime`, `20261215000003_lobby_review_fix` (dari PR #10).
 3. **Supabase → Realtime → Settings: matiin "Allow public access"** (cuma channel private). Cek: `pnpm attack <staging>` ›
    "channel publik ditolak" ✅ dan "B join kotak masuk A ditolak" ✅.
 4. **`POST /api/me/age` langsung kepake** (nggak di belakang flag): halaman onboarding/pengaturan B nanya tahun lahir sekali.
 5. **`LOBBY_ENABLED=true`** di Vercel → Redeploy, **cuma kalau halaman B7 udah siap**. Cek `GET /api/lobby` 200.
+   **Cek event server → kotak masuk** (belum pernah dites ke Supabase asli, review 5 Des): dua akun dewasa, A kirim emote / minta
+   chat ke B → B dapet notifikasinya tanpa refresh. Kalau nggak nyampe: log Vercel `lobby.broadcast` (server kirim pakai
+   `apikey` secret key ke `/realtime/v1/api/broadcast`, `private: true`). Jangan buka Lobi ke umum sebelum ini jalan.
 6. **Pantau tiap hari**: `/api/ops/summary` › `lobby` (`online`, `openReports`, `reports24h`, `mutedNow`) + `limited`
    (`chatSend`, `report`, `chatRequest`). Lonjakan laporan / mute = cek isi laporan (bawah).
 7. **Kill switch**: `LOBBY_ENABLED=false` + Redeploy (semua route Lobi 404; data tetap).
@@ -256,6 +281,14 @@ insert into public.lobby_mutes (user_id, muted_until) values ('<uid>', now() + i
 ```
 
 Laporan `minor_safety` dibaca hari itu juga. Akun yang jelas jahat: hapus lewat Supabase → Authentication → Users (cascade).
+
+**Salah isi tahun lahir** (review 5 Des): tahun lahir cuma bisa diisi sekali (`set_birth_year`), dan di bawah 13 tahunnya
+nggak disimpan. Kalau ada yang minta dibenerin (mis. salah pilih 2015 padahal 1995), reset lewat SQL, lalu orangnya isi ulang
+di Pengaturan. Catat di log moderasi siapa + kapan, dan jangan reset berulang buat akun yang sama tanpa alasan jelas:
+
+```sql
+update public.profiles set age_confirmed_at = null, birth_year = null, is_adult = false where id = '<uid>';
+```
 
 ## Setelah launch (minggu itu)
 
