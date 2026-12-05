@@ -93,7 +93,7 @@ Satori (flexbox, tanpa grid, `<img>` biasa, `<svg>` inline). Spesifikasi lampu d
   Daftarnya di `lib/share/render/fonts.ts`. Ganti font display (mis. font kiriman owner setelah lisensi web + embed dicek):
   taruh `.woff`/`.ttf`/`.otf` statis per ketebalan di `assets/fonts/`, ubah `DISPLAY` di fonts.ts. Satori nggak bisa WOFF2 / variable font.
 - Font Spotify (Spotify Mix) **nggak boleh** dipakai: eksklusif Spotify.
-- Logo: `logoSrc` = mark asli yang udah dipotong (`public/brand/derived/mark.webp`, diubah ke PNG di memori). Wordmark jangan diketik ulang (docs/brand.md).
+- Logo: `logoSrc` = mark asli yang udah dipotong (`public/brand/derived/mark-clear.webp`, diubah ke PNG di memori). Wordmark jangan diketik ulang (docs/brand.md).
 - Warna selera: dari `profiles.signature_color` (cuma hex valid), kalau kosong gradasi logo per sisi.
 - Pose karakter (snapshot Rive, B3/B4): tambahin field gambar di `ShareCardData` + upload snapshot-nya dulu (belum ada endpoint).
 - Data streaming di kartu → tulis "Streaming data: JustWatch"; atribusi TMDB kecil selalu ada.

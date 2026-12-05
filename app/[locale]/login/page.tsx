@@ -35,8 +35,7 @@ export default async function LoginPage({
       <div className="relative isolate flex flex-1 flex-col">
         <SceneBackdrop fill />
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-8 px-5 py-12">
-          {/* Di atas adegan: logo di kotak arang bersudut bulat (docs/brand.md), bukan kotak tajam latar gambarnya. */}
-          <Link href="/" className="self-center rounded-card bg-bg p-2.5">
+          <Link href="/" className="self-center rounded-control">
             <Logo variant="mark" width={64} />
           </Link>
           <div className="flex items-center justify-center gap-3">

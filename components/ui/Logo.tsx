@@ -5,10 +5,11 @@ import { cx } from './cx';
 /**
  * Logo MovieBlend. Sumber: public/brand/derived/*.webp, hasil crop otomatis `pnpm brand:assets`
  * dari logo asli (docs/brand.md). Jangan pakai file asli 1792×2400 langsung, jangan diwarnain atau dikasih efek.
+ * Latar arang udah dibuang jadi transparan (HD; next/image yang ngecilin sesuai layar), jadi nggak ada kotak di latar mana pun.
  */
 const SRC = {
-  full: { src: '/brand/derived/logo.webp', width: 800, height: 607 },
-  mark: { src: '/brand/derived/mark.webp', width: 480, height: 383 },
+  full: { src: '/brand/derived/logo-clear.webp', width: 1200, height: 910 },
+  mark: { src: '/brand/derived/mark-clear.webp', width: 960, height: 767 },
 } as const;
 
 export function Logo({
