@@ -47,6 +47,11 @@ export const LIMITS = {
   chatSend: { by: 'user', max: 30, windowSec: 60 },
   chatSendDaily: { by: 'user', max: 1000, windowSec: 24 * 60 * 60 },
   report: { by: 'user', max: 20, windowSec: 24 * 60 * 60 },
+  /**
+   * Film Saya: "Juga nonton" (detail film) + "Nonton film yang sama" (Beranda). Longgar buat orang yang browsing, tapi
+   * ngerem yang nyapu katalog buat ngumpulin riwayat tonton orang (audit 5 Des). Kena batas = bagian sosial kosong.
+   */
+  filmSocial: { by: 'user', max: 120, windowSec: 10 * 60 },
 } as const satisfies Record<string, { by: 'user' | 'ip' | 'key'; max: number; windowSec: number }>;
 
 export type LimitName = keyof typeof LIMITS;

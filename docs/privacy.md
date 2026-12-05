@@ -6,7 +6,7 @@ Bahan halaman Privasi (B) dan jawaban kalau ada yang nanya. Sumber kebenaran tet
 
 - **Minimal:** cuma data yang dipakai buat ngitung Blend dan nampilin profil.
 - **File export Letterboxd nggak pernah keluar dari browser.** ZIP diurai di browser. Ke server cuma dikirim judul + tahun (buat dicocokin ke TMDB), lalu `tmdbId` + rating + tanggal + like. Review, bio, link, `profile.csv` nggak pernah dikirim.
-- **Data satu orang nggak keliatan ke orang lain sebelum dua-duanya setuju** (RLS, docs/recs.md).
+- **Data satu orang nggak keliatan ke orang lain sebelum dua-duanya setuju** (RLS, docs/recs.md) Pengecualian cuma yang kamu buka sendiri: Rak Film "Semua orang" (top 4 di profil publik + "Juga nonton", tanpa rating).
 - **Default tertutup:** `showInLobby: false`, Rak Film `private`, chat `mutuals`. Pengguna dianggap di bawah 18 tahun (`is_adult = false`) sampai dikonfirmasi server.
 - **Umur = tahun lahir aja**, diisi sekali. Di bawah 13 tahun: tahun lahirnya **nggak disimpan**, cuma dicatat "udah dijawab" (Lobi tertutup, Blend tetap bisa).
 
@@ -25,7 +25,7 @@ Bahan halaman Privasi (B) dan jawaban kalau ada yang nanya. Sumber kebenaran tet
 | Email, waktu login (Supabase Auth). Kalau login Google: nama & foto akun Google di metadata Auth (nggak disalin ke profil) | `auth.users` | Server | Akun dihapus |
 | Profil: username Letterboxd terverifikasi, region, bahasa, zona waktu, warna selera, setelan privasi, loadout | `profiles` | Pemilik. Profil publik cuma nampilin username terverifikasi, loadout, top 4, persona, badge | Akun dihapus |
 | Tahun lahir + waktu konfirmasi umur (nggak disimpan kalau di bawah 13) | `profiles.birth_year`, `age_confirmed_at` | Pemilik, server | Akun dihapus |
-| Tontonan: `tmdbId`, rating, like, tanggal, jumlah nonton, judul versi Letterboxd | `watches` | Pemilik saja | Akun dihapus (atau dihapus sendiri) |
+| Tontonan: `tmdbId`, rating, like, tanggal, jumlah nonton, judul versi Letterboxd | `watches` | Pemilik. Kalau Rak Film = "Semua orang" (18+, terverifikasi): pengguna dewasa lain yang login bisa lihat **bahwa** kamu nonton film itu ("Juga nonton", Beranda), tanpa rating, like, tanggal | Akun dihapus (atau dihapus sendiri) |
 | Klaim verifikasi username (kode `MB-XXXX`) | `letterboxd_claims` | Pemilik | Berhasil diverifikasi atau kedaluwarsa (2 jam) |
 | Undangan & hasil Blend: skor, relationship, alasan (key i18n), setelan share | `blends`, `blend_shelves` | Dua anggota blend (yang diundang baru bisa lihat setelah setuju) | Salah satu anggota hapus blend / akun. Undangan kedaluwarsa atau ditolak: 30 hari |
 | Item kosmetik | `inventory` | Pemilik | Akun dihapus |

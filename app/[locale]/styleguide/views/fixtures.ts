@@ -4,6 +4,9 @@ import type { Rec, SharedWatch, Shelves } from '@/lib/types';
 import { DEFAULT_LOADOUT, type PublicLoadout } from '@/lib/profile/public';
 import { toWardrobeItems, type CoinPack, type RawWardrobeItem } from '@/components/identity/wardrobe';
 import { costumeTrial } from '@/lib/items/trial';
+import type { DiaryFilm } from '@/lib/films/diary';
+import type { FilmDetail } from '@/lib/films/diary.server';
+import type { TasteNeighbor } from '@/lib/films/social.server';
 
 /**
  * Data contoh buat /styleguide/views (QA visual tanpa Supabase). Semua nama & angka karangan; nggak ada data orang asli.
@@ -369,3 +372,59 @@ export const profileBadges = [
   { slug: 'critic-eye-glasses', rarity: 'rare' as const, source: 'taste' as const },
   { slug: 'rose-petals', rarity: 'rare' as const, source: 'taste' as const },
 ];
+
+// ---------------------------------------------------------------------------
+// Film Saya + Juga nonton. Poster sengaja null (kotak judul): fixture nggak pakai poster TMDB asli.
+const DIARY_TITLES = [
+  'Lanterns Over the Harbor',
+  'The Quiet Projectionist',
+  'Kites for the Lighthouse',
+  'Afterglow Motel',
+  'Monsoon Matinee',
+  'A Ticket for Two',
+  'Static on Channel Nine',
+  'The Last Drive-In',
+  'Paper Moons',
+  'Ferris Wheel at Dawn',
+];
+
+export const diaryFixture: DiaryFilm[] = Array.from({ length: 96 }, (_, i) => ({
+  tmdbId: 9100 + i,
+  title: `${DIARY_TITLES[i % DIARY_TITLES.length]}${i >= DIARY_TITLES.length ? ` ${Math.floor(i / DIARY_TITLES.length) + 1}` : ''}`,
+  year: 1980 + ((i * 7) % 46),
+  posterPath: null,
+  rating: i % 6 === 5 ? null : (((i * 3) % 10) + 1) / 2,
+  liked: i % 3 === 0,
+  watchedOn: i % 9 === 8 ? null : iso(-i * 3).slice(0, 10),
+  watchCount: i % 7 === 0 ? 2 : 1,
+  addedAt: iso(-i),
+}));
+
+export const neighborsFixture: TasteNeighbor[] = [
+  { username: 'reelrosa', signatureColor: '#198294', loadout: loadoutB, shared: 42, films: [] },
+  { username: 'ghibligeek', signatureColor: '#A12A7B', loadout: loadoutA, shared: 17, films: [] },
+  { username: 'nightowl_noir', signatureColor: null, loadout: DEFAULT_LOADOUT, shared: 3, films: [] },
+];
+
+export const filmDetailFixture: FilmDetail = {
+  tmdbId: 9001,
+  title: 'Lanterns Over the Harbor',
+  originalTitle: 'Lentera di Pelabuhan',
+  originalLanguage: 'id',
+  year: 2023,
+  posterPath: null,
+  genreIds: [18, 10749],
+  directors: ['Sari Wulandari', 'Kenji Mori'],
+  countries: ['ID', 'JP'],
+  runtime: 112,
+  voteAverage: 7.6,
+  voteCount: 1834,
+  overview:
+    'A night-shift projectionist and a harbor ferry pilot keep missing each other by one reel, until a power cut leaves the whole town watching the same film by lantern light.',
+  watch: { rating: 4.5, liked: true, watchedOn: '2026-11-28', watchCount: 2 },
+};
+
+export const alsoFixture = {
+  people: neighborsFixture.map((n) => ({ username: n.username, signatureColor: n.signatureColor, loadout: n.loadout })),
+  total: 5,
+};

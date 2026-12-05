@@ -344,6 +344,16 @@ export type Database = {
       social_follow: { Args: { p_follower: string; p_followee: string }; Returns: Json };
       social_block: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };
       social_unblock: { Args: { p_blocker: string; p_blocked: string }; Returns: Json };
+      /** Service role. Film Saya: siapa lagi yang nonton (cuma Rak Film publik + 18+ + terverifikasi; penonton < 18 = kosong). */
+      film_also_watched: {
+        Args: { p_viewer: string; p_tmdb_id: number; p_limit?: number };
+        Returns: { user_id: string; username: string; signature_color: string | null; loadout: Json; total: number }[];
+      };
+      /** Service role. Beranda: orang dengan film sama terbanyak (syarat sama dengan film_also_watched). */
+      film_taste_neighbors: {
+        Args: { p_viewer: string; p_limit?: number };
+        Returns: { user_id: string; username: string; signature_color: string | null; loadout: Json; shared: number; films: number[] }[];
+      };
       chat_request_create: { Args: { p_from: string; p_to: string }; Returns: Json };
       chat_request_respond: { Args: { p_user: string; p_id: string; p_accept: boolean }; Returns: Json };
       chat_send: { Args: { p_user: string; p_request: string; p_body: string; p_flagged: boolean }; Returns: Json };

@@ -467,6 +467,30 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Sign in (landing + `PublicHeader`: undangan, About, Privasi, profil publik) → panel Developer 1 / Developer 2, tiap orang GitHub + TikTok
   (`components/nav/developers.ts`). TikTok = link https ke profil (universal link / app link → langsung buka aplikasi TikTok kalau ada).
   Font UI biasa (Geist), pola disclosure, axe 0. 4 tes (`contact-developers`)
+- [x] **A · Sab 5 Des — Film Saya + "Juga nonton"** (branch `a/film-saya`, permintaan owner; halaman B ditandai di PR):
+  - **Film Saya** `/[locale]/films` (privat, cuma pemilik; dibaca pakai sesi user + RLS `watches`): grid poster ala diary
+    (4/6/8 kolom, 72 per halaman), rating bintang + like + nonton ulang, urut terakhir ditonton / rating / tahun rilis / judul,
+    ringkasan (jumlah, rata-rata rating, like). Link nav "Film Saya" + strip 8 tontonan terakhir di Beranda.
+  - **Detail film** `/[locale]/films/<tmdbId>`: poster + latar poster buram, judul (Letterboxd kalau pernah di-log) + tahun, judul asli,
+    sutradara, genre, sinopsis sesuai bahasa (TMDB, fallback en-US, cache `film_texts`), durasi/negara/bahasa (`Intl.DisplayNames`),
+    rating TMDB, diary sendiri (bintang, like, tanggal, nonton ulang), link Letterboxd + TMDB, tombol Ajak Blend.
+  - **Juga nonton** (detail film) + **"Nonton film yang sama"** (Beranda, urut film sama terbanyak, 3 contoh poster): migration
+    `20261217000000_film_social.sql`, fungsi `film_also_watched` + `film_taste_neighbors` (security definer, cuma service role).
+    Syarat orang yang muncul = syarat top 4 profil publik: Rak Film "Semua orang" + 18+ + terverifikasi. Blokir dua arah disaring,
+    penonton wajib 18+ **dan terverifikasi** (belum verifikasi = ajakan verifikasi; < 18 = bagiannya disembunyiin), "Juga nonton"
+    cuma buat film yang penonton sendiri udah tonton (nggak bisa nyapu katalog), rate limit `filmSocial` 120/10 menit per akun,
+    Beranda cuma bandingin 1.000 film penonton. Yang keluar cuma username, warna, loadout,
+    jumlah film sama; **rating/like/tanggal orang lain nggak pernah keluar**. Dari sini ke profil publik (Ajak Blend).
+    Fitur sampingan: fungsi gagal (mis. migration belum jalan) = kosong + `logError`, Beranda tetap jalan.
+  - Pengaturan: teks bantuan di bawah pilihan Rak Film ("Semua orang" = ikut muncul di Juga nonton, tanpa rating). `docs/privacy.md` diupdate.
+  - Tes: `lib/films/diary.test.ts` (8) + `tests/db/films.test.ts` (privasi, blokir dua arah, umur, verifikasi, film harus udah
+    ditonton, kolom tanpa rating, limit 50/24 dengan 55 orang, client ditolak). Fixture
+    `/styleguide/views/{home,home-verify,home-shelf-public,films,films-rating,films-empty,film,film-unwatched,film-verify,film-teen}`.
+  - Audit keamanan (subagent `security`, 5 Des): 0 tinggi. Dibenerin: penonton wajib terverifikasi + wajib udah nonton filmnya +
+    rate limit (dulu akun bodong 18+ bisa nyapu katalog), query Beranda dibatasi, tes limit/persiapan bermakna. Sisa buat owner:
+    arti "Semua orang" ikut melebar ke Juga nonton (produksi 5 Des: 2 dari 6 profil publik, cuma 1 yang lolos syarat tampil),
+    blokir belum ada UI selama Lobi mati (cara keluar: Rak Film jadi privat).
+  - **Produksi belum disentuh.** Urutan pas owner OK: backup + dry-run → migration `20261217000000` → merge → deploy.
 
 ## Keputusan
 
@@ -565,6 +589,9 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - (QA) Mode `partner` di halaman hasil = pilihan dua anggota partner (`verifiedRelationship`), bukan cuma kolom `relationship` hasil sepakat.
 - (QA) Harga premium: satuan terkecil dari tabel ISO 4217 (`priceAmount`), bukan `Intl` (CLDR nampilin IDR tanpa desimal, padahal
   prosesor nyimpen sen).
+- (Film Saya, 5 Des) "Juga nonton" = lihat orang lain tanpa blend. Biar nggak ngelanggar "data satu pihak nggak tampil sebelum blend",
+  cuma orang yang sendiri milih Rak Film "Semua orang" (opt-in, default privat) + 18+ + terverifikasi, dan cuma fakta "nonton film X"
+  (tanpa rating). Penonton < 18 nggak dapat saran orang asing. Syarat dicek di database, bukan cuma di UI.
 - (QA) Pilihan satu-dari-banyak = radio asli (`ChipRadio`), bukan tombol `aria-pressed`. Isi yang diganti setelah aksi = fokus pindah
   (`useFocusTarget`), menu akun = disclosure, bukan `role=menu`.
 

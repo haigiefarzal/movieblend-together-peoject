@@ -637,7 +637,8 @@
     "skip": "Langsung ke isi",
     "lobby": "Lobi",
     "about": "Tentang",
-    "privacy": "Privasi"
+    "privacy": "Privasi",
+    "films": "Film Saya"
   },
   "notFound": {
     "title": "Gulungan film ini hilang",
@@ -672,7 +673,17 @@
     "editCharacter": "Ubah di Ruang Ganti",
     "match": "cocok {score}%",
     "youInvited": "Kamu yang ngundang",
-    "invitedYou": "Ngundang kamu"
+    "invitedYou": "Ngundang kamu",
+    "diary": {
+      "title": "Film Saya",
+      "seeAll": "Lihat semua ({count})"
+    },
+    "neighbors": {
+      "title": "Nonton film yang sama",
+      "body": "Orang dengan Rak Film publik yang pernah nonton film yang sama kayak kamu. Ajak Blend buat lihat skor lengkapnya.",
+      "shared": "{count} film sama",
+      "empty": "Belum ada. Orang muncul di sini setelah Rak Film mereka dibikin publik."
+    }
   },
   "start": {
     "metaTitle": "Persiapan",
@@ -833,7 +844,8 @@
     "deleteConfirmCheck": "Saya paham blend saya juga hilang buat orang satunya.",
     "deleteConfirm": "Hapus permanen",
     "deleting": "Lagi dihapus…",
-    "signOutBody": "Masuk sebagai {email}"
+    "signOutBody": "Masuk sebagai {email}",
+    "shelfHint": "“Semua orang” juga bikin kamu muncul di “Juga nonton” buat orang yang nonton film yang sama. Rating kamu nggak pernah ditampilkan di situ."
   },
   "about": {
     "metaTitle": "Tentang",
@@ -1289,5 +1301,54 @@
     "shareText": "Blend Letterboxd kita di MovieBlend yuk",
     "characterAlt": "Karakter {name}",
     "pfpAlt": "Foto profil {name}"
+  },
+  "films": {
+    "title": "Film Saya",
+    "private": "Cuma kamu yang bisa lihat halaman ini. Rating kamu tetap privat.",
+    "count": "{count} film",
+    "average": "Rata-rata",
+    "liked": "Disukai",
+    "rated": "Rating {rating} dari 5",
+    "notRated": "Belum dirating",
+    "rewatch": "Ditonton {count} kali",
+    "update": "Perbarui dari Letterboxd",
+    "empty": "Belum ada film. Masukin diary Letterboxd kamu, nanti semua film yang pernah kamu log muncul di sini.",
+    "emptyCta": "Impor dari Letterboxd",
+    "sortLabel": "Urutkan film",
+    "sort": {
+      "recent": "Terakhir ditonton",
+      "rating": "Rating kamu",
+      "release": "Tahun rilis",
+      "title": "Judul"
+    },
+    "pages": "Halaman",
+    "page": "Halaman {page} dari {pages}",
+    "prev": "Sebelumnya",
+    "next": "Berikutnya",
+    "detail": {
+      "back": "Semua film saya",
+      "directedBy": "Disutradarai {names}",
+      "genres": "Genre",
+      "facts": "Detail",
+      "runtime": "{minutes} menit",
+      "tmdbRating": "TMDB",
+      "votes": "{count} suara",
+      "noOverview": "Belum ada sinopsis.",
+      "letterboxd": "Buka di Letterboxd",
+      "tmdb": "Halaman TMDB",
+      "yourDiary": "Diary kamu",
+      "watchedOn": "Ditonton {date}",
+      "notInDiary": "Belum ada di diary kamu.",
+      "language": "Bahasa {name}"
+    },
+    "also": {
+      "title": "Juga nonton film ini",
+      "body": "Orang dengan Rak Film publik. Rating mereka nggak ditampilkan: Ajak Blend buat lihat seberapa cocok.",
+      "seeProfile": "Lihat profil",
+      "empty": "Belum ada orang dengan Rak Film publik yang nonton film ini.",
+      "more": "+{count} lainnya",
+      "youHidden": "Kamu nggak muncul di sini karena Rak Film kamu nggak publik. <link>Ubah di Pengaturan</link>.",
+      "verify": "Verifikasi username Letterboxd kamu dulu buat lihat siapa lagi yang nonton film yang sama. <link>Verifikasi sekarang</link>"
+    }
   }
 }
