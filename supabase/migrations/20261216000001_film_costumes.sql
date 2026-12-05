@@ -1,0 +1,559 @@
+-- Koleksi kostum film + koin + trial 14 hari (permintaan owner 4 Des 2026, dikerjain Orang B tiruan/haigie; wilayah A, butuh review A).
+-- Rencana lengkap: docs/film-costumes.md.
+--
+-- Aturan uang tetap sama (CLAUDE.md): saldo koin cuma NAMBAH lewat handler webhook pembayaran yang tanda tangannya udah dicek dan
+-- idempotent (billing_grant, per order). Belanja pakai koin = RPC server (`buy_item_with_coins`, cuma service role) yang ngecek harga
+-- dari tabel `items`, saldo, dan kepemilikan di satu transaksi. Client nggak pernah nentuin harga, saldo, atau kepemilikan.
+--
+-- Isi:
+--   1. Kolom katalog (harga koin, koleksi, film, id TMDB)
+--   2. Paket koin di `products`
+--   3. Dompet + buku besar koin
+--   4. Trial 14 hari per akun (sejak daftar) + equip_item baru
+--   5. Beli pakai koin
+--   6. Trial habis -> kostum yang belum dibeli dilepas
+--   7. Webhook: paket koin (grant + refund)
+--   8. cleanup_expired (+ lepas trial)
+--   9. Data: kostum film gelombang 1 + paket koin (nonaktif)
+
+-- ---------------------------------------------------------------------------
+-- 1. Katalog
+-- ---------------------------------------------------------------------------
+
+alter table public.items
+  add column price_coins integer check (price_coins between 1 and 100000),
+  add column collection text check (collection in ('film')),
+  add column film text check (film ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and char_length(film) <= 60),
+  add column tmdb_id integer check (tmdb_id > 0),
+  -- Item koin = item toko biasa (bukan premium berbasis entitlement): dimiliki lewat inventory yang ditulis RPC beli.
+  add constraint items_coins_shop check (price_coins is null or (source = 'shop' and not premium)),
+  -- Koleksi film selalu punya film + harga koin.
+  add constraint items_film_collection check (
+    (collection is null and film is null and tmdb_id is null)
+    or (collection = 'film' and film is not null and price_coins is not null)
+  );
+
+create index items_collection_idx on public.items (collection) where collection is not null;
+
+-- ---------------------------------------------------------------------------
+-- 2. Paket koin = produk Polar tanpa item
+-- ---------------------------------------------------------------------------
+
+alter table public.products
+  alter column item_id drop not null,
+  add column coins integer check (coins between 1 and 100000),
+  add constraint products_item_or_coins check ((item_id is null) <> (coins is null));
+
+grant select (coins) on public.products to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 3. Dompet + buku besar koin. Client cuma baca punya sendiri; semua tulis lewat fungsi security definer.
+-- ---------------------------------------------------------------------------
+
+create table public.coin_wallets (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  -- Boleh minus: paket koin yang di-refund setelah koinnya kepakai (item yang udah dibeli nggak dicabut).
+  balance integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.coin_wallets enable row level security;
+
+create policy "coin_wallets: baca punya sendiri"
+on public.coin_wallets for select to authenticated
+using (user_id = (select auth.uid()));
+
+revoke all on public.coin_wallets from anon, authenticated;
+grant select on public.coin_wallets to authenticated;
+
+create table public.coin_ledger (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  delta integer not null check (delta <> 0),
+  reason text not null check (reason in ('topup', 'purchase', 'refund', 'adjust')),
+  -- topup/refund: `polar:<order>`, purchase: `<user>:<item>`. Unik per alasan = penjaga kedua biar nggak dobel.
+  ref text not null check (char_length(ref) between 1 and 200),
+  item_id uuid references public.items (id) on delete set null,
+  balance_after integer not null,
+  created_at timestamptz not null default now(),
+  unique (reason, ref)
+);
+
+create index coin_ledger_user_idx on public.coin_ledger (user_id, created_at desc);
+
+alter table public.coin_ledger enable row level security;
+
+create policy "coin_ledger: baca punya sendiri"
+on public.coin_ledger for select to authenticated
+using (user_id = (select auth.uid()));
+
+revoke all on public.coin_ledger from anon, authenticated;
+grant select on public.coin_ledger to authenticated;
+
+/** Ubah saldo + catat di buku besar (satu-satunya jalan nulis saldo). Balikin saldo baru, atau null kalau ref udah pernah dicatat. */
+create or replace function public.coin_apply(p_user uuid, p_delta integer, p_reason text, p_ref text, p_item uuid default null)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_balance integer;
+begin
+  insert into public.coin_wallets (user_id) values (p_user) on conflict do nothing;
+  select balance into v_balance from public.coin_wallets where user_id = p_user for update;
+  if exists (select 1 from public.coin_ledger where reason = p_reason and ref = p_ref) then
+    return null;
+  end if;
+  update public.coin_wallets set balance = balance + p_delta, updated_at = now() where user_id = p_user
+  returning balance into v_balance;
+  insert into public.coin_ledger (user_id, delta, reason, ref, item_id, balance_after)
+  values (p_user, p_delta, p_reason, p_ref, p_item, v_balance);
+  return v_balance;
+end;
+$$;
+
+revoke execute on function public.coin_apply(uuid, integer, text, text, uuid) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 4. Trial kostum film: 14 hari per akun sejak daftar (keputusan owner)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.costume_trial_ends(p_user uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select created_at + interval '14 days' from public.profiles where id = p_user
+$$;
+
+create or replace function public.in_costume_trial(p_user uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(public.costume_trial_ends(p_user) > now(), false)
+$$;
+
+revoke execute on function public.costume_trial_ends(uuid) from public, anon, authenticated;
+revoke execute on function public.in_costume_trial(uuid) from public, anon, authenticated;
+grant execute on function public.costume_trial_ends(uuid) to service_role;
+
+/**
+ * Pasang (atau lepas) item. Sama dengan versi A6, plus: item koleksi film boleh dipasang tanpa dimiliki selama trial.
+ * Kepemilikan: starter = semua orang; selain itu wajib di inventory; premium wajib entitlement aktif.
+ */
+create or replace function public.equip_item(p_slot text, p_item_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_item public.items%rowtype;
+  v_loadout jsonb;
+  v_owned boolean;
+  v_defaults constant jsonb := '{"hair": "default", "outfit": "default-outfit", "pose": "idle", "backdrop": "cinema-seats"}';
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated' using errcode = '42501';
+  end if;
+  if p_slot not in ('hair', 'outfit', 'pose', 'backdrop', 'decoration', 'aura', 'head', 'face', 'back', 'handL', 'handR', 'feet') then
+    raise exception 'invalid_slot' using errcode = '22023';
+  end if;
+
+  select loadout into v_loadout from public.profiles where id = v_uid for update;
+  if v_loadout is null then
+    raise exception 'no_profile' using errcode = 'P0002';
+  end if;
+
+  if p_item_id is null then
+    if v_defaults ? p_slot then
+      v_loadout := jsonb_set(v_loadout, array[p_slot], v_defaults -> p_slot);
+    elsif p_slot = 'decoration' then
+      v_loadout := v_loadout - 'decoration';
+    else
+      v_loadout := jsonb_set(v_loadout, '{equipped}', coalesce(v_loadout -> 'equipped', '{}'::jsonb) - p_slot);
+    end if;
+  else
+    select * into v_item from public.items where id = p_item_id and active;
+    if not found then
+      raise exception 'item_not_found' using errcode = 'P0002';
+    end if;
+    if not public.item_slot_ok(v_item.kind, v_item.rig2d, p_slot) then
+      raise exception 'wrong_slot' using errcode = '22023';
+    end if;
+    v_owned := v_item.source = 'starter'
+      or exists (select 1 from public.inventory where user_id = v_uid and item_id = v_item.id);
+    if not v_owned and v_item.collection = 'film' and public.in_costume_trial(v_uid) then
+      v_owned := true;
+    end if;
+    if not v_owned then
+      raise exception 'not_owned' using errcode = '42501';
+    end if;
+    if v_item.premium and not public.has_active_entitlement(v_uid, v_item.id) then
+      raise exception 'not_owned' using errcode = '42501';
+    end if;
+    if p_slot in ('hair', 'outfit', 'pose', 'backdrop', 'decoration') then
+      v_loadout := jsonb_set(v_loadout, array[p_slot], to_jsonb(v_item.slug));
+    else
+      v_loadout := jsonb_set(v_loadout, '{equipped}', coalesce(v_loadout -> 'equipped', '{}'::jsonb) || jsonb_build_object(p_slot, v_item.slug));
+    end if;
+  end if;
+
+  update public.profiles set loadout = v_loadout where id = v_uid;
+  return v_loadout;
+end;
+$$;
+
+revoke execute on function public.equip_item(text, uuid) from public, anon;
+grant execute on function public.equip_item(text, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 5. Beli item pakai koin (dipanggil route server POST /api/me/items/buy, setelah auth + Origin + rate limit + zod)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.buy_item_with_coins(p_user uuid, p_item_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_item public.items%rowtype;
+  v_balance integer;
+begin
+  if not exists (select 1 from public.profiles where id = p_user) then
+    raise exception 'no_profile' using errcode = 'P0002';
+  end if;
+  select * into v_item from public.items where id = p_item_id and active;
+  if not found or v_item.price_coins is null then
+    raise exception 'not_for_sale' using errcode = 'P0002';
+  end if;
+
+  -- Kunci dompet dulu: dua klik "beli" barengan antri di sini, yang kedua kena already_owned.
+  insert into public.coin_wallets (user_id) values (p_user) on conflict do nothing;
+  select balance into v_balance from public.coin_wallets where user_id = p_user for update;
+
+  if exists (select 1 from public.inventory where user_id = p_user and item_id = v_item.id) then
+    raise exception 'already_owned' using errcode = '23505';
+  end if;
+  if v_balance < v_item.price_coins then
+    raise exception 'insufficient_coins' using errcode = '22023';
+  end if;
+
+  v_balance := public.coin_apply(p_user, -v_item.price_coins, 'purchase', p_user::text || ':' || v_item.id::text, v_item.id);
+  if v_balance is null then
+    -- Pernah dibeli tapi item-nya udah nggak di inventory (mis. dihapus admin): jangan potong dua kali.
+    raise exception 'already_owned' using errcode = '23505';
+  end if;
+  insert into public.inventory (user_id, item_id) values (p_user, v_item.id);
+  return jsonb_build_object('balance', v_balance, 'itemId', v_item.id, 'slug', v_item.slug);
+end;
+$$;
+
+revoke execute on function public.buy_item_with_coins(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.buy_item_with_coins(uuid, uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 6. Trial habis: kostum film yang belum dibeli dilepas dari loadout
+-- ---------------------------------------------------------------------------
+
+/** Semua slug yang lagi dipakai di satu loadout (slot utama + dekorasi + aksesori per soket). */
+create or replace function public.loadout_slugs(p_loadout jsonb)
+returns setof text
+language sql
+immutable
+set search_path = ''
+as $$
+  select v from (
+    select p_loadout ->> k as v from unnest(array['hair', 'outfit', 'pose', 'backdrop', 'decoration']) as k
+    union all
+    select e.value from jsonb_each_text(coalesce(p_loadout -> 'equipped', '{}'::jsonb)) as e
+  ) s
+  where v is not null
+$$;
+
+/** Satu orang (dipanggil malas tiap Ruang Ganti dibuka). Balikin jumlah item yang dilepas. */
+create or replace function public.release_trial_items(p_user uuid)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_slug text;
+  v_count integer := 0;
+begin
+  if public.in_costume_trial(p_user) then
+    return 0;
+  end if;
+  for v_slug in
+    select i.slug
+    from public.profiles p
+    cross join lateral public.loadout_slugs(p.loadout) as s(slug)
+    join public.items i on i.slug = s.slug and i.collection = 'film'
+    where p.id = p_user
+      and not exists (select 1 from public.inventory inv where inv.user_id = p_user and inv.item_id = i.id)
+  loop
+    perform public.unequip_everywhere(p_user, v_slug);
+    v_count := v_count + 1;
+  end loop;
+  return v_count;
+end;
+$$;
+
+/** Semua orang yang trial-nya udah habis (cron harian lewat cleanup_expired). */
+create or replace function public.release_expired_trials()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user uuid;
+  v_count integer := 0;
+begin
+  for v_user in
+    select distinct p.id
+    from public.profiles p
+    cross join lateral public.loadout_slugs(p.loadout) as s(slug)
+    join public.items i on i.slug = s.slug and i.collection = 'film'
+    where p.created_at + interval '14 days' <= now()
+      and not exists (select 1 from public.inventory inv where inv.user_id = p.id and inv.item_id = i.id)
+  loop
+    v_count := v_count + public.release_trial_items(v_user);
+  end loop;
+  return v_count;
+end;
+$$;
+
+revoke execute on function public.loadout_slugs(jsonb) from public, anon, authenticated;
+revoke execute on function public.release_trial_items(uuid) from public, anon, authenticated;
+revoke execute on function public.release_expired_trials() from public, anon, authenticated;
+grant execute on function public.release_trial_items(uuid) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 7. Webhook: paket koin. Gantiin versi 20261213000001_hardening.sql (logika item nggak berubah).
+-- ---------------------------------------------------------------------------
+
+/**
+ * Order lunas -> entitlement + (item masuk inventori | koin masuk dompet). Satu transaksi, idempotent per event dan per order.
+ * Balikin: 'duplicate', 'refunded_before_paid', 'granted', 'already_granted'.
+ */
+create or replace function public.billing_grant(p_event_id text, p_type text, p_user uuid, p_polar_product text, p_order text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_product public.products%rowtype;
+  v_rows integer;
+  v_active boolean;
+begin
+  insert into public.webhook_events (provider, event_id, type) values ('polar', p_event_id, p_type) on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return 'duplicate';
+  end if;
+
+  if exists (select 1 from public.billing_refunded_orders where provider = 'polar' and order_id = p_order) then
+    update public.webhook_events set result = 'refunded_before_paid' where provider = 'polar' and event_id = p_event_id;
+    return 'refunded_before_paid';
+  end if;
+
+  select * into v_product from public.products where polar_product_id = p_polar_product;
+  if not found then
+    raise exception 'unknown_product' using errcode = 'P0002';
+  end if;
+  if not exists (select 1 from public.profiles where id = p_user) then
+    raise exception 'unknown_user' using errcode = 'P0002';
+  end if;
+
+  insert into public.entitlements (user_id, sku, provider, provider_order_id, provider_event_id)
+  values (p_user, v_product.sku, 'polar', p_order, p_event_id)
+  on conflict (provider, provider_order_id) do nothing;
+  get diagnostics v_rows = row_count;
+
+  v_active := exists (
+    select 1 from public.entitlements
+    where provider = 'polar' and provider_order_id = p_order and user_id = p_user and status = 'active'
+  );
+  if v_active and v_product.coins is not null then
+    -- Paket koin: cuma sekali per order (ref unik di buku besar), event lain buat order yang sama nggak nambah lagi.
+    perform public.coin_apply(p_user, v_product.coins, 'topup', 'polar:' || p_order);
+  elsif v_active then
+    insert into public.inventory (user_id, item_id) values (p_user, v_product.item_id) on conflict do nothing;
+  end if;
+  update public.webhook_events set result = case when v_rows = 1 then 'granted' else 'already_granted' end
+  where provider = 'polar' and event_id = p_event_id;
+  return case when v_rows = 1 then 'granted' else 'already_granted' end;
+end;
+$$;
+
+/**
+ * Refund / chargeback -> entitlement refunded. Item: dicabut + dilepas. Paket koin: saldo dikurangi sebanyak paketnya
+ * (boleh minus; item yang udah dibeli pakai koin itu tetap). Order tanpa entitlement dicatat tombstone.
+ */
+create or replace function public.billing_revoke(p_event_id text, p_type text, p_order text, p_status text default 'refunded')
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_rows integer;
+  v_ent public.entitlements%rowtype;
+  v_product public.products%rowtype;
+  v_item public.items%rowtype;
+begin
+  if p_status not in ('refunded', 'revoked') then
+    raise exception 'invalid_status' using errcode = '22023';
+  end if;
+  insert into public.webhook_events (provider, event_id, type) values ('polar', p_event_id, p_type) on conflict do nothing;
+  get diagnostics v_rows = row_count;
+  if v_rows = 0 then
+    return 'duplicate';
+  end if;
+
+  update public.entitlements set status = p_status
+  where provider = 'polar' and provider_order_id = p_order and status = 'active'
+  returning * into v_ent;
+  if not found then
+    insert into public.billing_refunded_orders (provider, order_id, event_id) values ('polar', p_order, p_event_id)
+    on conflict do nothing;
+    update public.webhook_events set result = 'unknown_order' where provider = 'polar' and event_id = p_event_id;
+    return 'unknown_order';
+  end if;
+
+  select * into v_product from public.products where sku = v_ent.sku;
+  if v_product.coins is not null then
+    -- Cuma kalau topup-nya beneran pernah masuk (ref sama), biar refund nggak ngurangin koin yang nggak pernah dikasih.
+    if exists (select 1 from public.coin_ledger where reason = 'topup' and ref = 'polar:' || p_order) then
+      perform public.coin_apply(v_ent.user_id, -v_product.coins, 'refund', 'polar:' || p_order);
+    end if;
+  else
+    select * into v_item from public.items where id = v_product.item_id;
+    if found and not public.has_active_entitlement(v_ent.user_id, v_item.id) then
+      delete from public.inventory where user_id = v_ent.user_id and item_id = v_item.id;
+      perform public.unequip_everywhere(v_ent.user_id, v_item.slug);
+    end if;
+  end if;
+  update public.webhook_events set result = 'revoked' where provider = 'polar' and event_id = p_event_id;
+  return 'revoked';
+end;
+$$;
+
+revoke execute on function public.billing_grant(text, text, uuid, text, text) from public, anon, authenticated;
+revoke execute on function public.billing_revoke(text, text, text, text) from public, anon, authenticated;
+grant execute on function public.billing_grant(text, text, uuid, text, text) to service_role;
+grant execute on function public.billing_revoke(text, text, text, text) to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 8. Retensi (gantiin versi 20261215000001_lobby.sql, + lepas kostum trial yang habis)
+-- ---------------------------------------------------------------------------
+
+create or replace function public.cleanup_expired()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_rate integer;
+  v_claims integer;
+  v_invites integer;
+  v_ops integer;
+  v_events integer;
+  v_sessions integer;
+  v_messages integer;
+  v_requests integer;
+  v_reports integer;
+  v_mutes integer;
+  v_adults integer;
+  v_trials integer;
+begin
+  delete from public.rate_limits where window_start < now() - interval '2 days';
+  get diagnostics v_rate = row_count;
+  delete from public.letterboxd_claims where expires_at < now();
+  get diagnostics v_claims = row_count;
+  delete from public.blends
+  where (status = 'pending' and expires_at < now() - interval '30 days')
+     or (status = 'declined' and updated_at < now() - interval '30 days');
+  get diagnostics v_invites = row_count;
+  delete from public.ops_events where at < now() - interval '30 days';
+  get diagnostics v_ops = row_count;
+  delete from public.events where at < now() - interval '400 days';
+  get diagnostics v_events = row_count;
+
+  delete from public.lobby_sessions where expires_at < now() - interval '1 day';
+  get diagnostics v_sessions = row_count;
+  delete from public.chat_messages where created_at < now() - interval '90 days';
+  get diagnostics v_messages = row_count;
+  delete from public.chat_requests
+  where (status = 'declined' and responded_at < now() - interval '30 days')
+     or (status = 'pending' and created_at < now() - interval '30 days');
+  get diagnostics v_requests = row_count;
+  delete from public.reports where status = 'closed' and closed_at < now() - interval '180 days';
+  get diagnostics v_reports = row_count;
+  delete from public.lobby_mutes where muted_until < now() and last_strike_at < now() - interval '30 days';
+  get diagnostics v_mutes = row_count;
+
+  v_adults := public.refresh_adults();
+  v_trials := public.release_expired_trials();
+
+  return jsonb_build_object(
+    'rateLimits', v_rate, 'claims', v_claims, 'invites', v_invites, 'opsEvents', v_ops, 'events', v_events,
+    'lobbySessions', v_sessions, 'chatMessages', v_messages, 'chatRequests', v_requests, 'reports', v_reports,
+    'mutes', v_mutes, 'newAdults', v_adults, 'trialItemsReleased', v_trials
+  );
+end;
+$$;
+
+revoke execute on function public.cleanup_expired() from public, anon, authenticated;
+grant execute on function public.cleanup_expired() to service_role;
+
+-- ---------------------------------------------------------------------------
+-- 9. Data. slug = nilai enum di character.riv (docs/characters.md) = gambar di components/character/pixel/film.ts.
+--    Harga koin sementara (docs/film-costumes.md): umum 80, langka 120, epik 200, legendaris 300.
+-- ---------------------------------------------------------------------------
+
+insert into public.items (slug, name_key, kind, rarity, source, premium, frame2d, rig2d, unlock_rule, unlock_target, price_coins, collection, film, tmdb_id)
+values
+  -- Fight Club (1999)
+  ('tyler-durden-fight-club', 'item.tylerDurdenFightClub', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'tyler-durden-fight-club'), null, null, 200, 'film', 'fight-club', 550),
+  ('the-narrator-fight-club', 'item.theNarratorFightClub', 'outfit', 'rare', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'the-narrator-fight-club'), null, null, 120, 'film', 'fight-club', 550),
+  ('marla-singer-fight-club', 'item.marlaSingerFightClub', 'outfit', 'rare', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'marla-singer-fight-club'), null, null, 120, 'film', 'fight-club', 550),
+  ('soap-bar-fight-club', 'item.soapBarFightClub', 'accessory', 'common', 'shop', false, null, jsonb_build_object('socket', 'handR', 'value', 'soap-bar-fight-club'), null, null, 80, 'film', 'fight-club', 550),
+  -- Little Miss Sunshine (2006)
+  ('olive-hoover-little-miss-sunshine', 'item.oliveHooverLittleMissSunshine', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'olive-hoover-little-miss-sunshine'), null, null, 200, 'film', 'little-miss-sunshine', 773),
+  ('olive-glasses-little-miss-sunshine', 'item.oliveGlassesLittleMissSunshine', 'accessory', 'common', 'shop', false, null, jsonb_build_object('socket', 'face', 'value', 'olive-glasses-little-miss-sunshine'), null, null, 80, 'film', 'little-miss-sunshine', 773),
+  ('dwayne-hoover-little-miss-sunshine', 'item.dwayneHooverLittleMissSunshine', 'outfit', 'rare', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'dwayne-hoover-little-miss-sunshine'), null, null, 120, 'film', 'little-miss-sunshine', 773),
+  ('hoover-bus-little-miss-sunshine', 'item.hooverBusLittleMissSunshine', 'backdrop', 'epic', 'shop', false, null, jsonb_build_object('socket', 'backdrop', 'value', 'hoover-bus-little-miss-sunshine'), null, null, 200, 'film', 'little-miss-sunshine', 773),
+  -- Justice League (2017)
+  ('superman-justice-league', 'item.supermanJusticeLeague', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'superman-justice-league'), null, null, 200, 'film', 'justice-league', 141052),
+  ('batman-justice-league', 'item.batmanJusticeLeague', 'outfit', 'legendary', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'batman-justice-league'), null, null, 300, 'film', 'justice-league', 141052),
+  ('wonder-woman-justice-league', 'item.wonderWomanJusticeLeague', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'wonder-woman-justice-league'), null, null, 200, 'film', 'justice-league', 141052),
+  ('wonder-tiara-justice-league', 'item.wonderTiaraJusticeLeague', 'accessory', 'rare', 'shop', false, null, jsonb_build_object('socket', 'head', 'value', 'wonder-tiara-justice-league'), null, null, 120, 'film', 'justice-league', 141052),
+  ('the-flash-justice-league', 'item.theFlashJusticeLeague', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'the-flash-justice-league'), null, null, 200, 'film', 'justice-league', 141052),
+  ('aquaman-justice-league', 'item.aquamanJusticeLeague', 'outfit', 'rare', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'aquaman-justice-league'), null, null, 120, 'film', 'justice-league', 141052),
+  ('cyborg-justice-league', 'item.cyborgJusticeLeague', 'outfit', 'epic', 'shop', false, null, jsonb_build_object('socket', 'outfit', 'value', 'cyborg-justice-league'), null, null, 200, 'film', 'justice-league', 141052)
+on conflict (slug) do update set
+  name_key = excluded.name_key, kind = excluded.kind, rarity = excluded.rarity, source = excluded.source, premium = excluded.premium,
+  frame2d = excluded.frame2d, rig2d = excluded.rig2d, unlock_rule = excluded.unlock_rule, unlock_target = excluded.unlock_target,
+  price_coins = excluded.price_coins, collection = excluded.collection, film = excluded.film, tmdb_id = excluded.tmdb_id;
+
+-- Paket koin. NONAKTIF + tanpa produk Polar: owner bikin produknya di Polar, isi polar_product_id + harga, lalu aktifin
+-- (docs/launch.md). Harga di sini cuma tampilan; yang ditagih selalu harga di Polar.
+insert into public.products (sku, polar_product_id, item_id, coins, price_cents, currency, active)
+values
+  ('coins-120', null, null, 120, 199, 'USD', false),
+  ('coins-650', null, null, 650, 999, 'USD', false),
+  ('coins-1400', null, null, 1400, 1999, 'USD', false)
+on conflict (sku) do nothing;

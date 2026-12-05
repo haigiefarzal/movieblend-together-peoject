@@ -1,38 +1,52 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ACCESSORIES, ARMS, BODY, GRID_H, GRID_W, HAIR, OUTFITS, POSES, WAVE, type Layer } from '@/components/character/pixel/art';
+import { ACCESSORIES, ARMS, BODY, colorKey, GRID_H, GRID_W, HAIR, OUTFITS, POSES, WAVE, type Layer } from '@/components/character/pixel/art';
 import { CLIPS, CLIP_TIMING, composeAvatar, headshotGrid, HEADSHOT, resolveLook, runs } from '@/components/character/pixel/compose';
 import { avatarPalette, DEFAULT_SIGNATURE } from '@/components/character/pixel/palette';
 
 const root = join(import.meta.dirname, '..', '..');
 
+/** Migration yang berisi baris katalog item: seed v1 + koleksi kostum film (docs/film-costumes.md). */
+const ITEM_MIGRATIONS = ['20261209000001_items_seed.sql', '20261216000001_film_costumes.sql'] as const;
+const migration = (file: string) => readFileSync(join(root, 'supabase', 'migrations', file), 'utf8');
+
 /** Katalog item dari migration (sumber slug resmi; sama dengan enum character.riv). */
-function catalog(): { slug: string; kind: string; frame2d: boolean }[] {
-  const sql = readFileSync(join(root, 'supabase', 'migrations', '20261209000001_items_seed.sql'), 'utf8');
-  return [...sql.matchAll(/\('([a-z0-9-]+)', 'item\.[A-Za-z]+', '([a-z]+)', '[a-z]+', '[a-z]+', (?:true|false), (null|jsonb_build_object\('animated')/g)].map((m) => ({
-    slug: m[1]!,
-    kind: m[2]!,
-    frame2d: m[3] !== 'null',
-  }));
+function catalog(files: readonly string[] = ITEM_MIGRATIONS): { slug: string; kind: string; frame2d: boolean }[] {
+  return files.flatMap((file) =>
+    [...migration(file).matchAll(/\('([a-z0-9-]+)', 'item\.[A-Za-z]+', '([a-z]+)', '[a-z]+', '[a-z]+', (?:true|false), (null|jsonb_build_object\('animated')/g)].map((m) => ({
+      slug: m[1]!,
+      kind: m[2]!,
+      frame2d: m[3] !== 'null',
+    })),
+  );
 }
 
-function layers(): [string, Layer, number][] {
-  const out: [string, Layer, number][] = [['body', BODY, 0]];
-  for (const [k, l] of Object.entries(HAIR)) out.push([`hair:${k}`, l, 0]);
+/** [nama, layer, x0, slug pemilik warna] — angka di gambar dibaca lewat `colors` item itu. */
+function layers(): [string, Layer, number, string | null][] {
+  const out: [string, Layer, number, string | null][] = [['body', BODY, 0, null]];
+  for (const [k, l] of Object.entries(HAIR)) out.push([`hair:${k}`, l, 0, null]);
   for (const [k, o] of Object.entries(OUTFITS)) {
-    out.push([`outfit:${k}`, o.body, 0]);
-    if (o.hood) out.push([`hood:${k}`, o.hood, 0]);
+    out.push([`outfit:${k}`, o.body, 0, k]);
+    if (o.hood) out.push([`hood:${k}`, o.hood, 0, k]);
+    if (o.back) out.push([`back:${k}`, o.back, 0, k]);
   }
   for (const [k, a] of Object.entries(ACCESSORIES)) {
-    out.push([`acc:${k}`, a.layer, a.x0 ?? 0]);
-    if (a.alt) out.push([`acc-alt:${k}`, a.alt, a.x0 ?? 0]);
+    out.push([`acc:${k}`, a.layer, a.x0 ?? 0, k]);
+    if (a.alt) out.push([`acc-alt:${k}`, a.alt, a.x0 ?? 0, k]);
   }
   return out;
 }
 
+const FILM_SLUGS = () => catalog(['20261216000001_film_costumes.sql']).map((i) => i.slug);
+
 describe('avatar pixel: gambar', () => {
-  it('katalog kebaca dari migration', () => expect(catalog().length).toBe(30));
+  it('katalog kebaca dari migration (30 v1 + koleksi film)', () => {
+    expect(catalog(['20261209000001_items_seed.sql']).length).toBe(30);
+    expect(FILM_SLUGS().length).toBeGreaterThanOrEqual(15);
+    const slugs = catalog().map((i) => i.slug);
+    expect(new Set(slugs).size).toBe(slugs.length);
+  });
 
   it.each(layers())('%s muat di grid 22 × 28', (_name, layer, x0) => {
     expect(layer.y0).toBeGreaterThanOrEqual(0);
@@ -43,10 +57,12 @@ describe('avatar pixel: gambar', () => {
     }
   });
 
-  it('semua huruf di gambar ada di palet', () => {
+  it('semua huruf di gambar ada di palet (angka = warna milik item itu sendiri)', () => {
     const pal = avatarPalette();
     const keys = new Set<string>();
-    for (const [, l] of layers()) for (const row of l.rows) for (const ch of row) if (ch !== '.') keys.add(ch);
+    for (const [, l, , owner] of layers())
+      for (const row of l.rows) for (const ch of row) if (ch !== '.') keys.add(/[0-9]/.test(ch) && owner ? colorKey(owner, ch) : ch);
+    for (const o of Object.values(OUTFITS)) for (const k of [o.sleeve, o.sleeveShade]) if (!/[0-9]/.test(k)) keys.add(k);
     for (const ops of [...Object.values(POSES), ...WAVE, ...Object.values(ARMS)]) for (const [, , k] of ops) if (!['x', 'v', 't'].includes(k)) keys.add(k);
     for (const k of keys) expect(pal[k], k).toMatch(/^#[0-9a-f]{6}$/i);
   });
@@ -64,6 +80,49 @@ describe('avatar pixel: gambar', () => {
           expect(existsSync(join(root, 'public', 'items', 'frames', f)), f).toBe(true);
       } else throw new Error(`jenis item baru: ${item.kind}`);
     }
+  });
+});
+
+describe('avatar pixel: kostum film', () => {
+  const pal = avatarPalette();
+
+  it('tiap kostum film disusun di semua klip tanpa kunci warna yang hilang', () => {
+    for (const slug of FILM_SLUGS()) {
+      const outfit = OUTFITS[slug] ? slug : undefined;
+      const socket = migration('20261216000001_film_costumes.sql').match(new RegExp(`'socket', '([A-Za-z]+)', 'value', '${slug}'`))?.[1];
+      const equipped = ACCESSORIES[slug] && socket ? { [socket]: slug } : undefined;
+      for (const clip of CLIPS)
+        for (let f = 0; f < CLIP_TIMING[clip].frames; f++)
+          for (const k of composeAvatar({ outfit, equipped }, clip, f).flat())
+            if (k && k !== 'outline') expect(pal[k], `${slug} ${clip}:${f} ${k}`).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+  });
+
+  it('angka warna per item nggak rebutan (Superman 1 ≠ Flash 1)', () => {
+    expect(pal[colorKey('superman-justice-league', '1')]).not.toBe(pal[colorKey('the-flash-justice-league', '1')]);
+    const g = composeAvatar({ outfit: 'superman-justice-league' }).flat();
+    expect(g).toContain(colorKey('superman-justice-league', '1'));
+    expect(g.some((k) => k?.startsWith('the-flash-justice-league:'))).toBe(false);
+  });
+
+  it('jubah keliatan di luar badan (lapisan back)', () => {
+    for (const slug of ['superman-justice-league', 'batman-justice-league']) {
+      const g = composeAvatar({ outfit: slug });
+      const outside = g.flatMap((row, y) => row.filter((k, x) => k?.startsWith(`${slug}:`) && y >= 13 && (x <= 4 || x >= 17)));
+      expect(outside.length, slug).toBeGreaterThan(0);
+    }
+  });
+
+  it('topeng / cowl nutup rambut', () => {
+    for (const slug of ['batman-justice-league', 'the-flash-justice-league']) {
+      const g = composeAvatar({ hair: 'long', outfit: slug }).flat();
+      expect(g, slug).not.toContain('h');
+    }
+  });
+
+  it('lengan ikut warna kostum pas dadah', () => {
+    const g = composeAvatar({ outfit: 'superman-justice-league' }, 'wave', 0).flat();
+    expect(g.filter((k) => k === colorKey('superman-justice-league', '1')).length).toBeGreaterThan(0);
   });
 });
 
@@ -144,13 +203,14 @@ describe('avatar pixel: susun', () => {
 describe('itemKey', () => {
   it('slug -> key nama item sama persis dengan name_key di seed, dan semuanya ada di messages', async () => {
     const { itemKey } = await import('@/components/identity/item-key');
-    const sql = readFileSync(join(root, 'supabase', 'migrations', '20261209000001_items_seed.sql'), 'utf8');
-    const pairs = [...sql.matchAll(/\('([a-z0-9-]+)', '(item\.[A-Za-z]+)'/g)].map((m) => [m[1]!, m[2]!] as const);
-    expect(pairs.length).toBeGreaterThanOrEqual(30);
-    const en = JSON.parse(readFileSync(join(root, 'messages', 'en.json'), 'utf8')) as { item: Record<string, string> };
-    for (const [slug, key] of pairs) {
-      expect(itemKey(slug)).toBe(key);
-      expect(en.item[key.slice('item.'.length)]).toBeTruthy();
+    const pairs = ITEM_MIGRATIONS.flatMap((f) => [...migration(f).matchAll(/\('([a-z0-9-]+)', '(item\.[A-Za-z]+)'/g)].map((m) => [m[1]!, m[2]!] as const));
+    expect(pairs.length).toBeGreaterThanOrEqual(45);
+    for (const locale of ['en', 'id']) {
+      const messages = JSON.parse(readFileSync(join(root, 'messages', `${locale}.json`), 'utf8')) as { item: Record<string, string> };
+      for (const [slug, key] of pairs) {
+        expect(itemKey(slug)).toBe(key);
+        expect(messages.item[key.slice('item.'.length)], `${locale} ${key}`).toBeTruthy();
+      }
     }
   });
 });

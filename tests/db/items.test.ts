@@ -25,9 +25,11 @@ describe.skipIf(!url)('items, inventory, equip_item', () => {
     await db.end();
   });
 
-  it('katalog awal ada (30 item) dan bisa dibaca tanpa login', async () => {
-    const n = await as(db, 'anon', null, async (q) => (await q('select count(*)::int as n from public.items')).rows[0].n);
+  it('katalog awal ada (30 item v1 + koleksi film) dan bisa dibaca tanpa login', async () => {
+    const n = await as(db, 'anon', null, async (q) => (await q('select count(*)::int as n from public.items where collection is null')).rows[0].n);
     expect(n).toBe(30);
+    const film = await as(db, 'anon', null, async (q) => (await q("select count(*)::int as n from public.items where collection = 'film'")).rows[0].n);
+    expect(film).toBeGreaterThanOrEqual(15);
   });
 
   it('profil baru punya loadout default', async () => {
