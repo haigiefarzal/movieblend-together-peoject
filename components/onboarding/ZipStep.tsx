@@ -16,6 +16,7 @@ const DATA_SETTINGS = 'https://letterboxd.com/settings/data/';
 const SPAN: Record<ImportStage, [number, number]> = { parsing: [0, 0.08], matching: [0.08, 0.8], saving: [0.8, 1], done: [1, 1] };
 
 type State =
+  | { kind: 'saved' }
   | { kind: 'idle' }
   | { kind: 'busy'; stage: ImportStage; ratio: number }
   | { kind: 'done'; summary: ImportSummary }
@@ -29,13 +30,20 @@ function isZip(file: File) {
  * Langkah 3 onboarding (opsional): export ZIP Letterboxd diurai DI BROWSER (`importZip` dari A). Ke server cuma
  * judul+tahun lalu tmdbId+rating+tanggal+like. Bar progres per tahap, hasil: jumlah film, % cocok, serial TV dipisah,
  * "belum pasti cocok", item yang kebuka.
+ * Kalau riwayat ZIP udah kesimpan di akun (`saved`), yang tampil ringkasannya dulu; upload ulang cuma kalau mau update.
  */
-export function ZipStep({ onImported }: { onImported?: () => void }) {
+export function ZipStep({
+  saved,
+  onImported,
+}: {
+  saved?: { films: number; importedAt: string | null };
+  onImported?: () => void;
+}) {
   const t = useTranslations();
   const format = useFormatter();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [state, setState] = useState<State>({ kind: 'idle' });
+  const [state, setState] = useState<State>(saved && saved.films > 0 ? { kind: 'saved' } : { kind: 'idle' });
   const [over, setOver] = useState(false);
 
   // Hasil import ngeganti kotak pilih file (dan sebaliknya): fokus ikut pindah.
@@ -77,7 +85,25 @@ export function ZipStep({ onImported }: { onImported?: () => void }) {
         </a>
       </p>
 
-      {state.kind === 'done' ? (
+      {state.kind === 'saved' && saved ? (
+        <div className="flex flex-col gap-3 rounded-glass border border-line-strong bg-surface-2 p-5" role="status">
+          <p className="font-moment text-4xl leading-none tracking-tight">{t('start.zipStored', { count: saved.films })}</p>
+          <p className="text-sm leading-relaxed text-muted">
+            {saved.importedAt && <>{t('start.zipStoredAt', { date: format.dateTime(new Date(saved.importedAt), { dateStyle: 'medium' }) })} </>}
+            {t('start.zipStoredBody')}
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              focusPick();
+              setState({ kind: 'idle' });
+            }}
+            className="min-h-11 w-fit text-sm text-muted underline-offset-4 hover:text-text hover:underline"
+          >
+            {t('start.zipUpdate')}
+          </button>
+        </div>
+      ) : state.kind === 'done' ? (
         <ZipResult
           headingRef={resultRef}
           summary={state.summary}
@@ -166,6 +192,7 @@ function ZipResult({
     <div className="flex flex-col gap-4 rounded-glass border border-line-strong bg-surface-2 p-5" role="status">
       <p ref={headingRef} tabIndex={-1} className="font-moment text-4xl leading-none tracking-tight">{t('start.zipSaved', { count: summary.saved })}</p>
       <p className="text-sm text-muted">{t('start.zipRate', { percent })}</p>
+      <p className="text-sm text-muted">{t('start.zipStoredBody')}</p>
       {summary.unlocked.length > 0 && (
         <div className="flex flex-col gap-2">
           <p className="text-sm font-medium">{t('start.zipUnlocked')}</p>
