@@ -512,6 +512,10 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   `release_expired_trials` versi admin, `release_unowned_items` + trigger hapus buat yang dicabut), Ruang Ganti (`isItemAdmin`: semua `owned`, trial
   disembunyiin), aset premium. Tes `tests/db/admins.test.ts` (10). Audit 6 Des: 0 tinggi, 2 sedang + 4 rendah dibenerin. Cara ngisi/cabut + alasan di `docs/security.md` › Admin item;
   email admin sengaja nggak ditulis di repo. Akun dev owner dicek di produksi 6 Des (cuma baca): terverifikasi, 18+, 2/71 item.
+  **Live 6 Des** (izin owner "Lanjut produksi"): backup `pre-admins-2026-12-06.dump` (796 entri, di luar repo) → dry-run cuma migration ini →
+  `db push` → dicek: `is_admin` / `release_unowned_items` / `admins_after_delete` nggak bisa dipanggil anon/authenticated, `admins` RLS nyala +
+  0 policy + tanpa hak tabel buat client, trigger ada. PR #18 merge `6769a32` → deploy Vercel. Akun dev owner dimasukin ke `admins`
+  (1 baris, note `owner`); inventori asli tetap 2 baris (nggak ada yang ditulis). Smoke 23/23.
 
 ## Keputusan
 
