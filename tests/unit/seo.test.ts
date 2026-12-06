@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
@@ -92,5 +93,11 @@ describe('seo', () => {
       }
     }
     for (const p of INDEXABLE_PATHS) expect(all.map(([r]) => r), p).toContain(p);
+  });
+
+  it('favicon persegi, kelipatan 48 px (syarat Google Search; selain itu tampil ikon globe)', async () => {
+    const { width, height } = await sharp(path.join(process.cwd(), 'app', 'icon.png')).metadata();
+    expect(width).toBe(height);
+    expect((width ?? 0) % 48).toBe(0);
   });
 });

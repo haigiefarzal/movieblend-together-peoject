@@ -107,7 +107,8 @@ async function out(rel: string, img: Sharp) {
 
 async function main() {
   // Favicon: 16–32 px cukup bentuk segitiganya (docs/brand.md). Monogram mepet tepi biar kebaca.
-  await out('app/icon.png', await onCanvas('mark', 64, 64, 60));
+  // Ukuran wajib kelipatan 48 px: Google Search nolak favicon lain (64 px dulu = ikon globe di hasil pencarian).
+  await out('app/icon.png', await onCanvas('mark', 96, 96, 90));
   await out('app/apple-icon.png', await onCanvas('mark', 180, 180, 150));
   await out('public/icons/icon-192.png', await onCanvas('mark', 192, 192, 168));
   await out('public/icons/icon-512.png', await onCanvas('mark', 512, 512, 448));
