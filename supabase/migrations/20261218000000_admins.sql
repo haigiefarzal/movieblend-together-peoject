@@ -7,8 +7,8 @@
 --     inventori asli, jadi admin nggak dapet lencana yang nggak diraih.
 --   * Siapa admin cuma bisa diisi lewat SQL Editor / service role. Client nggak bisa baca atau nulis tabelnya, dan
 --     `is_admin` nggak bisa dipanggil client. Email/ID admin nggak pernah ditulis di repo (repo publik): lihat docs/security.md.
---   * Hapus baris = langsung balik normal (item yang nggak dimiliki ilang dari pilihan; yang lagi dipasang dilepas pas
---     Ruang Ganti dibuka / cron, sama dengan trial habis).
+--   * Hapus baris = langsung balik normal: item yang nggak dimiliki ilang dari pilihan, dan yang lagi dipasang langsung
+--     dilepas (trigger `admins_release_after_delete`).
 
 -- ---------------------------------------------------------------------------
 -- 1. Tabel admins
@@ -225,12 +225,12 @@ revoke execute on function public.release_expired_trials() from public, anon, au
 grant execute on function public.release_trial_items(uuid) to service_role;
 
 -- ---------------------------------------------------------------------------
--- 5. Admin dicabut: item non-film yang nggak dimiliki ikut dilepas pas Ruang Ganti dibuka
+-- 5. Admin dicabut: item yang nggak dimiliki dilepas (langsung lewat trigger, plus tiap Ruang Ganti dibuka)
 -- ---------------------------------------------------------------------------
 
 /**
  * Lepas semua item yang lagi dipasang tapi nggak boleh dipakai lagi (bukan starter, nggak di inventori, premium tanpa
- * entitlement, kostum film di luar trial). Buat bekas admin; orang biasa nggak pernah punya item kayak gitu. Admin = 0.
+ * entitlement, kostum film di luar trial). Buat bekas admin + trial habis; orang biasa yang item-nya sah dapet 0. Admin = 0.
  */
 create or replace function public.release_unowned_items(p_user uuid)
 returns integer
@@ -241,11 +241,17 @@ as $$
 declare
   v_slug text;
   v_count integer := 0;
-  v_trial boolean := public.in_costume_trial(p_user);
+  v_trial boolean;
 begin
   if public.is_admin(p_user) then
     return 0;
   end if;
+  -- Kunci profil dulu (sama dengan equip_item): pasang item barengan nunggu di sini. Profil nggak ada (akun lagi dihapus) = 0.
+  perform 1 from public.profiles where id = p_user for update;
+  if not found then
+    return 0;
+  end if;
+  v_trial := public.in_costume_trial(p_user);
   for v_slug in
     select i.slug
     from public.profiles p
@@ -253,12 +259,18 @@ begin
     join public.items i on i.slug = s.slug
     where p.id = p_user
       and i.source <> 'starter'
-      and not (i.collection = 'film' and v_trial)
+      -- Item biasa punya collection NULL: wajib `is distinct from`, bukan `=` (NULL bikin barisnya kebuang selama trial).
+      and (i.collection is distinct from 'film' or not v_trial)
       and (
         not exists (select 1 from public.inventory inv where inv.user_id = p_user and inv.item_id = i.id)
         or (i.premium and not public.has_active_entitlement(p_user, i.id))
       )
   loop
+    -- Cek ulang (statement baru = data terbaru): item yang baru aja dibeli pakai koin barengan nggak ikut dilepas.
+    continue when exists (
+      select 1 from public.items i join public.inventory inv on inv.item_id = i.id and inv.user_id = p_user
+      where i.slug = v_slug and (not i.premium or public.has_active_entitlement(p_user, i.id))
+    );
     perform public.unequip_everywhere(p_user, v_slug);
     v_count := v_count + 1;
   end loop;
@@ -268,3 +280,22 @@ $$;
 
 revoke execute on function public.release_unowned_items(uuid) from public, anon, authenticated;
 grant execute on function public.release_unowned_items(uuid) to service_role;
+
+/** Baris admin dihapus (dicabut, atau akun dihapus = no-op) -> item yang nggak dimiliki langsung dilepas, nggak nunggu Ruang Ganti. */
+create or replace function public.admins_after_delete()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.release_unowned_items(old.user_id);
+  return null;
+end;
+$$;
+
+revoke execute on function public.admins_after_delete() from public, anon, authenticated;
+
+create trigger admins_release_after_delete
+  after delete on public.admins
+  for each row execute function public.admins_after_delete();

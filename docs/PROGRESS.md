@@ -509,8 +509,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
 - [x] **A · Min 6 Des — admin item** (branch `a/admin-unlock`, permintaan owner): akun di tabel `admins` boleh makai semua item aktif
   (selera, kostum film di luar trial, premium, item baru nanti) tanpa syarat, tanpa nulis inventori/entitlement/koin. Migration
   `20261218000000_admins.sql` (`admins`, `is_admin`, `equip_item` + `buy_item_with_coins` + `release_trial_items` +
-  `release_expired_trials` versi admin, `release_unowned_items` buat yang dicabut), Ruang Ganti (`isItemAdmin`: semua `owned`, trial
-  disembunyiin), aset premium. Tes `tests/db/admins.test.ts` (9). Cara ngisi/cabut + alasan di `docs/security.md` › Admin item;
+  `release_expired_trials` versi admin, `release_unowned_items` + trigger hapus buat yang dicabut), Ruang Ganti (`isItemAdmin`: semua `owned`, trial
+  disembunyiin), aset premium. Tes `tests/db/admins.test.ts` (10). Audit 6 Des: 0 tinggi, 2 sedang + 4 rendah dibenerin. Cara ngisi/cabut + alasan di `docs/security.md` › Admin item;
   email admin sengaja nggak ditulis di repo. Akun dev owner dicek di produksi 6 Des (cuma baca): terverifikasi, 18+, 2/71 item.
 
 ## Keputusan

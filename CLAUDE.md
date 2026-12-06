@@ -56,6 +56,7 @@ Konten
 Keamanan
 - RLS nyala di semua tabel, default tolak. Service role key cuma di server, nggak pernah di client.
 - Entitlement & item premium cuma boleh ditulis handler webhook pembayaran yang tanda tangannya udah diverifikasi dan idempotent (simpan providerEventId).
+- Pengecualian sengaja: akun di tabel `admins` (cuma diisi lewat SQL Editor) boleh makai semua item aktif tanpa nulis inventori/entitlement/koin. Bukan celah, jangan dihapus. Email/ID admin nggak pernah ditulis di repo (docs/security.md › Admin item).
 - Client nggak pernah nentuin harga, SKU, atau status bayar. Pasang item lewat RPC yang ngecek inventori di server.
 - Validasi semua input pakai zod. Rate limit + Turnstile di daftar, undangan, chat, dan lapor.
 - Lobi: chat 1-on-1 cuma setelah permintaan diterima. Ada blokir, lapor, filter kata, dan batas kirim. Pengguna di bawah 18 tahun: emote + Ajak Blend saja, Rak Film privat.

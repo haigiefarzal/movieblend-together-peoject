@@ -147,9 +147,12 @@ Migration `20261218000000_admins.sql`, tes `tests/db/admins.test.ts`.
   on conflict (user_id) do nothing;
   -- Cek
   select a.user_id, p.username, a.granted_at from public.admins a join public.profiles p on p.id = a.user_id;
-  -- Cabut (item yang nggak dimiliki dilepas pas Ruang Ganti dibuka)
+  -- Cabut (item yang nggak dimiliki langsung dilepas, trigger admins_release_after_delete)
   delete from public.admins where user_id = (select id from auth.users where lower(email) = lower('<email>'));
   ```
+- Audit (subagent `security`, 6 Des): 0 tinggi. Dibenerin: pencabutan nggak jalan selama trial (`collection` NULL bikin
+  syaratnya NULL), item non-film bekas admin nggak dilepas cron (sekarang trigger), balapan beli koin vs Ruang Ganti (profil
+  dikunci + cek ulang), tes yang dulu lolos kosong (rollback). Pengecualian dicatat di CLAUDE.md › Keamanan.
 - Risiko: akun admin dibobol = cuma dapet kosmetik gratis (nggak ada akses data orang lain). Tetap: pakai login Google / email
   yang 2FA-nya nyala.
 
