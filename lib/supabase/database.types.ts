@@ -322,6 +322,10 @@ export type Database = {
       buy_item_with_coins: { Args: { p_user: string; p_item_id: string }; Returns: { balance: number; itemId: string; slug: string } };
       /** Service role. Lepas kostum film yang belum dibeli kalau trial udah habis; balikin jumlah yang dilepas. */
       release_trial_items: { Args: { p_user: string }; Returns: number };
+      /** Service role. Lepas item yang dipasang tapi nggak boleh dipakai lagi (trial habis, bekas admin). Admin = 0. */
+      release_unowned_items: { Args: { p_user: string }; Returns: number };
+      /** Service role. Admin item (tabel `admins`, diisi lewat SQL Editor): boleh makai semua item aktif. */
+      is_admin: { Args: { p_user: string }; Returns: boolean };
       /** Service role. Akhir trial kostum film (daftar + 14 hari), null kalau profil nggak ada. */
       costume_trial_ends: { Args: { p_user: string }; Returns: string | null };
       rate_limit_hit: { Args: { p_key: string; p_limit: number; p_window_seconds: number }; Returns: { allowed: boolean; remaining: number; reset_at: string }[] };

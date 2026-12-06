@@ -506,6 +506,12 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   Owner milih metode **File HTML** (6 Des): `public/google5da31039ec7ec21c.html`. Jangan dihapus (Google ngecek ulang berkala).
   Hasil pertama nongol 6 Des dengan ikon globe + nama "Vercel": favicon 64 px ditolak Google (wajib kelipatan 48) → `app/icon.png`
   jadi 96 px lewat `pnpm brand:assets` (dijaga tes). Nama situs ikut JSON-LD `WebSite` setelah Google proses ulang (bisa berhari-hari).
+- [x] **A · Min 6 Des — admin item** (branch `a/admin-unlock`, permintaan owner): akun di tabel `admins` boleh makai semua item aktif
+  (selera, kostum film di luar trial, premium, item baru nanti) tanpa syarat, tanpa nulis inventori/entitlement/koin. Migration
+  `20261218000000_admins.sql` (`admins`, `is_admin`, `equip_item` + `buy_item_with_coins` + `release_trial_items` +
+  `release_expired_trials` versi admin, `release_unowned_items` buat yang dicabut), Ruang Ganti (`isItemAdmin`: semua `owned`, trial
+  disembunyiin), aset premium. Tes `tests/db/admins.test.ts` (9). Cara ngisi/cabut + alasan di `docs/security.md` › Admin item;
+  email admin sengaja nggak ditulis di repo. Akun dev owner dicek di produksi 6 Des (cuma baca): terverifikasi, 18+, 2/71 item.
 
 ## Keputusan
 

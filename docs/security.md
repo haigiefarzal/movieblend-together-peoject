@@ -127,6 +127,32 @@ Tiga review paralel (audit keamanan, PR #5 Lobi + umur, alur launch di Vercel/Su
 - **Item kosmetik bisa di-"farm"** pakai tontonan buatan sendiri. Item selera nggak punya nilai uang; item premium cuma dari webhook. Set Duo (v1.1) masih di belakang flag; cek ulang sebelum dinyalain.
 - **TMDB `needs_review` nggak di-cache** (judul acak selalu dicari ulang). Dibatasi `importMatch` 200/jam per akun × 100 judul + cache Next per URL. Cache negatif singkat = TODO kalau kuota TMDB mulai ketekan.
 
+## Admin item (6 Des, permintaan owner)
+
+Akun di tabel `admins` boleh **makai** semua item aktif (selera, kostum film di luar trial, premium, item baru) tanpa syarat.
+Migration `20261218000000_admins.sql`, tes `tests/db/admins.test.ts`.
+
+- Cuma ngubah aturan "boleh dipasang" (`equip_item`, `release_*`, Ruang Ganti, aset premium). Nggak nulis `inventory`,
+  `entitlements`, atau koin, jadi aturan "entitlement & item premium cuma ditulis webhook" tetap. Lencana publik tetap dari
+  inventori asli. `buy_item_with_coins` buat admin = `already_owned` (koin nggak kepotong).
+- Tabel: RLS tanpa policy + hak anon/authenticated dicabut. `is_admin` / `release_unowned_items` cuma service role.
+  Nggak ada endpoint buat ngisi admin, dan status admin nggak dikirim ke client (cuma hasilnya: item `owned`).
+- **Email / ID admin nggak pernah ditulis di repo** (repo publik). Diisi / dicabut langsung di SQL Editor produksi
+  (setelah owner bilang "lanjut"):
+
+  ```sql
+  -- Kasih
+  insert into public.admins (user_id, note)
+  select id, 'owner' from auth.users where lower(email) = lower('<email>')
+  on conflict (user_id) do nothing;
+  -- Cek
+  select a.user_id, p.username, a.granted_at from public.admins a join public.profiles p on p.id = a.user_id;
+  -- Cabut (item yang nggak dimiliki dilepas pas Ruang Ganti dibuka)
+  delete from public.admins where user_id = (select id from auth.users where lower(email) = lower('<email>'));
+  ```
+- Risiko: akun admin dibobol = cuma dapet kosmetik gratis (nggak ada akses data orang lain). Tetap: pakai login Google / email
+  yang 2FA-nya nyala.
+
 ## Cek manual di dashboard (nggak bisa dites dari kode)
 
 Ada di docs/launch.md bagian H-3/H-2: captcha Supabase Auth nyala, Redirect URLs pola sempit (`/auth/confirm**`, bukan `/**`), batas email Auth, SMTP, `CRON_SECRET`/`OPS_SECRET` ≥ 16 karakter acak, Turnstile secret asli (bukan secret uji).
