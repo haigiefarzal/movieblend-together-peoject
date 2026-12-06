@@ -10,7 +10,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   di `docs/launch.md` › H-2 › Merge.
 - Orang A: hari 1–3 di `a/hari-1-3` (PR #1), hari 4–11 di `a/hari-4-11` (PR #3), **hari 12–14 selesai** di `a/hari-12-14`
   (PR #4, ditumpuk di atas #3): keamanan, privasi, performa, monitoring, kartu share baru "Marquee", runbook launch.
-  Urutan merge: #1 → #2 → #3 → #4. Migration A2–A6 + hari 12–13 **belum** dijalanin ke Supabase produksi; situs live masih versi hari 1–3.
+  **H-2 dijalanin Sab 5 Des**: semua PR di-merge ke `main`, 15 migration masuk produksi, situs live = `main` (`e236c99`), CAPTCHA nyala.
+  Berikutnya tes 2 akun di HP (`docs/tes-manual.md`) → benerin bug → launch.
   **Launch H-3 selesai 4 Des (mode $0)**: SMTP Gmail, template email, Redirect URLs, Google OAuth, Turnstile (detail di docs/launch.md › Mode $0).
   **A7 Lobi server + konfirmasi umur: kode selesai 4 Des** di `a/hari-15-21` (PR #5, ditumpuk di atas #4), semua di belakang
   `LOBBY_ENABLED=false`. Template email login baru (en, ada sapaan) udah dipasang di Supabase (4 Des).
@@ -196,6 +197,26 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   izin owner) + backup percobaan `public`/`auth`/`storage` (Postgres 17.12, 471 entri, di `Documents\movieblend-backups`, di luar repo;
   password database di-reset + diketik owner di jendela cmd terpisah, karena prompt tersembunyi nggak jalan di panel Terminal app).
   Runbook H-2 disesuaiin: `pnpm.cmd`, `--remote` wajib, backup pakai `pg_dump`. `db push` beneran nunggu merge `main`
+- [x] **A · Sab 5 Des — H-2 dijalanin (owner majuin dari Sen 7, buat tes HP)**. Detail + angka: `docs/launch.md` › H-2 (kotak "Udah dijalanin").
+  10 PR di-merge (urutan B, `main` = `e236c99`, CI hijau) → 15 migration ke produksi (backup 18:08 masih terbaru, dicek read-only) →
+  env Vercel (Google nyala, Turnstile, `OPS_SECRET`, `CRON_SECRET`) → deploy CLI → CAPTCHA Turnstile di Supabase → smoke 23/23.
+  `localhost` dihapus dari Redirect URLs. Rate Limits email **tetap 20/jam** (batas Gmail; saran B naikin ke 100 nggak dipakai).
+  Review PR #10 (2 agen, 5 Des): nggak ada blocker. Yang sebaiknya dibenerin abis tes HP: batas waktu "Setuju" belum motong
+  request TMDB yang lagi jalan (`lib/blend/compute.server.ts`, `lib/tmdb/enrich.ts`), `/api/u/<nama>` 404 kalau huruf besar-kecil
+  beda dari yang disimpan, `POST /auth/confirm` + tukar kode Google belum di-rate-limit (bisa ngabisin batas verifikasi Supabase
+  per IP Vercel), cek `chat_request_create` vs blokir pas balapan, regex tes struktural import gagal di checkout Windows (CRLF),
+  komentar PFP "5 MB"
+- [x] **A · Sab 5 Des — perbaikan dari tes HP owner** (PR #12, `a/tes-hp-fix`; file B ditandai di PR):
+  - Bikin undangan selalu 403 "Verifikasi anti-bot gagal" di produksi, tanpa jejak di log. `verifyTurnstile` sekarang balikin
+    `reason` (kode Cloudflare / action / hostname / nggak kejangkau / token kosong), `route()` nyatet lewat `logWarn` (cuma di log
+    server). **Penyebab (dari `ops_events`): `siteverify:invalid-input-secret`** = `TURNSTILE_SECRET_KEY` di Vercel bukan secret
+    yang valid. Owner tempel ulang Secret key widget (format dicek tanpa baca nilai) → deploy ulang → bikin undangan 201 (14:15 UTC).
+    PR #12 di-merge (`main` = `ce78fee`), live, smoke 23/23.
+  - `/start` langkah 3: riwayat ZIP yang udah kesimpan tampil ("N film tersimpan di akun kamu" + tanggal), langsung Beres, tombol
+    upload export yang lebih baru (`ownProfile.zip`). File ZIP tetap nggak pernah ke server.
+  - Latar adegan bioskop gerak (`SceneBackdrop`, theater.webp landing) di login, beranda, profil publik.
+  - Logo web transparan + HD (owner): `logo-clear.webp` / `mark-clear.webp` dari `pnpm brand:assets` (color-to-alpha, file asli utuh).
+  - Regex tes struktural route di Windows (CRLF) dibenerin.
 - [x] Total test A+B (`b/kostum-film` `cc2c948` + merge PR #10): **792 unit** (60 file) + **232 tes DB** (Postgres lokal), semua lolos
 - [x] **B · B1 — design system Midnight Premiere** (spesifikasi: `docs/design.md`)
   - Token `--mb-*` di `app/globals.css` → Tailwind (`bg-surface`, `text-muted`, `font-display`, `rounded-card`, …). Aksen per orang via `accentStyle(a, b)` (`components/ui/accent.ts`, cuma terima hex)
@@ -672,8 +693,8 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [ ] Tes list `MB-XXXX` beneran (bikin list dengan kode itu di Letterboxd, cek kebaca di RSS). Parser list udah dicek ke 2 list asli.
 - [x] Turnstile + rate limit di login dan `/api/import/rss` (hari 12).
 - [x] Verifikasi username `MB-XXXX` (hari 12–13).
-- [ ] **Migration A2–A6 + hari 12–13 ke Supabase produksi** waktu PR #3 + #4 di-merge: langkah lengkap di `docs/launch.md` › H-2
-  (backup dulu, `db push`, `films:enrich`, env baru).
+- [x] **Migration A2–A6 + hari 12–13 + A7 + kostum film ke Supabase produksi** (5 Des, 15 file, `docs/launch.md` › H-2).
+  `films:enrich` belum perlu (produksi belum punya tontonan).
 - [ ] **Staging Supabase asli**: token Supabase (PAT) lewat form aman, bikin proyek `movieblend-staging`, jalanin `pnpm attack` + `pnpm flow` ke sana.
 - [x] Dari owner, H-3 mode $0 (4 Des): Gmail SMTP, Cloudflare Turnstile, Google OAuth client + provider Supabase.
 - [ ] **Dari owner (sisa)**: secret GitHub `OPS_URL`/`OPS_SECRET` (pas produksi), font display + bukti lisensi (web + embed).
