@@ -504,6 +504,8 @@ Log kerja bareng. Claude Code update file ini tiap selesai satu tugas, jadi sesi
   ke env Vercel Production `GOOGLE_SITE_VERIFICATION` → deploy ulang → Verify → Sitemaps: `sitemap.xml` → URL Inspection
   `/en` + `/id` → Request indexing. Opsional Bing Webmaster Tools (bisa import dari Search Console).
   Owner milih metode **File HTML** (6 Des): `public/google5da31039ec7ec21c.html`. Jangan dihapus (Google ngecek ulang berkala).
+  Hasil pertama nongol 6 Des dengan ikon globe + nama "Vercel": favicon 64 px ditolak Google (wajib kelipatan 48) → `app/icon.png`
+  jadi 96 px lewat `pnpm brand:assets` (dijaga tes). Nama situs ikut JSON-LD `WebSite` setelah Google proses ulang (bisa berhari-hari).
 
 ## Keputusan
 
