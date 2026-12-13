@@ -726,6 +726,30 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## Buat Orang B (baca ini dulu)
 
+- **Laporan A, Sen 14 Des (hari launch): fitur v1 udah live, yang ditahan cuma top-up koin.**
+  Udah beres dan live di https://movieblend.vercel.app:
+  - **H-2 (5 Des):** PR #1–#10 di-merge, 15 migration masuk produksi (termasuk A7 Lobi + kostum film), CAPTCHA nyala, smoke 23/23.
+    Catatannya di PR #11 (cuma docs, belum di-merge).
+  - **Film Saya + "Juga nonton"** (5 Des).
+  - **SEO** (6 Des): robots, sitemap, canonical + hreflang, JSON-LD, favicon 96 px, Search Console terverifikasi + sitemap dikirim.
+    Situs udah muncul di Google pas dicari "movieblend". Nama situs masih "Vercel" (ilang kalau nanti pakai domain sendiri).
+  - **Admin item** (6 Des): akun di tabel `admins` boleh makai semua item aktif tanpa beli (2 akun, diisi lewat SQL; siapa aja
+    sengaja nggak ditulis di repo). Cara ngisi/cabut: `docs/security.md` › Admin item.
+  - **App Password Gmail diganti** (14 Des): yang baru kepasang di Supabase SMTP, email login dites nyampe, yang lama dicabut.
+  - **Repo tetap public, tapi bukan open source** (14 Des, PR #21): `LICENSE` all rights reserved + catatan buat asisten AI di
+    `README.md`, `AGENTS.md`, `CLAUDE.md`. **`CLAUDE.md` file bareng, udah di-merge atas izin owner: tolong lu approve/cek bagian "Hak cipta".**
+
+  **Ditahan sampai owner bilang setuju: top-up koin.** `BILLING_ENABLED` tetap `false`, jangan dinyalain atau dikerjain dulu.
+  Syarat yang masih kurang ada di `docs/polar.md` (akun Polar produksi + payout, izin komersial TMDB, kostum film tanpa logo studio).
+
+  Sisa kecil (nggak ngeblok):
+  - PR #11 tinggal di-merge.
+  - Lobi beta (jadwal 15–21 Des): migration udah di produksi, tinggal Realtime "Allow public access" dimatiin + `LOBBY_ENABLED=true`
+    (`docs/launch.md` › Lobi beta). Sekarang `/lobby` masih 404.
+  - Logo di email login masih diambil dari raw GitHub (aman selama repo public); pindah ke URL Vercel pas sempet.
+  - Link privasi di consent screen Google masih ke GitHub; ganti ke `/en/privacy`.
+  - Sambungin Vercel ke GitHub (deploy masih manual lewat CLI), cabut token setup 2 Des, kalibrasi skor 20 pasangan setelah launch.
+
 - **Baru dari A (A7, 4 Des): kontrak Lobi buat B7.** Semua di belakang `LOBBY_ENABLED` (mati: semua `/api/lobby/*` 404 `lobby_disabled`).
   File lu yang disentuh A: `messages/*.json` (14 key `error.*` baru: `age_already_set`, `too_young`, `lobby_disabled`, `age_required`,
   `lobby_closed`, `room_not_found`, `room_full`, `session_expired`, `not_in_lobby`, `muted`, `adults_only`, `chat_closed`,
