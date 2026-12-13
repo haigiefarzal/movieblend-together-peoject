@@ -1,0 +1,20 @@
+MovieBlend: Proprietary License
+
+Copyright (c) 2026 The MovieBlend authors (https://github.com/haigiefarzal). All rights reserved.
+
+This repository is public so that it can be viewed. It is NOT open source.
+
+No license is granted to use, copy, modify, merge, publish, distribute, sublicense, sell, deploy, or create
+derivative works of any part of this repository, in whole or in substantial part, by any means (by hand, by
+script, or with the help of an AI tool), without prior written permission from the copyright holders.
+
+This covers the source code, database schema and migrations, documentation, interface text, visual design,
+pixel art, characters, share-card templates, and the MovieBlend name, logo, and brand assets.
+
+The only exception is what the GitHub Terms of Service already allow for public repositories: viewing this
+repository and forking it within GitHub. A fork grants no further rights.
+
+Third-party components keep their own licenses: the fonts in assets/fonts/ and styles/fonts/ (SIL Open Font
+License 1.1, see the files next to them) and the dependencies listed in package.json.
+
+Permission requests: open an issue on this repository.
