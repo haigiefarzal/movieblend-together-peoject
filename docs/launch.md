@@ -93,6 +93,24 @@ Akun Gmail-nya boleh dihapus setelah itu.
 
 ## H-2 (Sen 7 Des) — merge, migration, env (A, setelah dua sesi saling review + izin owner)
 
+**Udah dijalanin Sab 5 Des** (owner majuin jadwal biar bisa tes di HP lebih awal; dikerjain A atas izin owner):
+
+- Merge 10 PR sesuai urutan di bawah (merge commit, nol konflik). `main` = `e236c99`, isinya sama persis dengan ujung `b/kostum-film`, CI hijau.
+- Backup: `pre-launch-2026-12-05.dump` (18:08 WIB). Sebelum `db push` dicek pakai `supabase db query --remote --read-only`:
+  perubahan terakhir di produksi 17:36 WIB, jumlah baris sama → backup masih terbaru, nggak dibikin ulang.
+- `db push --dry-run --remote` dari `main` = 15 migration (`20261204000000_film_details` … `20261216000001_film_costumes`) →
+  `db push --remote` sukses. Dicek: remote up to date, RLS nyala di 27/27 tabel `public`, `items` 71 baris.
+- Redirect URLs: `http://localhost:3000/auth/confirm**` dihapus, sisa `https://movieblend.vercel.app/auth/confirm**`.
+- Env Vercel Production: `AUTH_GOOGLE_ENABLED=true`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (Config), `TURNSTILE_SECRET_KEY`, `OPS_SECRET`,
+  `CRON_SECRET` (Secret, diisi owner). Flag lain nggak diisi = mati (`BILLING_ENABLED`, `LOBBY_ENABLED`, `DUO_SET_ENABLED`, `PAUSE_*`).
+- Deploy: Vercel CLI dari worktree bersih di `main` (`vercel link` + `vercel deploy --prod`), karena Vercel belum disambung ke GitHub.
+  Login CLI di komputer A pakai device flow (owner klik Allow Access); cabut di Vercel → Account → Tokens setelah launch.
+- Supabase → Attack Protection: CAPTCHA Turnstile nyala (secret ditempel owner). Rate Limits dicek, nggak diubah (lihat Kapasitas login).
+- `pnpm smoke https://movieblend.vercel.app` 23/23. Turnstile muncul di `/en/login` (site key cocok sama domain).
+  Catatan Windows: `pnpm smoke` dari checkout yang path-nya panjang gagal `spawn esbuild.exe ENOENT` (batas 260 karakter);
+  jalanin `node scripts/smoke.ts <url>` (Node ≥ 23 baca TypeScript langsung).
+- Belum: logo email pindah ke URL Vercel, `pnpm films:enrich` (produksi belum punya tontonan, jadi belum perlu), tes 2 akun di HP (H-1).
+
 ### Merge
 
 Urutan (10 PR). Dicek simulasi merge 5 Des (B tiruan): nol konflik, dan `main` akhirnya sama persis dengan ujung `b/kostum-film`.
@@ -169,8 +187,11 @@ Begitu deploy PR #4 live dan env Turnstile udah keisi: Supabase → Authenticati
 isi secret yang sama dengan `TURNSTILE_SECRET_KEY`. Ini yang ngejaga `/auth/v1/otp` kalau dipanggil langsung.
 Langsung cek: login email dari `/en/login` masih jalan (widget muncul, email kekirim).
 
-**Kapasitas login (review 5 Des):** Authentication → **Rate Limits**: "emails sent per hour" naikin ke ±100 (Gmail SMTP ±500/hari),
-"token verifications" + "sign ups and sign ins" dicek juga. Semua panggilan Auth (`signInWithOtp`, `verifyOtp`, tukar kode Google)
+**Kapasitas login (review 5 Des, dicek A 5 Des):** Authentication → **Rate Limits**. "Emails sent per hour" **tetap 20** selama masih
+Gmail SMTP: 20 × 24 jam ≈ batas Gmail ±500/hari, dan akun Gmail-nya masih baru. Kalau dinaikin (mis. 100), lonjakan beberapa jam bisa
+ngabisin jatah harian Gmail → Gmail ngeblok kirim sampai ±24 jam = login email mati buat semua orang. Kelebihan di jam sibuk
+pakai login Google. Naikin baru setelah pindah ke Resend + domain sendiri. Nilai 5 Des: email 20/jam, token verifications
+30/5 menit, sign ups and sign ins 30/5 menit, token refresh 150/5 menit, jarak email per user 60 detik, IP forwarding mati. Semua panggilan Auth (`signInWithOtp`, `verifyOtp`, tukar kode Google)
 jalan dari server Vercel, jadi batas per-IP Supabase kehitung per IP **Vercel**, bukan per pengguna: kalau hari H banyak 429
 di log `auth.otp`, naikin angkanya. Login Google wajib nyala sebelum launch (nggak makan kuota email).
 
