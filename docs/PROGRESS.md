@@ -667,9 +667,9 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 - [x] **Email login:** SMTP Gmail akun khusus + template `token_hash` (Magic Link `type=email`, Confirm signup `type=signup`) dipasang owner 4 Des.
   Resend nyusul pas ada domain `.com`.
 - [x] **Tes login email beneran** (owner, 4 Des): email nyampe, bisa masuk. Login Google dites setelah env H-2.
-- [ ] **Ganti App Password Gmail mulai ±11 Des, sebelum launch.** Yang lama sempat kelihatan di log sesi lokal dan masih aktif di Supabase SMTP.
-  Google ngunci tindakan sensitif 7 hari buat akun baru. Urutan: bikin baru → tempel di Supabase SMTP → tes login → hapus yang lama
-  (dari perangkat yang dipakai bikin akun, jangan dicoba berulang). Detail: `docs/launch.md` › Mode $0.
+- [x] **Ganti App Password Gmail** (owner, Sen 14 Des): App Password baru "Supabase MovieBlend 2" dibikin + ditempel owner di Supabase
+  SMTP → tes login email nyampe → yang lama ("Supabase MovieBlend", 4 Des, sempat kelihatan di log) dicabut. Nilainya nggak pernah
+  lewat chat/log. Kalau suatu saat ganti lagi: urutan sama (`docs/launch.md` › Mode $0), yang lama dicabut paling akhir.
 - [x] **Consent screen Google** (4 Des): User support email + Developer contact = `movieblendproject@gmail.com` (akun proyek, juga pengirim SMTP).
   Akun itu ikut jadi Owner proyek Google Cloud `movieblend-516620`.
 - [ ] Link kebijakan privasi di consent screen (sementara permalink GitHub `docs/privacy.md`) diganti ke halaman Privasi B, lalu hapus
@@ -870,7 +870,6 @@ pnpm lint && pnpm typecheck && pnpm tier:check && pnpm test
 
 ## TODO berikutnya
 
-- Owner: ganti App Password Gmail ±11 Des (lihat Open items).
 - Owner (urut): merge PR sesuai urutan di Status sekarang (setelah review A + Fadli) → izinin A jalanin H-2 → hapus `localhost` dari
   Redirect URLs Supabase + cek Auth Rate Limits (docs/launch.md) → **tes HP 2 akun pakai `docs/tes-manual.md`** (Sen 7) → lapor bug
   pakai format di bawah file itu → B tiruan + A benerin.

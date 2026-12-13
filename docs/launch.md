@@ -32,7 +32,7 @@ di Google Auth Platform → Branding (Gmail pribadi owner udah nggak dipakai di 
 nama pengirim, dan signature Gmail = "MovieBlend". Proyek Google Cloud `movieblend-516620` punya 2 Owner: akun pribadi owner + akun proyek.
 Login email udah dites owner 4 Des (email nyampe, bisa masuk).
 
-**Ganti App Password (wajib sebelum launch, mulai ±11 Des):** App Password lama ("Supabase MovieBlend") sempat kelihatan di log sesi lokal
+**Ganti App Password (selesai Sen 14 Des: "Supabase MovieBlend 2" aktif, yang lama dicabut):** App Password lama ("Supabase MovieBlend") sempat kelihatan di log sesi lokal
 dan masih aktif di Supabase SMTP. Google ngunci "tindakan sensitif" 7 hari buat akun + Authenticator baru, jadi baru bisa sekitar 11 Des.
 Urutan: bikin App Password baru → tempel di Supabase → Authentication → SMTP → tes login → baru hapus yang lama. Kerjain dari
 perangkat/browser yang dipakai bikin akun, jangan dicoba berulang (bisa makin lama dikunci). Opsional: tambah nomor HP pemulihan.
@@ -194,8 +194,7 @@ dari URL raw GitHub ke URL itu, commit, tempel ulang ke Supabase → Email Templ
 pnpm smoke https://<domain>                 # cuma baca, aman: 22 cek (health, halaman en/id, header, 401/404, open redirect, aset)
 ```
 
-- App Password Gmail: kalau launch sebelum ±11 Des, yang lama masih aktif (Google ngunci 7 hari). Ganti ±11 Des (bagian Mode $0),
-  lalu cek login email masih jalan.
+- App Password Gmail: udah diganti 14 Des (bagian Mode $0). Kalau email login berhenti nyampe, cek dulu App Password di Supabase SMTP.
 
 - `pnpm attack` ke produksi **cuma dengan izin owner** (`--i-know-this-is-prod`): bikin 2 user tes `@example.test` lalu dihapus.
   Butuh `TURNSTILE_SECRET_KEY` uji di target, jadi biasanya cukup di staging/lokal. `pnpm flow` **nggak boleh** ke produksi.
